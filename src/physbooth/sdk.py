@@ -17,8 +17,8 @@ from PIL import Image
 
 from .controls import Actor, Camera, Lighting
 from .equipment import PROFILES, Equipment
-from .protocol import VERSION, encode, receive, validate
 from .profiling import request_stats
+from .protocol import VERSION, encode, receive, validate
 from .recording import EventStream, Recorder, digest
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task, config
@@ -36,6 +36,13 @@ class Observation:
     image: Image.Image
     camera: dict
     results: list
+
+    @property
+    def viewfinder(self):
+        """A display copy with camera status and visible spot target when permitted."""
+        from .viewfinder import viewfinder
+
+        return viewfinder(self.image, self.camera)
 
 
 def _asset(root, group, name, extension=".blend"):
@@ -149,6 +156,7 @@ class PhysBooth:
         )
         self._camera = camera
         self._listeners = []
+        self._expected_hashes = None
         self._events = None
         self._seq = 0
         self.capabilities = {}
@@ -242,6 +250,10 @@ class PhysBooth:
         if hashes is not None:
             hashes["equipment"] = digest(config["equipment"])
             hashes["collision_rules"] = digest(config.get("collision_rules"))
+            if self._expected_hashes is not None and hashes != self._expected_hashes:
+                raise ValueError(
+                    "Asset, collision rules or equipment checksum mismatch"
+                )
             self._events.emit("session.prepared", seq=0, hashes=hashes)
         (folder / "session.json").write_text(json.dumps(config, allow_nan=False))
 
@@ -315,6 +327,8 @@ class PhysBooth:
     def _call(self, op, **fields):
         with self._lock:
             if self._process is None:
+                if op in ("apply", "step"):
+                    validate(fields["actions"])
                 raise SimulationError("Call reset() before interacting with a session")
             events = self._events
             self._seq += 1

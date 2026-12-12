@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "physbooth"
-version = "0.1.5"
+version = "0.2.0"
 description = "Local Blender portrait photography simulator and Python SDK"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["Pillow>=9", "PyYAML>=6"]
 
 [tool.setuptools.package-data]
-physbooth = ["profiles/*.json"]
+physbooth = ["profiles/*.json","icons/*.png","viewer.html"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

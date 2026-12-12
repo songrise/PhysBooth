@@ -33,6 +33,14 @@ def pixel_hash(image):
     return hashlib.sha256(image.tobytes()).hexdigest()
 
 
+def file_hash(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def write_json(path, value):
     pending = path.with_suffix(".part")
     pending.write_text(
@@ -295,6 +303,7 @@ class Recorder:
                 else:
                     image.save(photo, quality=95, subsampling=0)
                 e["image"] = photo.relative_to(path).as_posix()
+                e["file_sha256"] = file_hash(photo)
             write_json(root / "metadata.json", e)
         append(path / "events.jsonl", e)
         diag = path / "diagnostics"
@@ -337,6 +346,8 @@ class Recorder:
                 dict(
                     session_id=self._active,
                     events=e["index"],
+                    manifest_sha256=file_hash(path / "manifest.json"),
+                    events_sha256=file_hash(path / "events.jsonl"),
                     profiling=self._profiler.summary if self._profiler else None,
                     captures=self._captures,
                     errors=self._errors,

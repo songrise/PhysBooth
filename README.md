@@ -1,4 +1,4 @@
-# PhysBooth 0.1.5
+# PhysBooth 0.2.0
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 
@@ -29,10 +29,15 @@ with PhysBooth(width=384, samples=4, final_samples=12) as env:
             "azimuth": 35, "elevation": 20, "size": 1.3}},
     ])
     print(trial.camera, trial.results)
+    trial.viewfinder.save('preview.jpg', quality=95)
     env.shoot().image.save("portrait.jpg", quality=95)
     env.restore_state(checkpoint)
     env.release_state(checkpoint)
 ```
+
+### Viewing camera status
+
+`obs.image` is the clean RGB photograph. `obs.viewfinder` produces a separate Pillow image with a supersampled camera strip. The readout follows the achieved exposure, focal sweep, focus, AE lock, active meter and flash sync. A visible spot target is drawn in white, or amber with a lock when AE lock is active. Hidden targets stay hidden. The display uses the recorded screen position with no new ray cast or metering pass. RGB-only observations keep the image unmarked. Install DejaVu Sans for the original typeface.
 
 ## Camera simulation
 
@@ -157,3 +162,33 @@ Choose `Recorder("runs/profile", profiling=True)` for per-request `profiling.jso
 The counters include launch preparation, tracked actions, capture, rollback and checkpoint operations. They exclude idle time between calls, status/schema queries, shutdown and writing the completed event. The separate session duration includes elapsed time between calls. Worker CPU time can exceed wall time across threads. Peak RSS is the Linux worker process high-water mark in MiB, separate from GPU memory.
 
 Use `exclusive_ms` for additive breakdowns. `inclusive_ms` includes nested work, so a preflash includes the Cycles renders it invokes. `sdk.ipc_wait` is the exchange time outside the measured worker transaction, including Blender startup on initialization, transport and diagnostic export. `sdk.processing` includes validation and request logging. A lost request has no confirmed worker timing.
+
+## Replay and offline comparison
+
+A session can be replayed from a closed recording. For a small CPU example using only the bundled studio, run from the checkout with a new destination each time.
+
+```sh
+python examples/branches.py runs/original
+python -m physbooth replay runs/original --output-dir runs/repeated
+python -m physbooth view runs/original --comparison runs/repeated --output runs/compare.html
+```
+
+Open the HTML locally. Select a capture to follow its ancestry, use the left and right arrow keys, play the timeline, or drag the wipe between original and repeated exposures. The **Viewfinder** button toggles the original compact camera strip and any visible spot target. For a single recording, omit `--comparison`. HTML export embeds JPEG previews, the displayed action parameters and camera readouts. It requires no server or external JavaScript. Check the contents before sharing.
+
+```python
+from physbooth import replay, visualize
+
+report = replay("runs/original", "runs/repeated")
+print(report["metadata_match"], report["pixel_exact"])
+visualize("runs/original", "runs/compare.html", comparison="runs/repeated")
+```
+
+For an optional two-light portrait with local assets, use `python examples/branches.py runs/afterhours --afterhours --device gpu --width 1152 --samples 24`. Set `PHYSBOOTH_ASSETS` to the library with `afterhours` and `ariel_floral_pixie`. Each branch starts at the same checkpoint. The example restores the warmer setup for the final shot.
+
+### What replay checks
+
+Use trusted recordings, including the asset library. SHA-256 checks detect accidental edits. They do not authenticate a session. Version 0.2.0 adds sealed file digests for the manifest, event stream and retained images. Sessions from 0.1.4 and 0.1.5 can lack these file digests. The reader verifies event pairs, revision links and live checkpoint references. An incomplete or ambiguous transaction stops replay. Pre-execution rejections and confirmed rollbacks are listed as skipped requests.
+
+Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.
+
+`replay.json` compares action batches, task transitions, counters, public receipts and camera values using a numeric tolerance of 1e-5 (absolute and relative). Pixel verification uses the SHA-256 of the original uncompressed RGB bytes, including when images were omitted. Retain PNGs to also measure mean and maximum absolute channel differences on the 8-bit scale. GPU and denoiser variability can change pixels. Use `--strict-pixels` to fail after writing the report on any RGB mismatch. The HTML reports pre-JPEG differences. Source recordings remain untouched.

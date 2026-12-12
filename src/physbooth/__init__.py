@@ -1,16 +1,18 @@
 """PhysBooth. Importing this package never loads Blender."""
 
+from .equipment import Equipment
 from .profiling import Profiler
 from .protocol import action_schemas
-from .tasks import Task, ObservationPolicy
-from .equipment import Equipment
 from .simulation import SimulationConfig
+from .tasks import ObservationPolicy, Task
 
-__version__ = "0.1.5"
+__version__ = "0.2.0"
 __all__ = [
     "PhysBooth",
     "Recorder",
     "Profiler",
+    "replay",
+    "visualize",
     "Observation",
     "SimulationError",
     "SimulationConfig",
@@ -22,6 +24,14 @@ __all__ = [
 
 
 def __getattr__(name):
+    if name == "visualize":
+        from .viewer import visualize
+
+        return visualize
+    if name == "replay":
+        from .playback import replay
+
+        return replay
     if name == "Recorder":
         from .recording import Recorder
 

@@ -57,6 +57,9 @@ def readout(data):
         "meter_deviation_ev ael_enabled ael_active metering_method focal_length_mm "
         "focus_mode focus_distance profile motion_blur_enabled",
     )
+    overlay = state.get("meter_overlay") or {}
+    if state.get("metering_method") == "spot" and overlay.get("visible"):
+        result["meter_overlay"] = dict(visible=True, uv_point=overlay["uv_point"])
     sweep = state.get("focal_length_exposure_mm")
     if isinstance(sweep, (list, tuple)):
         result["focal_length_exposure_mm"] = sweep
