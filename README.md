@@ -1,4 +1,4 @@
-# PhysBooth 0.1.3
+# PhysBooth 0.1.4
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 
@@ -123,3 +123,29 @@ PHYSBOOTH_TEST_BLENDER=1 python -m unittest discover -s tests
 ```
 
 The optional CPU tests cover a studio capture, rollback, task switching, fixed exposure, equipment limits, RGB-only observations and usage reporting.
+
+## Host logging and recording
+
+Enable standard Python logging in your application. The SDK configures no global handlers. You can select `physbooth.session`, `.blender`, `.camera`, `.lighting`, `.actor`, `.state` or `.capture` independently under the `physbooth` namespace.
+
+```python
+import logging
+from physbooth import PhysBooth, Recorder
+
+logging.basicConfig(level=logging.INFO)
+with PhysBooth(width=384) as env:
+    rec = env.attach(Recorder("runs/portrait", images="all", diagnostics=True))
+    env.reset()
+    env.camera.zoom(55)
+    env.shoot()
+if rec.error:
+    raise rec.error
+print(rec.path)
+```
+
+Attach before `reset()`. Each session gets a fresh directory, with a unique suffix if the requested destination already exists. Read `rec.path` after each session. The default without a recorder leaves no persistent archive. Host code can also attach an object with `on_event(event)`. This synchronous hook receives a copy of each event. Avoid calling the environment from a hook. A failing listener is detached for this session and logged. Recorder failures are available in `rec.error` and do not trigger retries or change completed operations.
+
+- `manifest.json` identifies the SDK, Blender, camera, task and simulation settings. Prepared scene and character copies, collision rules and resolved equipment are hashed. External textures are outside this check.
+- `events.jsonl` records ordered requests and outcomes. A state ID labels a revision, including captures that could change exposure or focus. Checkpoints reference the saved revision. A restore returns to that ID. An interrupted request may have an unknown outcome. Never retry it automatically.
+- `captures/<id>/metadata.json` includes the readout filtered by the observation policy and a SHA-256 of the original RGB bytes. Choose `images="none"`, `"final"` (default) or `"all"` and `image_format="png"` (default) or `"jpg"`. JPEG is only for viewing. Snapshots stay private and temporary.
+- `summary.json` is written on close. `diagnostics/errors.jsonl` records failures. `diagnostics=True` adds private sensor and exposure data. `worker_log="on_error"` saves the worker output after a failure. Choose `"none"` or `"always"` to override. Treat archives as host data. Diagnostic files may contain paths and scene geometry. Only forward public observations and action responses to the planner.

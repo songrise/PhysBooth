@@ -1,27 +1,31 @@
 """Synchronous host client. One Blender process per session, no network listener."""
 
-from dataclasses import dataclass
+import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import socket
 import subprocess
 import tempfile
 import threading
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from PIL import Image
 
 from .controls import Actor, Camera, Lighting
-from .equipment import Equipment, PROFILES
-from .simulation import SimulationConfig
-from .tasks import Task, ObservationPolicy, config
+from .equipment import PROFILES, Equipment
 from .protocol import VERSION, encode, receive, validate
+from .recording import EventStream, Recorder, digest
+from .simulation import SimulationConfig
+from .tasks import ObservationPolicy, Task, config
 
 
 class SimulationError(RuntimeError):
-    def __init__(self, message, *, rolled_back=False):
+    def __init__(self, message, *, rolled_back=False, code="SESSION_CLOSED", seq=None):
+        self.code, self.seq = code, seq
         super().__init__(message)
         self.rolled_back = rolled_back
 
@@ -42,11 +46,18 @@ def _asset(root, group, name, extension=".blend"):
     return path.resolve(strict=True)
 
 
-def _snapshot_asset(path, directory, name):
+def _snapshot_asset(path, directory, name, hashes):
     # Resolve the *input* only. No Blender process opens a library scene in place.
     target = directory / name
     with path.open("rb") as source, target.open("xb") as output:
-        shutil.copyfileobj(source, output, length=4 << 20)
+        if hashes is None:
+            shutil.copyfileobj(source, output, length=4 << 20)
+        else:
+            sha = hashlib.sha256()
+            while chunk := source.read(4 << 20):
+                sha.update(chunk)
+                output.write(chunk)
+            hashes[name] = sha.hexdigest()
     return str(target)
 
 
@@ -135,6 +146,9 @@ class PhysBooth:
             Lighting(self),
             Actor(self),
         )
+        self._camera = camera
+        self._listeners = []
+        self._events = None
         self._seq = 0
         self.capabilities = {}
         self.planner = PlannerView(self)
@@ -169,11 +183,48 @@ class PhysBooth:
     def __exit__(self, *args):
         self.close()
 
+    def attach(self, listener):
+        """Attach a host-only Recorder or an object with on_event(dict) before reset."""
+        with self._lock:
+            if self._events is not None:
+                raise RuntimeError("Attach before reset()")
+            if not isinstance(listener, Recorder) and not callable(
+                getattr(listener, "on_event", None)
+            ):
+                raise TypeError("Expected Recorder or on_event(event)")
+            if listener in self._listeners:
+                raise ValueError("Already attached")
+            self._listeners.append(listener)
+            return listener
+
+    def _description(self):
+        eq = self.equipment
+        equipment = (
+            None
+            if eq.unrestricted
+            else dict(
+                camera=eq.camera, lens=eq.lens, flash=eq.flash, lights=eq.inventory()
+            )
+        )
+        return dict(
+            scene=self._scene,
+            actor=self._actor,
+            camera=self._camera,
+            task=self._task.to_dict(),
+            simulation=asdict(self.simulation),
+            equipment=equipment,
+            **{k: v for k, v in self._config.items() if k != "equipment"},
+        )
+
     def _prepare(self, folder):
         config = dict(self._config, task=self._task.to_dict())
+        config["diagnostics"] = any(
+            isinstance(x, Recorder) and x.diagnostics for x in self._listeners
+        )
+        hashes = {} if self._listeners else None
         if self._scene != "studio":
             scene = _asset(self._assets, "scenes", self._scene)
-            config["scene_file"] = _snapshot_asset(scene, folder, "input.blend")
+            config["scene_file"] = _snapshot_asset(scene, folder, "input.blend", hashes)
             config["scene_origin"] = str(scene.parent)
             rules = self._assets / "scenes/collision" / (self._scene + ".json")
             if rules.is_file():
@@ -183,7 +234,13 @@ class PhysBooth:
         config["actor"] = self._actor
         if self._actor not in (None, "mannequin", "smplx"):
             actor = _asset(self._assets, "human", self._actor)
-            config["actor_file"] = _snapshot_asset(actor, folder, "subject.blend")
+            config["actor_file"] = _snapshot_asset(
+                actor, folder, "subject.blend", hashes
+            )
+        if hashes is not None:
+            hashes["equipment"] = digest(config["equipment"])
+            hashes["collision_rules"] = digest(config.get("collision_rules"))
+            self._events.emit("session.prepared", seq=0, hashes=hashes)
         (folder / "session.json").write_text(json.dumps(config, allow_nan=False))
 
     def _start(self):
@@ -257,45 +314,120 @@ class PhysBooth:
         with self._lock:
             if self._process is None:
                 raise SimulationError("Call reset() before interacting with a session")
+            events = self._events
             self._seq += 1
-            packet = encode(dict(version=VERSION, seq=self._seq, op=op, **fields))
+            seq = self._seq
+            tracked = op not in ("schemas", "status")
+            started = time.monotonic()
+
+            def elapsed():
+                return round(1000 * (time.monotonic() - started), 3)
+
+            def failure(code, kind="failed", fatal=False, rolled_back=False):
+                events.error = True
+                events.emit(
+                    op + "." + kind,
+                    seq=seq,
+                    op=op,
+                    code=code,
+                    fatal=fatal,
+                    rolled_back=rolled_back,
+                    state_before=events.state,
+                    duration_ms=elapsed(),
+                )
+                if fatal:
+                    self.close()
+
+            details = {}
+            try:
+                if op in ("apply", "step"):
+                    validate(fields["actions"])
+                    details["actions"] = fields["actions"]
+                if op == "set_task":
+                    details["new_task"] = fields["task"]
+                if "handle" in fields:
+                    cp, target = events.handles.get(fields["handle"], (None, None))
+                    details.update(checkpoint=cp, target_state=target)
+                packet = encode(dict(version=VERSION, seq=seq, op=op, **fields))
+            except (ValueError, TypeError):
+                failure("INVALID_REQUEST", "rejected")
+                raise
+            if tracked:
+                events.emit(
+                    op + ".requested",
+                    seq=seq,
+                    op=op,
+                    state_before=events.state,
+                    **details,
+                )
             try:
                 self._socket.sendall(packet)
                 message = receive(self._stream)
-                if message.get("seq") != self._seq or message.get("version") != VERSION:
+                if (
+                    message.get("seq") != seq
+                    or message.get("version") != VERSION
+                    or type(message.get("ok")) is not bool
+                ):
                     raise ConnectionError("Mismatched response")
-            except Exception as exc:
-                tail = self._log_tail()
-                self.close()
+            except Exception:
+                failure("SESSION_LOST", "unknown", fatal=True)
                 raise SimulationError(
-                    f"Session lost, action outcome unknown. {exc}\n{tail}"
-                ) from exc
+                    "Session lost. Action outcome unknown.",
+                    code="SESSION_LOST",
+                    seq=seq,
+                ) from None
             if not message["ok"]:
-                if message.get("fatal"):
-                    self.close()
-                raise SimulationError(
-                    message["error"], rolled_back=message.get("rolled_back", False)
+                code = message["error"]
+                rollback = message.get("rolled_back", False)
+                failure(code, fatal=message.get("fatal", False), rolled_back=rollback)
+                why = (
+                    "Invalid action or unavailable operation"
+                    if code == "INVALID_ACTION"
+                    else "Simulation execution failed"
                 )
+                raise SimulationError(
+                    f"{why} ({op} #{seq})", code=code, seq=seq, rolled_back=rollback
+                )
+            image = None
             if "image" in message:
-                with Image.open(Path(self._temp.name) / message["image"]) as img:
-                    image = img.convert("RGB")
+                try:
+                    with Image.open(Path(self._temp.name) / message["image"]) as img:
+                        image = img.convert("RGB")
+                except Exception:
+                    failure("IMAGE_DELIVERY_FAILED", fatal=True)
+                    raise SimulationError(
+                        "Capture executed but delivery failed.",
+                        code="IMAGE_DELIVERY_FAILED",
+                        seq=seq,
+                    ) from None
+            if tracked:
+                events.finish(
+                    op, seq, details, message, image, elapsed(), Path(self._temp.name)
+                )
+                if op == "release":
+                    events.handles.pop(fields["handle"], None)
+            if image is not None:
                 return Observation(image, message["camera"], message.get("results", []))
             return message.get("result")
-
-    def _log_tail(self):
-        file = Path(self._temp.name) / "worker.log"
-        with file.open("rb") as stream:
-            stream.seek(max(0, file.stat().st_size - 1800))
-            return stream.read().decode(errors="replace")
 
     def reset(self):
         with self._lock:
             self.close()
+            self._seq = 0
+            self._events = EventStream(self._listeners, self._description())
             try:
                 self._start()
                 self.capabilities = self._call("initialize")
                 return self.observe()
             except BaseException:
+                if self._events and not self._events.error:
+                    self._events.error = True
+                    self._events.emit(
+                        "session.failed",
+                        seq=self._seq,
+                        code="STARTUP_FAILED",
+                        fatal=True,
+                    )
                 self.close()
                 raise
 
@@ -336,11 +468,9 @@ class PhysBooth:
         return self._call("shoot")
 
     def apply(self, actions):
-        validate(actions)
         return self._call("apply", actions=actions)
 
     def step(self, actions):
-        validate(actions)
         return self._call("step", actions=actions)
 
     def save_state(self):
@@ -371,6 +501,13 @@ class PhysBooth:
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait()
+            if self._events:
+                self._events.close(
+                    Path(self._temp.name) if self._temp else None,
+                    self._seq,
+                    proc.returncode if proc else None,
+                )
+                self._events = None
             if self._temp:
                 self._temp.cleanup()
                 self._temp = None

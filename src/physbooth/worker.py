@@ -284,6 +284,16 @@ def main():
                 if request["version"] != VERSION:
                     raise ValueError("Protocol version mismatch")
                 reply = session.transaction(request)
+                if request["op"] not in ("schemas", "status"):
+                    reply["usage"] = session.runtime.usage
+                    if session.config.get("diagnostics"):
+                        try:
+                            camera_exposure.export_trace(
+                                session.folder / "exposure.json"
+                            )
+                        except Exception:
+                            traceback.print_exc()
+                            reply["trace_error"] = True
                 packet = encode(dict(**response, ok=True, **reply))
             except Exception as exc:
                 traceback.print_exc()
@@ -291,7 +301,9 @@ def main():
                     dict(
                         **response,
                         ok=False,
-                        error=f"{type(exc).__name__}: {exc}",
+                        error="INVALID_ACTION"
+                        if isinstance(exc, (ValueError, TypeError))
+                        else "EXECUTION_FAILED",
                         rolled_back=session.rolled_back,
                         fatal=session.fatal,
                     )

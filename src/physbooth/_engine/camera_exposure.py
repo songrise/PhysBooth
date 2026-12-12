@@ -376,6 +376,11 @@ def flash_meter_boundary(capture_state, measure, validate):
     return result
 
 
+def export_trace(path):
+    """Export a private copy after execution without enabling per-event file writes."""
+    path.write_text(json.dumps(dict(version=2, events=_events), allow_nan=False))
+
+
 def finish_trace():
     if _replay is not None and _cursor != len(_replay):
         raise ValueError("Unused recorded exposure boundaries")
