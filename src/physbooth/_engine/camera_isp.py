@@ -5,6 +5,7 @@ https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/Demosaicing_
 The color matrices, WB and denoising are generic approximations, not a measured
 Sony/Apple ISP. No temporal fusion, exposure lift or highlight reconstruction.
 """
+from physbooth.profiling import span as _timed
 from collections.abc import Mapping
 import math
 
@@ -172,6 +173,7 @@ def develop(raw, raw_variance, settings, tone, *, tile_rows=128):
     return output
 
 
+@_timed("sensor.isp")
 def capture_isp(linear_rgb, settings, readout, tone, *, rng):
     """Perform one CFA readout per integrated frame, followed by tiled ISP."""
     source = np.asarray(linear_rgb)

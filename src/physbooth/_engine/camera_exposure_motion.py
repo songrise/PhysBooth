@@ -3,6 +3,7 @@
 Persistent intent lives on nominal camera data. Render cameras, animation and
 motion flags are private and temporary; no sampled pose enters camera wrappers.
 """
+from physbooth.profiling import span as _timed
 from contextlib import contextmanager
 from copy import deepcopy
 import json
@@ -307,6 +308,7 @@ class NativeBackend:
             return io(name, motion_blur=True), dict(render_count=1, interval=[start,end])
 
 
+@_timed("render.motion")
 def render_exposure(manager, layer, output, temporary, images, *, request, settings, effective_flash=None):
     """Resolved request -> linear ambient/flash contributions and provenance."""
     from physbooth._engine.camera_capture import _linear_pixels

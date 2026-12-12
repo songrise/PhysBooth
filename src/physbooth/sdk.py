@@ -18,6 +18,7 @@ from PIL import Image
 from .controls import Actor, Camera, Lighting
 from .equipment import PROFILES, Equipment
 from .protocol import VERSION, encode, receive, validate
+from .profiling import request_stats
 from .recording import EventStream, Recorder, digest
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task, config
@@ -221,6 +222,7 @@ class PhysBooth:
         config["diagnostics"] = any(
             isinstance(x, Recorder) and x.diagnostics for x in self._listeners
         )
+        config["profiling"] = self._events.profiling
         hashes = {} if self._listeners else None
         if self._scene != "studio":
             scene = _asset(self._assets, "scenes", self._scene)
@@ -320,6 +322,18 @@ class PhysBooth:
             tracked = op not in ("schemas", "status")
             started = time.monotonic()
 
+            exchange = image_ms = 0.0
+            worker_stats = {}
+
+            def timing():
+                ms = elapsed()
+                if events.profiling:
+                    return dict(
+                        duration_ms=ms,
+                        profile=request_stats(worker_stats, ms, exchange, image_ms),
+                    )
+                return dict(duration_ms=ms)
+
             def elapsed():
                 return round(1000 * (time.monotonic() - started), 3)
 
@@ -333,7 +347,7 @@ class PhysBooth:
                     fatal=fatal,
                     rolled_back=rolled_back,
                     state_before=events.state,
-                    duration_ms=elapsed(),
+                    **timing(),
                 )
                 if fatal:
                     self.close()
@@ -361,8 +375,11 @@ class PhysBooth:
                     **details,
                 )
             try:
+                sending = time.monotonic()
                 self._socket.sendall(packet)
                 message = receive(self._stream)
+                exchange = (time.monotonic() - sending) * 1000
+                worker_stats = message.pop("profile", {})
                 if (
                     message.get("seq") != seq
                     or message.get("version") != VERSION
@@ -370,6 +387,7 @@ class PhysBooth:
                 ):
                     raise ConnectionError("Mismatched response")
             except Exception:
+                exchange = (time.monotonic() - sending) * 1000
                 failure("SESSION_LOST", "unknown", fatal=True)
                 raise SimulationError(
                     "Session lost. Action outcome unknown.",
@@ -391,8 +409,10 @@ class PhysBooth:
             image = None
             if "image" in message:
                 try:
+                    read_started = time.monotonic()
                     with Image.open(Path(self._temp.name) / message["image"]) as img:
                         image = img.convert("RGB")
+                    image_ms = 1000 * (time.monotonic() - read_started)
                 except Exception:
                     failure("IMAGE_DELIVERY_FAILED", fatal=True)
                     raise SimulationError(
@@ -401,8 +421,16 @@ class PhysBooth:
                         seq=seq,
                     ) from None
             if tracked:
+                metrics = timing()
+                duration = metrics.pop("duration_ms")
                 events.finish(
-                    op, seq, details, message, image, elapsed(), Path(self._temp.name)
+                    op,
+                    seq,
+                    dict(details, **metrics),
+                    message,
+                    image,
+                    duration,
+                    Path(self._temp.name),
                 )
                 if op == "release":
                     events.handles.pop(fields["handle"], None)
@@ -416,7 +444,16 @@ class PhysBooth:
             self._seq = 0
             self._events = EventStream(self._listeners, self._description())
             try:
+                start = time.monotonic()
                 self._start()
+                if self._events.profiling:
+                    ms = 1000 * (time.monotonic() - start)
+                    self._events.emit(
+                        "session.launched",
+                        seq=0,
+                        duration_ms=ms,
+                        profile={"host_ms": {"sdk.prepare": ms}},
+                    )
                 self.capabilities = self._call("initialize")
                 return self.observe()
             except BaseException:

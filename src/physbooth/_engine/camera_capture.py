@@ -3,6 +3,7 @@
 Raw EXRs and metering bypass this adapter. All owned nodes, images and settings
 are restored even on error; only a small JSON configuration persists in blend.
 """
+from physbooth.profiling import span as _timed
 import json
 from pathlib import Path
 import tempfile
@@ -47,6 +48,7 @@ def _linear_pixels(manager, output, temporary, images, name, *, motion_blur=Fals
     return pixels
 
 
+@_timed("meter.prepass")
 def _motion_meter(manager, output, temporary, images, method, cache=None, uv_point=None):
     """Fresh bounded instantaneous meter; its caller owns the exposure trace."""
     from physbooth._engine.camera_metering import evaluate_auto_exposure
@@ -89,6 +91,7 @@ def _manual_meter_selection(scene, settings):
                 uv_point=[.5, .5] if method == 'center' else None, reason='configured_meter')
 
 
+@_timed("meter.manual")
 def _manual_meter_reading(scene, pixels, settings):
     from physbooth._engine.camera_metering import evaluate_auto_exposure
     from physbooth._engine.camera_exposure import read_state

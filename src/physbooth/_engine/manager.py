@@ -1,5 +1,6 @@
 """Bind the optics, subject anchors and portable lighting to one active scene."""
 
+from physbooth.profiling import span as _timed
 from pathlib import Path
 
 import bpy
@@ -13,6 +14,7 @@ from .lighting_tools import LightGroupManager, serialize_light_group_spec
 from .scene_tools import SceneManager
 
 
+@_timed("scene.load")
 def load_scene(config):
     if config.get("scene_file"):
         if "FINISHED" not in bpy.ops.wm.open_mainfile(

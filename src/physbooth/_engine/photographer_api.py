@@ -5,6 +5,7 @@
 # @Github    : https://github.com/songrise
 # @Description: The photographer's function tools (apis) for MLLM functional calling
 
+from physbooth.profiling import span as _timed
 import math
 
 import bpy
@@ -60,6 +61,7 @@ class PhotographerAPI:
         return needs_meter(read_state(scene)) if physical_enabled(scene) else not self._AEL_enabled
 
 
+    @_timed("camera.focus")
     def _apply_auto_focus(self) -> None:
         """Refresh enabled subject focus without metering or moving the camera.
 
@@ -83,6 +85,7 @@ class PhotographerAPI:
         """Host-only transaction; never part of the Photographer action set."""
         return self._implicit_meter_batch().scope()
 
+    @_timed("meter.implicit")
     def _refresh_implicit_meter(self):
         if self._camera_needs_meter():
             from physbooth._engine.camera_sensor import scene_capture_settings

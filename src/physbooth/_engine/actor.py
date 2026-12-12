@@ -1,5 +1,6 @@
 """Session-owned subject. No model loading or prompting outside declared assets."""
 
+from physbooth.profiling import span as _timed
 import fnmatch
 import json
 import math
@@ -31,6 +32,7 @@ for side in ("left_", "right_"):
         ANCHORS[side + key] = side + joint
 
 
+@_timed("actor.load")
 def _import_rig(owner, config):
     smpl = config["actor"] == "smplx"
     if smpl:
@@ -96,6 +98,7 @@ def _allowed(obj, rules):
 
 
 class Actor:
+    @_timed("actor.bind")
     def __init__(self, owner, config, *, fresh):
         self.owner = owner
         self.rules = config.get("collision_rules", [])
@@ -142,6 +145,7 @@ class Actor:
                     )
             self.place_default()
 
+    @_timed("actor.support")
     def _support(self, uv):
         u, v = _vec(uv, 2)
         if not (0 <= u <= 1 and 0 <= v <= 1):
@@ -189,6 +193,7 @@ class Actor:
         self.mount.rotation_euler.z = math.atan2(delta.x, -delta.y)
         self._ground(point.z)
 
+    @_timed("actor.ground")
     def _ground(self, z):
         # Evaluated vertices, including shoes, with curve/hair helpers excluded.
         bpy.context.view_layer.update()

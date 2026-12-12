@@ -3,6 +3,7 @@
 No sensor readout or camera/flash state is changed by metering. The reference is
 an isolated on-camera light pass, scaled by the actual finite pulse fluence.
 """
+from physbooth.profiling import span as _timed
 from contextlib import contextmanager
 from copy import deepcopy
 import math
@@ -136,6 +137,7 @@ def probe_quality(scene):
         for key,value in quality.items():setattr(scene.cycles,key,value)
 
 
+@_timed("meter.preflash")
 def measure_preflash(manager, layer, output, temporary, images, *, settings, state, saved_flash, ambient_cache=None):
     scene=manager.scene;signature=capture_signature(scene,state,settings,saved_flash)
     started=time.monotonic();renders=0

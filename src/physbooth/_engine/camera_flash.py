@@ -3,6 +3,7 @@
 The generic profile is illustrative radiant energy, not measured commercial
 flash calibration. No registry, persistent light object, or frame loop. TTL is resolved per capture.
 """
+from physbooth.profiling import span as _timed
 from contextlib import contextmanager
 from copy import deepcopy
 import json
@@ -203,6 +204,7 @@ def _flash_source(scene, profile, *, layer, output):
         for source, destination in original_links:scene.node_tree.links.new(source, destination)
 
 
+@_timed("render.flash")
 def render_flash_frame(manager, layer, output, temporary, images, *, settings, capture_state, effective_flash=None):
     """One additional native render for the finite pulse, no temporal frame loop."""
     from physbooth._engine.camera_capture import _linear_pixels

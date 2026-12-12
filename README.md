@@ -1,4 +1,4 @@
-# PhysBooth 0.1.4
+# PhysBooth 0.1.5
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 
@@ -149,3 +149,11 @@ Attach before `reset()`. Each session gets a fresh directory, with a unique suff
 - `events.jsonl` records ordered requests and outcomes. A state ID labels a revision, including captures that could change exposure or focus. Checkpoints reference the saved revision. A restore returns to that ID. An interrupted request may have an unknown outcome. Never retry it automatically.
 - `captures/<id>/metadata.json` includes the readout filtered by the observation policy and a SHA-256 of the original RGB bytes. Choose `images="none"`, `"final"` (default) or `"all"` and `image_format="png"` (default) or `"jpg"`. JPEG is only for viewing. Snapshots stay private and temporary.
 - `summary.json` is written on close. `diagnostics/errors.jsonl` records failures. `diagnostics=True` adds private sensor and exposure data. `worker_log="on_error"` saves the worker output after a failure. Choose `"none"` or `"always"` to override. Treat archives as host data. Diagnostic files may contain paths and scene geometry. Only forward public observations and action responses to the planner.
+
+## Performance profiling
+
+Choose `Recorder("runs/profile", profiling=True)` for per-request `profiling.jsonl` and aggregates in `summary.json`. For an in-memory profile without a recording, attach `profiler = env.attach(Profiler())` before reset and read `profiler.summary` after shooting. The profiler starts fresh on reset. Both options can run together.
+
+The counters include launch preparation, tracked actions, capture, rollback and checkpoint operations. They exclude idle time between calls, status/schema queries, shutdown and writing the completed event. The separate session duration includes elapsed time between calls. Worker CPU time can exceed wall time across threads. Peak RSS is the Linux worker process high-water mark in MiB, separate from GPU memory.
+
+Use `exclusive_ms` for additive breakdowns. `inclusive_ms` includes nested work, so a preflash includes the Cycles renders it invokes. `sdk.ipc_wait` is the exchange time outside the measured worker transaction, including Blender startup on initialization, transport and diagnostic export. `sdk.processing` includes validation and request logging. A lost request has no confirmed worker timing.

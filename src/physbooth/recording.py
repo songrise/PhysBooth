@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__
+from .profiling import Profiler
 from .protocol import VERSION
 
 SCHEMA = 1
@@ -100,6 +101,11 @@ class EventStream:
 
     def __init__(self, listeners, config):
         self.listeners = list(listeners)
+        self.profiling = any(
+            isinstance(item, Profiler)
+            or (isinstance(item, Recorder) and item.profiling)
+            for item in listeners
+        )
         self.id = uuid.uuid4().hex
         self.task = config["task"]["name"]
         self.state = None
@@ -206,6 +212,7 @@ class Recorder:
         image_format="png",
         diagnostics=False,
         worker_log="on_error",
+        profiling=False,
     ):
         if images not in ("none", "final", "all") or image_format not in ("png", "jpg"):
             raise ValueError("Choose images=none|final|all and image_format=png|jpg")
@@ -214,6 +221,10 @@ class Recorder:
             or type(diagnostics) is not bool
         ):
             raise ValueError("Invalid diagnostic options")
+        if type(profiling) is not bool:
+            raise ValueError("profiling must be boolean")
+        self.profiling = profiling
+        self._profiler = Profiler() if profiling else None
         self.output_dir = Path(output_dir).absolute()
         self.images, self.image_format = images, image_format
         self.diagnostics, self.worker_log = diagnostics, worker_log
@@ -253,6 +264,19 @@ class Recorder:
             self._start(e)
             e.pop("config")
         path = self.path
+        if self._profiler:
+            self._profiler.on_event(e)
+            if "profile" in e:
+                append(
+                    path / "profiling.jsonl",
+                    dict(
+                        seq=e["seq"],
+                        event=name,
+                        duration_ms=e["duration_ms"],
+                        **e["profile"],
+                    ),
+                )
+        e.pop("profile", None)
         if name == "session.prepared":
             self.manifest["hashes"] = e["hashes"]
             write_json(path / "manifest.json", self.manifest)
@@ -313,6 +337,7 @@ class Recorder:
                 dict(
                     session_id=self._active,
                     events=e["index"],
+                    profiling=self._profiler.summary if self._profiler else None,
                     captures=self._captures,
                     errors=self._errors,
                     usage=e["usage"],

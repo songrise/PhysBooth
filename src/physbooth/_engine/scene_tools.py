@@ -1,3 +1,4 @@
+from physbooth.profiling import span as _timed
 import bpy
 import math
 import numpy as np
@@ -342,6 +343,7 @@ class SceneManager:
             image_settings.color_depth = original_depth
             image_settings.exr_codec = original_codec
 
+    @_timed("render.cycles")
     def _render_with_context(self, *, write_still: bool = True, motion_blur: bool = False) -> None:
         """Render once; diagnostics are instantaneous unless RGB capture opts in."""
         from physbooth._engine.blender_resources import apply_blender_threads

@@ -6,6 +6,7 @@ adds demosaicing and noise-aware filtering. The older RGB approximation is opt-i
 No HDR merge or shadow recovery.
 These are reference-ISO profiles, not complete emulators of either camera.
 """
+from physbooth.profiling import span as _timed
 from dataclasses import asdict, dataclass
 import math
 import json
@@ -204,6 +205,7 @@ def _smooth_shadow_response(fraction, profile):
     return fraction * gain
 
 
+@_timed("sensor.readout")
 def _sensor_readout(linear_rgb, *, exposure_ev=0., settings=None, capture_state=None, _rng=None):
     """Shared electron/readout mathematics for RGB or scalar CFA measurements."""
     config = capture_settings(settings)
@@ -297,6 +299,7 @@ def _exposure_only(rgb, config, capture_state, exposure_ev, handheld):
     return linear.astype(np.float32), info
 
 
+@_timed("sensor")
 def sensor_capture(linear_rgb, *, exposure_ev=0., settings=None, capture_state=None, _rng=None,
                    flash_rgb=None, flash_time_window=None):
     """Capture one integrated linear frame; return display-linear RGB.

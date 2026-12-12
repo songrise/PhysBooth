@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bpy
+from physbooth.profiling import profile_request, span
 from physbooth.tasks import Task
 from physbooth._engine.task_runtime import TaskRuntime
 from physbooth.protocol import VERSION, encode, receive, validate
@@ -89,12 +90,14 @@ class Session:
         self.fatal = False
         self.rolled_back = False
 
+    @span("scene.bind")
     def bind(self, fresh):
         self.manager = Manager(self.config, fresh=fresh)
         self.api = PhotographerAPI(self.manager)
         bpy.context.preferences.filepaths.save_version = 0
         bpy.context.preferences.filepaths.use_auto_save_temporary_files = False
 
+    @span("state.save")
     def save(self, path):
         if (
             path.parent != self.folder
@@ -112,6 +115,7 @@ class Session:
         if "FINISHED" not in result or not path.is_file():
             raise RuntimeError("Could not save session state")
 
+    @span("state.load")
     def load(self, path):
         self.fatal = True
         if "FINISHED" not in bpy.ops.wm.open_mainfile(
@@ -121,6 +125,7 @@ class Session:
         self.bind(False)
         self.fatal = False
 
+    @span("capture")
     def capture(self, final=False):
         before = self.runtime.state()
         self.api._apply_auto_focus()
@@ -155,7 +160,8 @@ class Session:
             before = self.runtime.state()
             with self.api._camera_action_batch() if batch else nullcontext():
                 for record in group:
-                    results.append(self.action(record, setup=setup))
+                    with span("action." + record["action"]):
+                        results.append(self.action(record, setup=setup))
                     before = self.runtime.verify(before, travel=not setup)
             if batch:
                 self.runtime.verify(before)
@@ -283,7 +289,12 @@ def main():
             try:
                 if request["version"] != VERSION:
                     raise ValueError("Protocol version mismatch")
-                reply = session.transaction(request)
+                with profile_request(
+                    response,
+                    session.config.get("profiling")
+                    and request["op"] not in ("schemas", "status"),
+                ):
+                    reply = session.transaction(request)
                 if request["op"] not in ("schemas", "status"):
                     reply["usage"] = session.runtime.usage
                     if session.config.get("diagnostics"):
