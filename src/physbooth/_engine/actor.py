@@ -1,0 +1,310 @@
+"""Session-owned subject. No model loading or prompting outside declared assets."""
+
+import fnmatch
+import json
+import math
+import os
+from pathlib import Path
+
+import bpy
+from mathutils import Euler, Quaternion, Vector
+import numpy as np
+
+from ..protocol import number
+from .rig_profiles import genesis9_components, rig_kind
+from .scene_visibility import camera_surface_kind
+from .studio import mannequin
+
+BODY = (
+    "left_hip right_hip spine1 left_knee right_knee spine2 left_ankle right_ankle "
+    "spine3 left_foot right_foot neck left_collar right_collar head left_shoulder "
+    "right_shoulder left_elbow right_elbow left_wrist right_wrist"
+).split()
+ANCHORS = dict(head="head", chest="spine3", waist="pelvis")
+for side in ("left_", "right_"):
+    for key, joint in (
+        ("shoulder", "shoulder"),
+        ("knee", "knee"),
+        ("hand", "wrist"),
+        ("foot", "ankle"),
+    ):
+        ANCHORS[side + key] = side + joint
+
+
+def _import_rig(owner, config):
+    smpl = config["actor"] == "smplx"
+    if smpl:
+        directory = os.environ.get("PHYSBOOTH_SMPLX_DATA")
+        if not directory:
+            raise ValueError(
+                "Set PHYSBOOTH_SMPLX_DATA to the SMPL-X add-on data directory"
+            )
+        file = Path(directory) / "smplx_model_20230302.blend"
+    else:
+        file = Path(config["actor_file"])
+    before = set(bpy.data.objects)
+    with bpy.data.libraries.load(str(file), link=False) as (source, dest):
+        dest.objects = ["SMPLX-mesh-neutral"] if smpl else list(source.objects)
+    objects = [obj for obj in bpy.data.objects if obj not in before]
+    rigs = [
+        obj
+        for obj in objects
+        if obj.type == "ARMATURE" and (smpl or rig_kind(obj) == "genesis9")
+    ]
+    if len(rigs) != 1:
+        raise ValueError(
+            "Expected one supported rig (native Genesis 9 or canonical SMPL-X)"
+        )
+    rig = rigs[0]
+    components = objects if smpl else genesis9_components(objects, rig)
+    for obj in components:
+        if obj.type in {"MESH", "ARMATURE", "CURVES", "EMPTY", "CURVE"}:
+            owner.objects.link(obj)
+    if rig.parent or (
+        rig.animation_data
+        and (rig.animation_data.action or rig.animation_data.nla_tracks)
+    ):
+        raise ValueError("Expected an unparented static armature")
+    rig["pb_kind"] = "smplx" if smpl else "genesis9"
+    return rig
+
+
+def _vec(values, n=3):
+    if (
+        not isinstance(values, (tuple, list))
+        or len(values) != n
+        or not all(map(number, values))
+    ):
+        raise ValueError(f"Expected {n} finite coordinates")
+    return Vector(values)
+
+
+def _allowed(obj, rules):
+    if obj.type != "MESH" or obj.hide_render or camera_surface_kind(obj) == "ignored":
+        return False
+    include = []
+    for rule in rules:
+        if not rule.get("enabled", True):
+            continue
+        if rule.get("exclude_pattern") and fnmatch.fnmatchcase(
+            obj.name, rule["exclude_pattern"]
+        ):
+            return False
+        if rule.get("pattern"):
+            include.append(rule["pattern"])
+    return not include or any(fnmatch.fnmatchcase(obj.name, pat) for pat in include)
+
+
+class Actor:
+    def __init__(self, owner, config, *, fresh):
+        self.owner = owner
+        self.rules = config.get("collision_rules", [])
+        self.scene = bpy.context.scene
+        if fresh:
+            if config["actor"] == "mannequin":
+                self.rig = mannequin(owner)
+                self.rig["pb_kind"] = "mannequin"
+            else:
+                self.rig = _import_rig(owner, config)
+            self.mount = bpy.data.objects.new("Subject Placement", None)
+            self.mount["pb_mount"] = True
+            owner.objects.link(self.mount)
+            self.rig.parent = self.mount
+        else:
+            self.rig = next(obj for obj in owner.objects if obj.get("pb_kind"))
+            self.mount = next(obj for obj in owner.objects if obj.get("pb_mount"))
+        self.kind = self.rig["pb_kind"]
+        if self.kind == "mannequin":
+            self.joints = {o["pb_joint"]: o for o in owner.objects if o.get("pb_joint")}
+        else:
+            mapping = {key: key for key in ["pelvis", *BODY]}
+            if self.kind == "genesis9":
+                mapping = json.loads(
+                    (Path(__file__).parents[1] / "profiles/genesis9.json").read_text()
+                )["bone_map"]
+            self.joints = {
+                key: self.rig.pose.bones[bone]
+                for key, bone in mapping.items()
+                if bone in self.rig.pose.bones
+            }
+        if fresh:
+            bpy.context.view_layer.update()
+            if self.kind == "genesis9":
+                # Move out of the native T pose using each arm's own rest basis.
+                for side, sign in (("left_", 1), ("right_", -1)):
+                    joint = self.joints[side + "shoulder"]
+                    axis = joint.bone.matrix_local.to_quaternion().inverted() @ Vector(
+                        (0, 1, 0)
+                    )
+                    joint.rotation_mode = "QUATERNION"
+                    joint.rotation_quaternion = Quaternion(
+                        axis, sign * math.radians(76)
+                    )
+            self.place_default()
+
+    def _support(self, uv):
+        u, v = _vec(uv, 2)
+        if not (0 <= u <= 1 and 0 <= v <= 1):
+            raise ValueError("target_uv must lie in [0,1]")
+        camera = self.scene.camera
+        _, br, bl, tl = camera.data.view_frame(scene=self.scene)
+        ray = camera.matrix_world.to_quaternion() @ (bl + (br - bl) * u + (tl - bl) * v)
+        ray.normalize()
+        origin = camera.matrix_world.translation.copy()
+        graph = bpy.context.evaluated_depsgraph_get()
+        for _ in range(64):
+            hit, point, normal, _, obj, _mat = self.scene.ray_cast(graph, origin, ray)
+            if not hit:
+                break
+            if obj.name not in self.owner.objects and _allowed(obj, self.rules):
+                if normal.z >= 0.7:
+                    return point
+                break
+            origin = point + ray * 0.001
+        raise ValueError("No visible upward support at this UV")
+
+    def place_default(self):
+        if self.scene.get("pb_studio"):
+            point = Vector((0, 0, 0))
+        else:
+            for uv in [
+                (0.5, 0.06),
+                (0.4, 0.07),
+                (0.6, 0.07),
+                (0.3, 0.04),
+                (0.7, 0.04),
+                (0.5, 0.2),
+            ]:
+                try:
+                    point = self._support(uv)
+                    break
+                except ValueError:
+                    continue
+            else:
+                raise ValueError(
+                    "No default support found. Load an empty scene or select another camera."
+                )
+        delta = self.scene.camera.matrix_world.translation - point
+        self.mount.location = point
+        self.mount.rotation_euler.z = math.atan2(delta.x, -delta.y)
+        self._ground(point.z)
+
+    def _ground(self, z):
+        # Evaluated vertices, including shoes, with curve/hair helpers excluded.
+        bpy.context.view_layer.update()
+        graph = bpy.context.evaluated_depsgraph_get()
+        low = math.inf
+        for obj in self.owner.objects:
+            if (
+                obj.type != "MESH"
+                or obj.hide_render
+                or obj.get("a3pose_lighting_device_id")
+            ):
+                continue
+            ev = obj.evaluated_get(graph)
+            coords = np.empty((len(ev.data.vertices), 3), dtype=np.float32)
+            if len(coords):
+                ev.data.vertices.foreach_get("co", coords.ravel())
+                axis = np.array(ev.matrix_world[2], dtype=np.float32)
+                low = min(low, float((coords @ axis[:3]).min() + axis[3]))
+        if not math.isfinite(low):
+            raise ValueError("Actor has no visible evaluated mesh")
+        self.mount.location.z += z - low
+        self.mount["support_z"] = float(z)
+        bpy.context.view_layer.update()
+
+    def set_pose(self, pose, *, ground=True):
+        allowed = {
+            "target_uv",
+            "yaw_deg",
+            "joints",
+            "body_pose",
+            "anatomical",
+            "collision",
+        }
+        if not pose or set(pose) - allowed:
+            raise ValueError("Invalid pose fields")
+        changes = pose.get("joints", {})
+        if not isinstance(changes, dict) or set(changes) - self.joints.keys():
+            raise ValueError("Unknown joint for this rig")
+        if not number(pose.get("yaw_deg", 0)):
+            raise ValueError("Expected yaw_deg in degrees")
+        if any(
+            type(pose.get(key, False)) is not bool
+            for key in ("anatomical", "collision")
+        ):
+            raise ValueError("Correction flags must be boolean")
+        if self.kind != "smplx" and (
+            "body_pose" in pose or pose.get("anatomical") or pose.get("collision")
+        ):
+            raise ValueError("body_pose and solver flags require the SMPL-X adapter")
+        if "target_uv" in pose:
+            point = self._support(pose["target_uv"])
+            self.mount.location = point
+            self.mount["support_z"] = point.z
+        if "yaw_deg" in pose:
+            delta = self.scene.camera.matrix_world.translation - self.mount.location
+            self.mount.rotation_euler.z = math.atan2(delta.x, -delta.y) + math.radians(
+                pose["yaw_deg"]
+            )
+        if "body_pose" in pose:
+            if (
+                changes
+                or not isinstance(pose["body_pose"], list)
+                or len(pose["body_pose"]) != 21
+            ):
+                raise ValueError(
+                    "Expected 21 SMPL-X axis-angle triples and no joint overrides"
+                )
+            for key, rv in zip(BODY, pose["body_pose"]):
+                joint, vec = self.joints[key], _vec(rv)
+                joint.rotation_mode = "QUATERNION"
+                joint.rotation_quaternion = (
+                    Quaternion(vec) if vec.length else Quaternion()
+                )
+        for key, angles in changes.items():
+            joint = self.joints[key]
+            joint.rotation_mode = "QUATERNION"
+            joint.rotation_quaternion = Euler(
+                tuple(math.radians(x) for x in _vec(angles))
+            ).to_quaternion()
+        if ground:
+            self._ground(self.mount["support_z"])
+        if pose.get("collision"):
+            from .utils.collision_solver import CollisionSolver
+
+            meshes = [
+                o
+                for o in self.scene.objects
+                if o.name not in self.owner.objects and _allowed(o, self.rules)
+            ]
+            CollisionSolver(self.rig).resolve(scene_meshes=meshes)
+        if pose.get("anatomical"):
+            from .utils.anatomical import GeometricElbowResolver
+
+            GeometricElbowResolver().resolve(self.rig)
+        if ground and (pose.get("anatomical") or pose.get("collision")):
+            self._ground(self.mount["support_z"])
+        return {"applied": True}
+
+    def anchors(self):
+        bpy.context.view_layer.update()
+
+        def world(key):
+            bone = self.joints[key]
+            if self.kind == "mannequin":
+                return bone.matrix_world.translation.copy()
+            return self.rig.matrix_world @ bone.head
+
+        points = {key: world(joint) for key, joint in ANCHORS.items()}
+        points["head"].z += 0.095
+        points["mesh_centroid"] = points["bbox_centroid"] = points["waist"]
+        q = self.mount.matrix_world.to_quaternion()
+        return {
+            key: dict(
+                position=point,
+                armature_world_rot=q,
+                gazing_dir_world=q @ Vector((0, -1, 0)),
+            )
+            for key, point in points.items()
+        }

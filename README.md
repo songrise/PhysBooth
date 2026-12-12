@@ -1,0 +1,125 @@
+# PhysBooth 0.1.3
+
+A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
+
+This is an experimental local package. The engine adapts camera, light, rendering and pose utilities from the A3Pose research snapshot `95fc64483ad645759b6fb3c3671c56014deb90f0`. Its software and asset distribution rights still require review before publication. See the [original design and migration plan](docs/design.zh.md) and [34-scene inventory](docs/scene-inventory.csv).
+
+## Quick start
+
+Use Linux, Python 3.10 or later, Pillow, PyYAML and a separate Blender 4.5.8 LTS installation with Cycles. The default device is CPU. Run these commands from the checkout.
+
+```sh
+export PHYSBOOTH_BLENDER=/path/to/blender
+# Optionally choose a large writable scratch volume for private working copies.
+export PHYSBOOTH_WORK_ROOT=/path/to/scratch
+python -m pip install .
+```
+
+```python
+from physbooth import PhysBooth
+
+with PhysBooth(width=384, samples=4, final_samples=12) as env:
+    initial = env.reset()
+    print(env.capabilities)
+    checkpoint = env.save_state()
+    trial = env.step([
+        {"action": "zoom", "params": {"focal_length": 55}},
+        {"action": "set_light", "params": {
+            "device_id": "key", "distance": 2.2, "energy": 28,
+            "azimuth": 35, "elevation": 20, "size": 1.3}},
+    ])
+    print(trial.camera, trial.results)
+    env.shoot().image.save("portrait.jpg", quality=95)
+    env.restore_state(checkpoint)
+    env.release_state(checkpoint)
+```
+
+## Camera simulation
+
+The host sets one immutable capture configuration per session. It applies to both previews and final photographs and survives checkpoints and task changes. Read the resolved switches from `host.simulation`. They are absent from the planner action schema.
+
+```python
+from physbooth import PhysBooth, SimulationConfig
+
+with PhysBooth(simulation=SimulationConfig(isp=False)) as host:
+    preview = host.reset()
+    print(host.simulation)
+```
+
+A dictionary, YAML or JSON file also works. Try `PhysBooth.from_config("examples/simulation.yaml")` to disable both the ISP and handheld shake.
+
+| Switch | Default | Effect when disabled |
+|---|---|---|
+| `isp` | true | Sample RGB independently per pixel. Skip Bayer sampling, demosaicing, white balance, color correction, spatial denoising and sharpening. Keep electronic readout and the common display curve when the sensor is enabled. |
+| `noise` | true | Omit shot and read noise. Keep full-well saturation and ADC quantization. Cycles sampling noise is independent. |
+| `sensor` | true | Bypass charge, full-well saturation, ADC and the sensor tone curve. Apply the exposure and ISO gain to integrated linear RGB for standard sRGB output. Display clipping still applies. |
+| `handheld_blur` | true | Remove simulated handheld shake. |
+| `motion_blur` | false | Hold authored scene motion at the nominal time. Deliberate exposure-time camera movement is controlled separately. |
+
+Setting `sensor=False` disables noise and ISP automatically. Explicitly enabling either in this mode raises an error. Metering, optical effects, flash and intentional camera motion stay available. The previous top-level `handheld_blur` and `motion_blur` keywords still work. Conflicting values in the two forms raise an error.
+
+## Task control
+
+Run `python examples/task_switch.py` to try a staged session and a constrained one-light experiment. The [single-light YAML file](examples/single_light.yaml) specifies the initial pose of the light, its power range and the fixed exposure. Load it with `PhysBooth.from_config("examples/single_light.yaml")`. The [task guide](docs/tasks.zh.md) lists all ten presets, field permissions and usage counters.
+
+```python
+from physbooth import PhysBooth, Task
+
+with PhysBooth(task="staging_only", equipment="portrait") as host:
+    initial = host.reset()
+    planner = host.planner
+    planner.actor.set_pose({"yaw_deg": -20})
+    host.set_task("composition_only")
+    planner.camera.zoom(55)
+    composition = planner.observe()
+    host.set_task("lighting_only")
+    planner.lighting.set_light("key", distance=1.8, azimuth=45, elevation=30, energy=35)
+    host.set_task(Task(controllable=["lighting.power"]))
+    print(planner.action_schemas()["set_light"])
+    planner.lighting.set_light("key", energy=25)
+    print(planner.usage)
+```
+
+The host owns task switching, equipment, reset and startup actions. Give a cooperating controller `host.planner` or pass only its action schemas and observations to an external process. The Blender worker enforces task permissions and checks for unintended state changes. A checkpoint can only be restored within the task that created it. Restoring a checkpoint preserves cumulative usage. The default `joint` task keeps all supported controls available. Omitting the equipment list retains the original dynamic equipment behavior.
+
+Choose `observation="photographic"` for images, camera readings and receipts or `"rgb_only"` for just RGB. The latter hides explicit metering tools and returns empty camera and result fields. Failure signals, tool descriptions and resource counters remain available.
+
+### Experiment limits
+
+The external planner or benchmark runner decides when to stop and which checkpoints to keep. Read `planner.usage` for session totals and `planner.task_usage` for the current task. Both report the number of live checkpoints across the session. A successful nonempty action batch counts as one step, even if the planner made several model calls. Count planner rounds separately when needed.
+
+Starting with 0.1.3, remove `Budget` imports and move any `budget` entries from the simulator and task configurations to the runner. Old entries raise an error to avoid silently running a previously capped experiment without limits.
+
+## SDK contract
+
+- Call `reset()` to start a fresh session and get its first observation. Read `env.capabilities` for Blender version, device, lens limits, actor type and joint names. `observe()` uses preview samples. `shoot()` uses final samples. Both return an `Observation` with a Pillow RGB `image`, a filtered `camera` dictionary and `results`.
+- Use `env.camera`, `env.lighting` and `env.actor` for [single commands](src/physbooth/controls.py). For example, `env.camera.meter_uv((.5, .6), adjust_exposure=False)` reads a spot. `meter_spot(uv)` and `meter_matrix()` request exposure adjustment and lock. Screen UVs use the lower-left origin. Lens lengths are in mm, distances in meters and camera angles in degrees.
+- `physbooth.action_schemas()` returns JSON parameter schemas for 33 actions. Send a list of up to 128 action objects via `apply()` for receipts or `step()` for receipts with a preview. The worker checks device and rig constraints. No planner stage, reward, model call or Judge is imposed.
+- Each nonempty batch uses one private rollback file. Invalid schemas fail before execution. On an execution error check `SimulationError.rolled_back`. A lost worker has an unknown action outcome. Call `reset()` to start over. Checkpoints are full Blender snapshots, local to the session and potentially large. Group actions, release unneeded handles and use a context manager. Closing or resetting discards private files. Save photographs separately. Seeded GPU renders can still vary slightly.
+- Use trusted assets and callbacks. Pass only actions and observations to an external policy. The local Python client and worker are trusted processes, with no sandbox for arbitrary Python code.
+
+## Scenes and subjects
+
+For the existing local asset library, link individual files into the ignored `assets-local/` directory. The helper refuses to overwrite unrelated files. The SDK reads scene and G9 input files into private working copies before loading them. Keep the source library mounted for external textures. The package contains no third-party blends.
+
+```sh
+python tools/link_assets.py /path/to/library
+export PHYSBOOTH_ASSETS="$PWD/assets-local"
+python examples/afterhours.py
+```
+
+The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the local Ariel character. It writes `initial.jpg`, `view.jpg` and `portrait.jpg` in the working directory. Custom scenes use `scenes/<id>.blend`, an unparented perspective camera called `MainCamera` by default and optional `scenes/collision/<id>.json`. Choose a different camera with `camera_name=`. The inventory records available assets. Compatibility varies by scene and rig.
+
+- Choose `actor=None`, `"mannequin"`, a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`. The asset helper also links older character files. Mixamo rigs are currently unsupported.
+- `env.actor.set_pose({"joints": {"right_elbow": [-40, 0, 0]}})` assigns rig-local XYZ Euler angles in degrees. A pose may also specify camera-relative `yaw_deg` or a `target_uv` for placement on a visible upward surface. The lowest evaluated mesh point sets ground height. This does not guarantee balance or seated support. G9 also supports `env.actor.look_at_camera()` on compatible eye rigs.
+- For SMPL-X set `PHYSBOOTH_SMPLX_DATA` to a licensed add-on data directory containing `smplx_model_20230302.blend`. Supply `body_pose` as 21 axis-angle vectors in radians in SMPL-X body order. The optional `anatomical` and `collision` corrections are specific to this adapter.
+- `env.actor.stage(instruction, target_uv=...)` calls a host-provided `stage_provider(instruction=..., observation=..., target_uv=...)`. `env.actor.from_proposal(image, target_uv=...)` calls `pose_provider(image=..., target_uv=...)`. Both callbacks return pose dictionaries. Automatic image proposals, pose recovery, full 3D lifting and SMPL-X-to-G9 retargeting remain outside v0.1.
+
+## Focused checks
+
+```sh
+python -m unittest discover -s tests
+PHYSBOOTH_TEST_BLENDER=1 python -m unittest discover -s tests
+```
+
+The optional CPU tests cover a studio capture, rollback, task switching, fixed exposure, equipment limits, RGB-only observations and usage reporting.

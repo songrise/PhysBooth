@@ -1,0 +1,35 @@
+scene_id,display_name,blend_filename,file_bytes,same_name_collision_json,credits_dir_present,historical_config_review,release_status
+victoria,Victoria,victoria.blend,549085697,victoria.json,0,,unreviewed
+minimalist,Minimalist,minimalist.blend,188089233,minimalist.json,0,,unreviewed
+bedroom,Bedroom,bedroom.blend,1117712904,bedroom.json,1,,unreviewed
+attic,Attic,attic.blend,655648626,attic.json,0,,unreviewed
+stairs,Stairs,stairs.blend,24539711,stairs.json,0,,unreviewed
+bakery,Bakery,bakery.blend,368373460,bakery.json,0,cross-scene rules,unreviewed
+afterhours,Afterhours,Afterhours.blend,110092647,,1,,unreviewed
+record_shop,Record Shop,record_shop.blend,120789048,record_shop.json,0,,unreviewed
+gym,Gym,gym.blend,94283666,gym.json,0,,unreviewed
+american_classroom,American Classroom,american_classroom.blend,263817535,american_classroom.json,0,camera spelling,unreviewed
+corridor,Corridor,corridor.blend,476057244,,0,,unreviewed
+brutalist,Brutalist,brutalist.blend,28614531,brutalist.json,1,,unreviewed
+tokyo_church,Tokyo Church,tokyo_church.blend,200465573,tokyo_church.json,1,,unreviewed
+renaissance,Renaissance,renaissance.blend,59481147,renaissance.json,0,,unreviewed
+yearbook,Yearbook,yearbook.blend,66439466,yearbook.json,0,,unreviewed
+hong_kong,Hong Kong,hong_kong.blend,519677001,hong_kong.json,1,cross-scene rules,unreviewed
+japanese,Japanese,japanese.blend,1330119182,japanese.json,0,cross-scene rules,unreviewed
+chinese_street,Chinese Street,chinese_street.blend,500851657,chinese_street.json,0,,unreviewed
+rainy_alley,Rainy Alley,rainy_alley.blend,898686895,rainy_alley.json,0,,unreviewed
+bookstore,Bookstore,bookstore.blend,663884822,bookstore.json,1,,unreviewed
+boutique,Boutique,boutique.blend,165799973,boutique.json,0,,unreviewed
+pisa,Pisa,pisa.blend,281757788,pisa.json,0,,unreviewed
+westminster,Westminster,westminster.blend,829752144,westminster.json,1,,unreviewed
+hachiko_shibuya,Hachiko Shibuya,hachiko_shibuya.blend,400346694,,1,,unreviewed
+beforeshutter_arena,BeforeShutter Arena,beforeshutter_arena.blend,459758085,,1,,unreviewed
+garden_gate,Garden Gate,garden_gate.blend,274087006,garden_gate.json,0,,unreviewed
+amusement_park,Amusement Park,amusement_park.blend,163471702,amusement_park.json,0,cross-scene rules,unreviewed
+bamboo,Bamboo,bamboo.blend,1268490775,bamboo.json,0,,unreviewed
+windmills,Windmills,windmills.blend,418045041,windmills.json,1,,unreviewed
+fisherman,Fisherman,fisherman.blend,1233179549,fisherman.json,0,,unreviewed
+tree_walk,Tree Walk,tree_walk.blend,940213741,tree_walk.json,0,,unreviewed
+violet_car,Violet Car,violet_car.blend,244181819,violet_car.json,0,,unreviewed
+metro,Metro,metro.blend,204645841,metro.json,0,,unreviewed
+cable_car,Cable Car,cable_car.blend,124744691,cable_car.json,0,,unreviewed

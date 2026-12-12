@@ -1,0 +1,85 @@
+"""Body/lens capabilities and discrete manual controls; no Blender dependency."""
+import math
+import re
+
+DEFAULT_SHUTTER_SPEEDS = ('1/8000','1/4000','1/2000','1/1000','1/500','1/250',
+                          '1/125','1/60','1/30','1/15','1/8','1/4')
+DEFAULT_LENSES = {
+    'sony_a7': dict(focal_length_mm=[10.,200.], aperture_range=[1.4,22.]),
+    'sony_a6000': dict(focal_length_mm=[10.,200.], aperture_range=[1.4,22.]),
+    'smartphone': dict(focal_length_mm=[4.25,4.25], aperture_range=[1.8,1.8]),
+}
+
+
+def pair(value, name):
+    if not isinstance(value,(list,tuple)) or len(value)!=2:
+        raise ValueError(name+' must contain [minimum, maximum]')
+    if any(isinstance(x,bool) or not isinstance(x,(int,float)) or not math.isfinite(x) or x<=0 for x in value) or value[0]>value[1]:
+        raise ValueError(name+' requires ordered positive finite limits')
+    return [float(x) for x in value]
+
+
+def lens_settings(value, profile):
+    if value is None:value=DEFAULT_LENSES[profile]
+    if not isinstance(value,dict) or set(value)!={'focal_length_mm','aperture_range'}:
+        raise ValueError('camera_capture.lens requires focal_length_mm and aperture_range')
+    return {key:pair(value[key],'camera_capture.lens.'+key) for key in value}
+
+
+def shutter_seconds(label):
+    if not isinstance(label,str) or not re.fullmatch(r'(?:1/[1-9][0-9]*|[0-9]+(?:\.[0-9]+)?)',label):
+        raise ValueError('Shutter speed must be a configured string, such as 1/125')
+    seconds=1/int(label[2:]) if label.startswith('1/') else float(label)
+    if not math.isfinite(seconds) or seconds<=0:raise ValueError('Invalid shutter speed')
+    return seconds
+
+
+def shutter_settings(value=None):
+    if value is None:value=DEFAULT_SHUTTER_SPEEDS
+    if not isinstance(value,(list,tuple)) or not value:raise ValueError('shutter_speeds must be a nonempty list')
+    seconds=[shutter_seconds(x) for x in value]
+    if len(set(seconds))!=len(seconds) or seconds!=sorted(seconds):
+        raise ValueError('shutter_speeds must be unique and ordered fastest to slowest')
+    return list(value)
+
+
+def capabilities(settings):
+    lens=settings['lens'];lo,hi=lens['aperture_range']
+    return dict(modes=['A','S','M'] if lo<hi else ['A','M'],
+        focal_length_mm=list(lens['focal_length_mm']),aperture_range=[lo,hi],
+        adjustable_focal_length=lens['focal_length_mm'][0]<lens['focal_length_mm'][1],
+        adjustable_aperture=lo<hi,shutter_speeds=list(settings['shutter_speeds']))
+
+
+def validate_mode(mode, settings):
+    if not isinstance(mode,str) or mode not in capabilities(settings)['modes']:
+        raise ValueError('Camera mode must be one of '+', '.join(capabilities(settings)['modes']))
+    return mode
+
+
+def validate_shutter(speed, settings):
+    if not isinstance(speed,str) or speed not in settings['shutter_speeds']:
+        raise ValueError('speed must be one of: '+', '.join(settings['shutter_speeds']))
+    return shutter_seconds(speed)
+
+
+def validate_focal(value, settings, *, adjustable=False):
+    lo,hi=settings['lens']['focal_length_mm']
+    if adjustable and lo==hi:raise ValueError('This lens has fixed focal length')
+    if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or not lo-1e-6<=value<=hi+1e-6:
+        raise ValueError(f'focal_length must be within {lo:g}–{hi:g} mm')
+    return min(hi,max(lo,float(value)))
+
+
+def filter_skills(skills, settings):
+    omit=set()
+    if (not settings['enabled'] or settings['exposure_model']!='physical'
+            or not settings.get('flash',{}).get('available',False)):
+        omit.add('set_camera_flash')
+    if not settings['enabled'] or settings['exposure_model']!='physical':
+        omit.update(('set_camera_mode','set_shutter_speed','set_ae_lock','set_iso','set_exposure_motion'))
+    if not settings['enabled']:return [x for x in skills if x not in omit]
+    cap=capabilities(settings)
+    if not cap['adjustable_focal_length']:omit.update(('zoom','dolly_zoom'))
+    if not cap['adjustable_aperture']:omit.add('set_aperture')
+    return [x for x in skills if x not in omit]

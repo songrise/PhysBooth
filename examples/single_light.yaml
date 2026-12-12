@@ -1,0 +1,34 @@
+scene: studio
+actor: mannequin
+observation: photographic
+equipment:
+  camera:
+    body: sony_a7_matrix
+    modes: [A, M]
+    iso: [100, 200, 400, 800]
+    initial:
+      mode: M
+      iso: 400
+      shutter: "1/60"
+      aperture: 4
+      focal_length_mm: 45
+  lens:
+    focal_length_mm: [24, 70]
+    aperture: [2.8, 22]
+  flash: false
+  lighting:
+    devices:
+      - id: key
+        type: area
+        power_w: [1, 100]
+        cct_k: 5200
+        size_m: 0.8
+initial_state:
+  - action: set_light
+    params: {device_id: key, distance: 2, azimuth: 35, elevation: 20, energy: 30}
+task:
+  name: single_light_portrait
+  default: fixed
+  lighting:
+    placement: controllable
+    power: controllable

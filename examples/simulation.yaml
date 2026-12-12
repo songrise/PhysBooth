@@ -1,0 +1,10 @@
+scene: studio
+actor: mannequin
+camera: sony_a7_matrix
+task: composition_only
+simulation:
+  sensor: true
+  noise: true
+  isp: false
+  handheld_blur: false
+  motion_blur: false

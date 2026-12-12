@@ -1,0 +1,135 @@
+# PhysBooth 0.1.3 任务与器材配置
+
+宿主选择场景、人物、器材、初始状态和任务。Planner 读取当前可用动作，在这些约束内选择下一步。默认任务是 `joint`。已有脚本不传 `equipment` 时仍可用不同 ID 动态创建灯具。
+
+## 从现有状态开始
+
+```python
+from physbooth import PhysBooth, Task
+
+with PhysBooth.from_config("examples/single_light.yaml") as host:
+    obs = host.reset()
+    planner = host.planner
+    print(planner.available_actions())
+    print(planner.action_schemas()["set_light"])
+    planner.lighting.set_light("key", azimuth=30, energy=40)
+
+    host.set_task(Task(controllable=["lighting.power"]))
+    planner.lighting.set_light("key", energy=25)
+    planner.shoot().image.save("portrait.jpg", quality=95)
+```
+
+[单灯实验配置](../examples/single_light.yaml)先部署一盏 100 W 以内的面光源，然后只允许调整位置和功率。上例第二阶段进一步固定位置。任务切换保留当前人物、构图和已部署灯具。
+
+- `initial_state` 接受有序动作列表，也可以传入带 `actions` 字段的字典或 YAML、JSON 文件。初始化动作受器材与模拟器限制，执行后才启用任务权限。此接口不直接导入 A3Pose 历史运行目录或任意 Blender 快照。
+- `host.set_task(...)` 由宿主调用。传给外部算法的 `host.planner` 不提供切换、重置和关闭接口。双方在同一 Python 进程里时仍然需要信任运行的 Python 代码。对外部模型只转发动作描述和观察。
+- `planner.action_schemas()` 返回当前任务、器材、人物及已部署设备允许的工具和参数。设备部署或移除后可重新查询。包级 `physbooth.action_schemas()` 是全部 33 个动作的目录，不能用于推断当前权限。
+- `host.equipment.inventory()` 返回可携带的设备清单，动态模式返回 `None`。`planner.deployed_devices` 返回已部署设备与开关状态。
+
+## 任务预设
+
+| 任务名 | Planner 可控制 | 自动行为 |
+|---|---|---|
+| `staging_only` | 人物落位、身体、手部及视线 | 对焦和快门 |
+| `pose_only` | 身体和手部关节，固定人物根位置和朝向 | 对焦和快门 |
+| `composition_only` | 机位、朝向、焦距 | 对焦和快门 |
+| `viewpoint_only` | 机位和朝向 | 对焦和快门 |
+| `exposure_only` | 曝光参数及测光控制 | 取决于曝光模式 |
+| `camera_only` | 构图、对焦、曝光和曝光期间的镜头运动 | 取决于相机设置 |
+| `lighting_only` | 离机灯、反光板与黑旗 | 固定当前曝光和焦点 |
+| `lighting_exposure` | 离机设备、曝光、机顶闪光及曝光运动 | 取决于曝光模式 |
+| `available_light` | 人物、相机、曝光及曝光运动 | 进入时要求关闭便携设备和闪光灯 |
+| `joint` | 当前器材和人物支持的全部动作 | 取决于相机设置 |
+
+自动快门使用 A 档，自动光圈使用 S 档，自动对焦跟随可用的人脸锚点。自动曝光任务进入时解除先前的曝光锁。固定曝光任务进入时切到 M 档并沿用已实现的曝光。如果从未拍摄且初始处于自动模式，会先测光一次。限制机身可用模式时须给任务保留相应档位。固定人物落位时停用重新贴地，并禁止会移动根位置的碰撞修正。此时改变姿势可能导致悬空，实验可独立评估接触情况。
+
+## 自定义动作权限
+
+```python
+task = Task(
+    controllable=["camera.position", "camera.orientation"],
+    automatic=["camera.focus", "exposure.shutter"],
+    default="fixed",
+)
+```
+
+可用 `Task`、字典或 YAML、JSON 文件。自定义任务的未指定项默认固定。可以对整个域设置 `controllable` 或 `fixed`，也可以分别指定子项。只有对焦、自动快门或自动光圈实现了 `auto`，其中自动快门与自动光圈互斥。`exposure: auto` 是自动快门的简写。
+
+| 域 | 子项 |
+|---|---|
+| `actor` | `placement`, `pose`, `hands`, `gaze` |
+| `camera` | `position`, `orientation`, `focal_length`, `focus` |
+| `exposure` | `mode`, `aperture`, `shutter`, `iso`, `metering`, `compensation` |
+| `lighting` | `deployment`, `placement`, `power`, `temperature`, `modifiers` |
+| `flash` | `power`, `sync`, `ttl` |
+| `motion` | `zoom`, `pan`, `tilt`, `roll` |
+
+`orbit` 同时需要机位和朝向权限，`dolly_zoom` 需要机位和焦距权限。手指关节受 `hands` 控制，腕部属于身体姿态。视线控制需要兼容的 G9 角色。锁定曝光时仍可通过 `meter_uv` 或 `meter_human` 读取诊断值，禁止调整或锁定曝光。固定的是相机与设备设置。已有 TTL 仍依照当前画面计算闪光量，需恒定能量的对照实验应在初始化时关闭 TTL。
+
+## 器材
+
+可选预设为 `smartphone`、`street`、`tourist`、`portrait`、`studio` 和 `a3pose_original`。显式配置器材且省略便携设备时，便携设备清单为空。机顶闪光灯独立于便携灯组，可用 `flash: false` 禁用。
+
+- 相机支持 `body`、`modes`、`iso`、`shutter_speeds`、`metering` 和 `initial`。ISO 可列举具体值，或设置 `min`、`max` 和 `step_ev`。快门使用字符串列表，顺序从快到慢。自动曝光允许在该列表的端点之间连续选择。测光可列出 `spot` 和 `multi`，首项决定自动测光方式。
+- 镜头用 `focal_length_mm` 和 `aperture` 指定单值或上下限。固定焦距时禁止变焦、滑动变焦和曝光变焦。限制只能在当前模拟器支持的范围内收窄。
+- 便携灯用唯一 ID 指定 `area`、`point` 或 `spot`，支持 `power_w`、`cct_k`，前两类还支持 `size_m`。引擎功率上限为 200 W。反光板和黑旗用 `reflector` 和 `black_flag`，尺寸为宽高二元组。可通过 `surfaces` 限定反光板表面。
+- 灯光预设按灯型匹配清单，优先匹配同名设备。设备不足时不提供相应预设。多设备共用工具的参数范围涵盖候选设备，执行时还会逐台核验功率、色温和尺寸，包括组调光的结果。任一动作越界会使整批回退。
+
+## 相机模拟开关
+
+宿主在创建会话时设置 `simulation`。可传 `SimulationConfig`、字典或配置文件路径。也可用 `PhysBooth.from_config("examples/simulation.yaml")` 读取[完整示例](../examples/simulation.yaml)。
+
+```python
+from physbooth import PhysBooth, SimulationConfig
+
+with PhysBooth(simulation=SimulationConfig(isp=False)) as host:
+    preview = host.reset()
+    print(host.simulation)
+```
+
+- `isp=False` 关闭 Bayer 采样、去马赛克、白平衡、颜色矩阵、空间降噪和锐化。改为每像素独立读取三个通道，仍保留传感器读出和基础色调曲线。
+- `noise=False` 关闭光子散粒噪声和读出噪声。仍会发生满阱饱和与 ADC 量化，Cycles 采样噪声也可能存在。
+- `sensor=False` 自动关闭噪声和 ISP，跳过电子读出及传感器色调曲线。积分后的线性 RGB 直接应用光圈、快门与 ISO 对应的增益，输出标准 sRGB。显示端仍会截断超范围值。显式搭配 `noise=True` 或 `isp=True` 会报错。
+- `handheld_blur` 控制手持抖动，默认开启。`motion_blur` 控制场景自身的动画模糊，默认关闭。主动变焦、旋转曝光继续由任务动作控制。
+- 默认启用传感器、噪声和 ISP。配置随会话固定，适用于预览和成片，切换任务、回退快照均保留。Planner 没有修改这些开关的动作。
+
+## 观测与用量统计
+
+`photographic` 返回 RGB、相机读数、测光与执行反馈。`rgb_only` 只在观察中保留 RGB，禁用显式测光，工具列表、用量统计和失败信号仍然可用。
+
+外部 Planner 或评测脚本决定何时停止、保留多少快照。`planner.usage` 和 `planner.task_usage` 分别返回会话和当前任务的统计快照，修改返回值不会影响模拟器。切换任务后，两个统计中的 `checkpoints` 都表示整个会话仍持有的快照数。
+
+| 字段 | 计数规则 |
+|---|---|
+| `steps` | 每次成功的非空 `apply` 或 `step` 计一步，单次最多 128 个动作 |
+| `captures` | 包含 `reset` 返回的首张观察、`observe`、`step` 的预览与 `shoot` |
+| `metering_queries` | 每个显式测光动作计一次，自动测光不计 |
+| `checkpoints` | 同时持有的快照数，释放后减一 |
+| `camera_travel_m` | 按每个动作前后相机位置的直线距离累计，单位为米 |
+
+恢复快照保留累计用量。切换任务后旧快照仅可释放，避免通过旧快照改变本任务已固定的状态。启动新会话时重置计数。若某次执行失败，检查 `SimulationError.rolled_back` 确认是否已回退。
+
+从 0.1.3 开始，移除 `Budget` 导入，将 `PhysBooth`、`Task` 和 YAML 中的 `budget` 移到外部实验配置。旧字段会报错，避免实验在丢失限制的情况下继续运行。
+
+下面的外部循环最多规划 30 轮、拍摄 40 次、保留 10 个快照。`propose` 由调用方实现，返回动作列表和是否保留这一步的标志。初始观察计入拍摄次数，最后留一次拍摄成片。
+
+```python
+def run_experiment(host, propose):
+    obs = host.reset()
+    planner = host.planner
+    saved = []
+    try:
+        for _ in range(30):
+            if planner.usage["captures"] >= 39:
+                break
+            actions, keep = propose(obs, planner.action_schemas())
+            if not actions:
+                break
+            obs = planner.step(actions)
+            if keep and len(saved) < 10:
+                saved.append(planner.save_state())
+        return planner.shoot()
+    finally:
+        for handle in saved:
+            planner.release_state(handle)
+```

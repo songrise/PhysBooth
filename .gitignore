@@ -1,0 +1,22 @@
+# Local installations, credentials and user assets
+.env
+.env.*
+!.env.example
+paths.env
+.venv/
+__pycache__/
+*.py[cod]
+/assets-local/
+/runs/
+/cache/
+*.blend
+*.blend[0-9]*
+*.fbx
+*.ckpt
+*.pth
+*.safetensors
+*.pkl
+
+build/
+dist/
+*.egg-info/

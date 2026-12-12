@@ -1,0 +1,183 @@
+"""PhysBooth v1 wire contract. Pure Python, shared by both processes."""
+
+import json
+import math
+
+VERSION = 1
+MAX_LINE = 1 << 20
+
+# Required fields precede the optional ones. No arbitrary Blender or path verbs.
+_FIELDS = {
+    "pan": "direction degree",
+    "tilt": "direction degree",
+    "roll": "direction degree",
+    "truck": "distance",
+    "dolly": "distance",
+    "pedestal": "distance",
+    "zoom": "focal_length",
+    "dolly_zoom": "focal_length subject?",
+    "orbit": "direction degree subject?",
+    "place_spherical": "pivot_point? radius? azimuth? elevation?",
+    "look_at_body_part": "subject screen_pos_2d?",
+    "rule_of_thirds": "subject grid_index",
+    "set_subject_gaze_to_camera": "",
+    "set_camera_mode": "mode",
+    "set_iso": "iso",
+    "set_aperture": "f_stop",
+    "set_shutter_speed": "speed",
+    "set_ae_lock": "locked",
+    "set_auto_focus": "enabled",
+    "adjust_exposure_compensation": "ev_compensation",
+    "set_camera_flash": "enabled? output_level? sync? ttl_enabled?",
+    "set_exposure_motion": "enabled? zoom_delta_mm? pan_delta_deg? tilt_delta_deg? roll_delta_deg?",
+    "camera_meter_spot": "uv_point",
+    "camera_meter_matrix": "",
+    "camera_meter_human": "subject adjust_exposure?",
+    "camera_meter_uv": "uv_point adjust_exposure? lock_exposure? include_luminance?",
+    "apply_lighting_preset": "preset body_part? energy? color_temperature? rotation? scale?",
+    "control_light_group": "distance_delta? horizontal_angle_delta? vertical_angle_delta? scale_delta? brightness_delta_ev? color_temperature?",
+    "set_light": "device_id light_type? energy? color_temperature? size? distance? azimuth? elevation? enabled?",
+    "set_reflector": "device_id width? height? tint? roughness? distance? azimuth? elevation? yaw? pitch? roll? pivot_point? enabled?",
+    "set_black_flag": "device_id position? width? height? rotation_euler? enabled?",
+    "remove_lighting_device": "device_id",
+    "set_pose": "pose",
+}
+ACTIONS = frozenset(_FIELDS)
+BOOL = set(
+    "enabled locked ttl_enabled adjust_exposure lock_exposure include_luminance".split()
+)
+TEXT = set(
+    "device_id subject pivot_point tint preset body_part mode direction output_level sync speed light_type".split()
+)
+VECTORS = {"position": 3, "rotation_euler": 3, "uv_point": 2, "screen_pos_2d": 2}
+
+
+def _field(key):
+    if key in BOOL:
+        return {"type": "boolean"}
+    if key in TEXT:
+        return {"type": "string", "minLength": 1}
+    if key in VECTORS:
+        n = VECTORS[key]
+        item = {"type": "number"}
+        if n == 2:
+            item.update(minimum=0, maximum=1)
+        return {"type": "array", "minItems": n, "maxItems": n, "items": item}
+    if key == "pose":
+        return {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": False,
+            "properties": {
+                "target_uv": _field("uv_point"),
+                "yaw_deg": {"type": "number"},
+                "joints": {
+                    "type": "object",
+                    "additionalProperties": _field("rotation_euler"),
+                },
+                "body_pose": {
+                    "type": "array",
+                    "minItems": 21,
+                    "maxItems": 21,
+                    "items": _field("rotation_euler"),
+                },
+                "anatomical": {"type": "boolean"},
+                "collision": {"type": "boolean"},
+            },
+            "not": {"required": ["joints", "body_pose"]},
+        }
+    return {"type": "integer" if key in ("grid_index", "iso") else "number"}
+
+
+def action_schemas():
+    """Return fresh JSON Schema parameter definitions, indexed by wire action."""
+    return {
+        action: {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                k.rstrip("?"): _field(k.rstrip("?")) for k in fields.split()
+            },
+            "required": [k for k in fields.split() if not k.endswith("?")],
+        }
+        for action, fields in _FIELDS.items()
+    }
+
+
+def number(x):
+    return (type(x) is int and abs(x) <= 2**53 - 1) or (
+        type(x) is float and math.isfinite(x)
+    )
+
+
+def _valid(value, field):
+    if "enum" in field and value not in field["enum"]:
+        return False
+    kind = field["type"]
+    if kind == "array":
+        return (
+            isinstance(value, (list, tuple))
+            and len(value) == field["minItems"]
+            and all(_valid(x, field["items"]) for x in value)
+        )
+    if kind == "number":
+        return number(value) and field.get("minimum", -math.inf) <= value <= field.get(
+            "maximum", math.inf
+        )
+    if kind == "string":
+        return isinstance(value, str) and bool(value.strip())
+    if kind == "object":
+        if type(value) is not dict or len(value) < field.get("minProperties", 0):
+            return False
+        forbidden = field.get("not", {}).get("required")
+        if forbidden and set(forbidden) <= value.keys():
+            return False
+        for key, item in value.items():
+            rule = field.get("properties", {}).get(key, field["additionalProperties"])
+            if not isinstance(key, str) or not rule or not _valid(item, rule):
+                return False
+        return True
+    return type(value) is {"integer": int, "boolean": bool}[kind]
+
+
+def validate(actions, specs=None):
+    if not isinstance(actions, list) or len(actions) > 128:
+        raise ValueError("Expected a list of at most 128 actions")
+    if specs is None:
+        specs = action_schemas()
+    for a in actions:
+        if not isinstance(a, dict) or set(a) != {"action", "params"}:
+            raise ValueError("Expected {action, params}")
+        name, args = a["action"], a["params"]
+        if not isinstance(name, str) or name not in specs or not isinstance(args, dict):
+            raise ValueError(
+                f"Unknown or unavailable action or invalid parameter object: {name}"
+            )
+        spec = specs[name]
+        if (
+            len(args) < spec.get("minProperties", 0)
+            or set(spec["required"]) - args.keys()
+            or args.keys() - spec["properties"].keys()
+        ):
+            raise ValueError(
+                f"Invalid arguments for {name}. Allowed fields: {list(spec['properties'])}"
+            )
+        for key, value in args.items():
+            if not _valid(value, spec["properties"][key]):
+                raise ValueError(f"Invalid {name}.{key}")
+
+
+def encode(message):
+    payload = (
+        json.dumps(message, allow_nan=False, separators=(",", ":")) + "\n"
+    ).encode()
+    if len(payload) > MAX_LINE:
+        raise ValueError("Message too large")
+    return payload
+
+
+def receive(stream):
+    line = stream.readline(MAX_LINE + 1)
+    if not line or not line.endswith(b"\n") or len(line) > MAX_LINE:
+        raise ConnectionError("Lost Blender connection or invalid frame")
+    return json.loads(line)

@@ -1,0 +1,36 @@
+"""Recognize supported character rigs and their authored render visibility."""
+
+AUTHORED_HIDE_RENDER = "a3pose_actor_authored_hide_render_v1"
+GENESIS9_BONES = frozenset({
+    "hip", "pelvis", "spine1", "spine4", "head",
+    "l_upperarm", "r_upperarm", "l_forearm", "r_forearm",
+    "l_hand", "r_hand", "l_thigh", "r_thigh", "l_shin", "r_shin",
+    "l_foot", "r_foot", "l_toes", "r_toes",
+})
+
+
+def rig_kind(armature):
+    names = {bone.name for bone in getattr(getattr(armature, 'data', None), 'bones', ())}
+    if GENESIS9_BONES <= names:
+        return "genesis9"
+    if 60 <= len(names) <= 70 and any("mixamo" in name.lower() for name in names):
+        return "mixamo"
+    return None
+
+
+def genesis9_components(objects, target):
+    """Keep rig-owned geometry, bone-parented hair and its surface dependencies."""
+    def owned(obj):
+        parent = obj
+        while parent is not None:
+            if parent is target:
+                return True
+            parent = parent.parent
+        return any(getattr(modifier, "type", None) == "ARMATURE"
+                   and modifier.object is target for modifier in obj.modifiers)
+
+    result = [obj for obj in objects if owned(obj)]
+    surfaces = set(result)
+    result.extend(obj for obj in objects if obj not in surfaces and obj.type == "CURVES"
+                  and getattr(obj.data, "surface", None) in surfaces)
+    return result

@@ -1,0 +1,138 @@
+"""Typed entry points for common operations, implemented via the same JSON actions."""
+
+from fractions import Fraction
+
+
+class Controls:
+    def __init__(self, env):
+        self._env = env
+
+    def _run(self, name, **params):
+        results = self._env.apply([{"action": name, "params": params}])
+        return results[0] if results else None
+
+
+class Camera(Controls):
+    def zoom(self, focal_length):
+        return self._run("zoom", focal_length=focal_length)
+
+    def orbit(self, direction, degree, subject="full_body"):
+        return self._run("orbit", direction=direction, degree=degree, subject=subject)
+
+    def look_at(self, subject, uv=(0.5, 0.5)):
+        return self._run("look_at_body_part", subject=subject, screen_pos_2d=uv)
+
+    def pan(self, direction, degree):
+        return self._run("pan", direction=direction, degree=degree)
+
+    def tilt(self, direction, degree):
+        return self._run("tilt", direction=direction, degree=degree)
+
+    def roll(self, direction, degree):
+        return self._run("roll", direction=direction, degree=degree)
+
+    def dolly(self, distance):
+        return self._run("dolly", distance=distance)
+
+    def truck(self, distance):
+        return self._run("truck", distance=distance)
+
+    def pedestal(self, distance):
+        return self._run("pedestal", distance=distance)
+
+    def set_mode(self, mode):
+        return self._run("set_camera_mode", mode=mode)
+
+    def set_iso(self, iso):
+        return self._run("set_iso", iso=iso)
+
+    def set_aperture(self, f_stop):
+        return self._run("set_aperture", f_stop=f_stop)
+
+    def set_shutter_speed(self, speed):
+        if type(speed) in (int, float):
+            speed = str(Fraction(speed).limit_denominator(1000000))
+        return self._run("set_shutter_speed", speed=speed)
+
+    def set_flash(self, **settings):
+        return self._run("set_camera_flash", **settings)
+
+    def set_exposure_motion(self, **settings):
+        return self._run("set_exposure_motion", **settings)
+
+    def set_ae_lock(self, locked):
+        return self._run("set_ae_lock", locked=locked)
+
+    def set_auto_focus(self, enabled):
+        return self._run("set_auto_focus", enabled=enabled)
+
+    def meter_uv(self, uv, **options):
+        return self._run("camera_meter_uv", uv_point=uv, **options)
+
+    def meter_spot(self, uv):
+        """Meter, adjust and lock. Use meter_uv for a diagnostic reading."""
+        return self._run("camera_meter_spot", uv_point=uv)
+
+    def meter_matrix(self):
+        return self._run("camera_meter_matrix")
+
+    def meter_human(self, subject="head", adjust_exposure=False):
+        return self._run(
+            "camera_meter_human", subject=subject, adjust_exposure=adjust_exposure
+        )
+
+
+class Lighting(Controls):
+    def set_light(self, device_id, **settings):
+        return self._run("set_light", device_id=device_id, **settings)
+
+    def set_reflector(self, device_id, **settings):
+        return self._run("set_reflector", device_id=device_id, **settings)
+
+    def set_black_flag(self, device_id, **settings):
+        return self._run("set_black_flag", device_id=device_id, **settings)
+
+    def preset(self, preset, **settings):
+        return self._run("apply_lighting_preset", preset=preset, **settings)
+
+    def adjust_group(self, **settings):
+        return self._run("control_light_group", **settings)
+
+    def remove(self, device_id):
+        return self._run("remove_lighting_device", device_id=device_id)
+
+
+class Actor(Controls):
+    def set_pose(self, pose):
+        return self._run("set_pose", pose=pose)
+
+    def look_at_camera(self):
+        return self._run("set_subject_gaze_to_camera")
+
+    def _provider_fields(self):
+        spec = self._env.action_schemas().get("set_pose")
+        if spec is None:
+            raise ValueError("Staging is unavailable in this task")
+        return spec["properties"]["pose"]["properties"]
+
+    def stage(self, instruction, target_uv=(0.5, 0.15)):
+        """An explicitly provided local callback translates a cue to a pose."""
+        if self._env.stage_provider is None:
+            raise RuntimeError("Set stage_provider or supply an explicit pose")
+        fields = self._provider_fields()
+        obs = self._env.observe()
+        pose = self._env.stage_provider(
+            instruction=instruction, observation=obs, target_uv=target_uv
+        )
+        if "target_uv" in fields:
+            pose = {"target_uv": target_uv, **pose}
+        return self.set_pose(pose)
+
+    def from_proposal(self, image, *, target_uv):
+        if self._env.pose_provider is None:
+            raise RuntimeError("Set pose_provider to convert reference images to poses")
+        fields = self._provider_fields()
+        pose = self._env.pose_provider(image=image, target_uv=target_uv)
+        if "target_uv" in fields:
+            pose = {"target_uv": target_uv, **pose}
+        return self.set_pose(pose)

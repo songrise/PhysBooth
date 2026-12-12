@@ -1,0 +1,305 @@
+"""Private Blender entry point. One inherited socket, no code or path submissions."""
+
+import json
+from contextlib import nullcontext
+from pathlib import Path
+import socket
+import sys
+import traceback
+import uuid
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import bpy
+from physbooth.tasks import Task
+from physbooth._engine.task_runtime import TaskRuntime
+from physbooth.protocol import VERSION, encode, receive, validate
+from physbooth._engine import camera_exposure
+from physbooth._engine.manager import Manager
+from physbooth._engine.execution_contract import camera_action_segments
+from physbooth._engine.photographer_api import PhotographerAPI
+
+
+def pick(value, fields):
+    return {
+        key: value[key]
+        for key in fields.split()
+        if key in value
+        and (value[key] is None or isinstance(value[key], (int, float, bool, str)))
+    }
+
+
+def receipt(action, value):
+    result = {"action": action}
+    if isinstance(value, dict):
+        if action.startswith("camera_meter_"):
+            result.update(
+                pick(
+                    value,
+                    "ev100 luminance exposure_ev metering_mode AEL_enabled skipped reason",
+                )
+            )
+        if action == "set_subject_gaze_to_camera":
+            result.update(pick(value["eye_gaze"], "applied reason"))
+        if action == "set_pose":
+            result.update(pick(value, "applied"))
+    return result
+
+
+def readout(data):
+    """Positive allowlist. No Blender objects, full meter references or paths."""
+    state = data["camera_state"]
+    result = pick(
+        state,
+        "camera_mode iso f_stop shutter_seconds exposure_compensation_ev "
+        "meter_deviation_ev ael_enabled ael_active metering_method focal_length_mm "
+        "focus_mode focus_distance profile motion_blur_enabled",
+    )
+    sweep = state.get("focal_length_exposure_mm")
+    if isinstance(sweep, (list, tuple)):
+        result["focal_length_exposure_mm"] = sweep
+    result["flash"] = pick(
+        data.get("camera_flash", {}),
+        "enabled fired sync output_level ttl_enabled effective_energy_j",
+    )
+    if data.get("flash_metering"):
+        result["flash_metering"] = pick(
+            data["flash_metering"],
+            "available ttl_applied "
+            "ambient_deviation_ev total_deviation_ev effective_output_level manual_output_level",
+        )
+    if data.get("exposure_motion"):
+        motion = data["exposure_motion"]
+        result["exposure_motion"] = pick(motion, "backend shutter_seconds")
+        result["exposure_motion"].update(
+            pick(
+                motion.get("state", {}),
+                "enabled zoom_delta_mm pan_delta_deg tilt_delta_deg roll_delta_deg",
+            )
+        )
+    return result
+
+
+class Session:
+    def __init__(self):
+        self.folder = Path.cwd()
+        self.config = json.loads((self.folder / "session.json").read_text())
+        self.snapshots = {}
+        self.fatal = False
+        self.rolled_back = False
+
+    def bind(self, fresh):
+        self.manager = Manager(self.config, fresh=fresh)
+        self.api = PhotographerAPI(self.manager)
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.context.preferences.filepaths.use_auto_save_temporary_files = False
+
+    def save(self, path):
+        if (
+            path.parent != self.folder
+            or path.is_symlink()
+            or path.name in {"input.blend", "subject.blend"}
+        ):
+            raise ValueError("Invalid internal destination")
+        result = bpy.ops.wm.save_as_mainfile(
+            filepath=str(path),
+            copy=True,
+            check_existing=False,
+            compress=False,
+            relative_remap=False,
+        )
+        if "FINISHED" not in result or not path.is_file():
+            raise RuntimeError("Could not save session state")
+
+    def load(self, path):
+        self.fatal = True
+        if "FINISHED" not in bpy.ops.wm.open_mainfile(
+            filepath=str(path), use_scripts=False
+        ):
+            raise RuntimeError("Could not restore state")
+        self.bind(False)
+        self.fatal = False
+
+    def capture(self, final=False):
+        before = self.runtime.state()
+        self.api._apply_auto_focus()
+        name = "photo.png" if final else "view.png"
+        path = self.folder / name
+        manager = self.manager.scene_manager
+        count = self.config["final_samples" if final else "samples"]
+        manager.render_image(str(path), samples=count)
+        data = json.loads(Path(str(path) + ".capture.json").read_text())
+        self.manager.camera_wrapper.sync()
+        self.runtime.verify(before)
+        return dict(image=name, camera=self.runtime.obs.camera(readout(data)))
+
+    def action(self, record, *, setup=False):
+        name = record["action"]
+        args = self.runtime.normalize(record, setup=setup)
+        if name == "set_pose":
+            value = self.manager.actor.set_pose(
+                args["pose"], ground=self.runtime.task.allows("actor.placement")
+            )
+            self.manager._update_smpl_joint_cache()
+        else:
+            value = getattr(self.api, name)(**args)
+            if name == "apply_lighting_preset":
+                self.runtime.reconcile_preset(args["preset"])
+        return receipt(name, value)
+
+    def run_actions(self, actions, *, setup=False):
+        validate(actions)
+        results = []
+        for batch, group in camera_action_segments(actions):
+            before = self.runtime.state()
+            with self.api._camera_action_batch() if batch else nullcontext():
+                for record in group:
+                    results.append(self.action(record, setup=setup))
+                    before = self.runtime.verify(before, travel=not setup)
+            if batch:
+                self.runtime.verify(before)
+        return self.runtime.obs.receipts(results)
+
+    def capabilities(self):
+        ctx = self.runtime.context()
+        camera = dict(self.runtime.kit["camera"])
+        camera["modes"] = self.runtime.task.modes(camera["modes"])
+        return dict(
+            blender=bpy.app.version_string,
+            device=self.runtime.scene.cycles.device,
+            camera=camera,
+            actor=ctx[3],
+            joints=ctx[4],
+            task=self.runtime.task.name,
+            permissions=self.runtime.task.fields,
+            devices=self.runtime.kit["devices"],
+        )
+
+    def dispatch(self, request):
+        self.rolled_back = False
+        camera_exposure.start_trace(None, enabled=False)
+        op = request["op"]
+        if op == "initialize":
+            self.bind(True)
+            self.runtime = TaskRuntime(self)
+            self.runtime.initialize()
+            return {"result": self.capabilities()}
+        rt = self.runtime
+        if op == "schemas":
+            return {"result": rt.tools()}
+        if op == "status":
+            return {
+                "result": dict(
+                    usage=rt.usage, task_usage=rt.task_usage(), deployed=rt.deployed()
+                )
+            }
+        if op == "save":
+            rt.record_usage(checkpoints=1)
+            handle = uuid.uuid4().hex
+            path = self.folder / (handle + ".blend")
+            self.save(path)
+            self.snapshots[handle] = (path, rt.generation)
+            return {"result": handle}
+        if op in ("release", "restore"):
+            handle = request["handle"]
+            if handle not in self.snapshots:
+                raise ValueError("Unknown or expired checkpoint")
+            path, generation = self.snapshots[handle]
+            if op == "release":
+                path.unlink()
+                del self.snapshots[handle]
+                rt.record_usage(checkpoints=-1)
+            else:
+                if generation != rt.generation:
+                    raise ValueError(
+                        "Cannot restore a checkpoint across a task boundary"
+                    )
+                self.load(path)
+            return {"result": True}
+        if op in ("observe", "shoot"):
+            rt.record_usage(captures=1)
+            try:
+                return self.capture(final=op == "shoot")
+            except Exception:
+                # Do not leave a partially updated standalone capture accessible.
+                self.fatal = True
+                raise
+        if op not in ("apply", "step", "set_task"):
+            raise ValueError("Unsupported operation")
+        if op == "set_task":
+            task = Task.parse(request["task"])
+            actions = []
+        else:
+            actions = request["actions"]
+            validate(actions)
+            rt.record_usage(
+                steps=int(bool(actions)),
+                captures=int(op == "step"),
+                metering_queries=sum(
+                    a["action"].startswith("camera_meter_") for a in actions
+                ),
+            )
+            if not actions:
+                return self.capture() if op == "step" else {"result": []}
+        rollback = self.folder / "rollback.blend"
+        self.save(rollback)
+        old_task, old_generation, old_start = rt.task, rt.generation, rt.start
+        try:
+            if op == "set_task":
+                rt.activate(task)
+                return {"result": self.capabilities()}
+            results = self.run_actions(actions)
+            if op == "step":
+                return dict(**self.capture(), results=results)
+            return {"result": results}
+        except Exception:
+            rt.task, rt.generation, rt.start = old_task, old_generation, old_start
+            self.load(rollback)
+            self.rolled_back = True
+            raise
+
+    def transaction(self, request):
+        # Counters persist across scene restores. Failed batches leave them unchanged.
+        rt = getattr(self, "runtime", None)
+        usage = rt.usage.copy() if rt else None
+        try:
+            return self.dispatch(request)
+        except Exception:
+            if rt:
+                rt.usage = usage
+            raise
+
+
+def main():
+    with socket.socket(fileno=int(sys.argv[-1])) as conn, conn.makefile("rb") as stream:
+        session = Session()
+        while True:
+            try:
+                request = receive(stream)
+            except ConnectionError:
+                break
+            response = dict(seq=request["seq"], version=VERSION)
+            try:
+                if request["version"] != VERSION:
+                    raise ValueError("Protocol version mismatch")
+                reply = session.transaction(request)
+                packet = encode(dict(**response, ok=True, **reply))
+            except Exception as exc:
+                traceback.print_exc()
+                packet = encode(
+                    dict(
+                        **response,
+                        ok=False,
+                        error=f"{type(exc).__name__}: {exc}",
+                        rolled_back=session.rolled_back,
+                        fatal=session.fatal,
+                    )
+                )
+            conn.sendall(packet)
+            if session.fatal:
+                break
+
+
+if __name__ == "__main__":
+    main()

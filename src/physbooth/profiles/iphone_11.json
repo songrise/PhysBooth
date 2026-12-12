@@ -1,0 +1,89 @@
+{
+  "enabled": true,
+  "profile": "iphone_11",
+  "noise": true,
+  "handheld_blur": true,
+  "seed": 0,
+  "exposure_model": "physical",
+  "auto_exposure_metering": "center",
+  "isp": {
+    "enabled": true,
+    "luma_denoise": 0.25,
+    "chroma_denoise": 0.8,
+    "sharpening": 0.15,
+    "white_balance_gains": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "color_matrix": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "lens": {
+    "focal_length_mm": [
+      4.25,
+      4.25
+    ],
+    "aperture_range": [
+      1.8,
+      1.8
+    ]
+  },
+  "shutter_speeds": [
+    "1/8000",
+    "1/4000",
+    "1/2000",
+    "1/1000",
+    "1/500",
+    "1/250",
+    "1/125",
+    "1/60",
+    "1/30",
+    "1/15",
+    "1/8",
+    "1/4"
+  ],
+  "mode": "A",
+  "flash": {
+    "available": true,
+    "profile": "generic_manual_on_camera",
+    "full_energy_j": 10.0,
+    "full_duration_seconds": 0.001,
+    "minimum_duration_seconds": 5e-05,
+    "output_levels": [
+      "1/1",
+      "1/2",
+      "1/4",
+      "1/8",
+      "1/16",
+      "1/32",
+      "1/64",
+      "1/128"
+    ],
+    "default_output_level": "1/8",
+    "default_sync": "front",
+    "mount_offset_m": [
+      0.05,
+      0.12,
+      -0.05
+    ],
+    "source_size_m": 0.06,
+    "beam_angle_deg": 80.0,
+    "color_temperature": 5500.0
+  }
+}
