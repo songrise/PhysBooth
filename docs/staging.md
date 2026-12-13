@@ -25,7 +25,7 @@ The host enables anatomical, collision and contact correction independently. Con
 
 ## Host configuration
 
-Install the optional host dependencies with `python -m pip install '.[staging]'`. The official adapter uses a separately operated SMPLest-X service implementing the calibrated `/process_batch` contract and a trusted local `smplx_handposes.npz`. Check `GET /health` for `models_loaded`. PhysBooth does not install or start the model. Use a trusted service, preferably on loopback.
+Install host dependencies with `python -m pip install -e '.[staging]'`. For a native worker, follow the [lifting setup](../services/lifting/README.md) and run `bash scripts/setup_lifting.sh`. The SDK shares a local worker on demand. To use an existing service, including Docker or a remote host, supply `SMPLestX(endpoint="http://127.0.0.1:6007")` with the service URL. The SDK leaves that process running. Both modes require a trusted local `smplx_handposes.npz` in `PHYSBOOTH_SMPLX_DATA`.
 
 ```python
 from physbooth import PhysBooth, PoseCorrection
@@ -33,7 +33,7 @@ from physbooth.staging import Staging, OpenAIProposal, SMPLestX
 
 pipeline = Staging(
     proposal=OpenAIProposal(model="gpt-image-2.5-sunburst", quality="medium"),
-    lifting=SMPLestX(endpoint="http://127.0.0.1:6007"),
+    lifting=SMPLestX(device="cuda:0"),
     views=2,
 )
 with PhysBooth(

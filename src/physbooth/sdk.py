@@ -155,7 +155,7 @@ class PhysBooth:
             correction = PoseCorrection()
         if not isinstance(correction, PoseCorrection):
             raise TypeError("Expected PoseCorrection")
-        self._staging = staging
+        self._staging = staging._session() if staging is not None else None
         self._config = dict(
             correction=asdict(correction),
             retargeter="rokoko" if retargeter is not None else None,
@@ -583,6 +583,8 @@ class PhysBooth:
 
     def close(self):
         with self._lock:
+            if self._staging is not None:
+                self._staging._close()
             if self._stream:
                 self._stream.close()
                 self._stream = None

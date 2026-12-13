@@ -145,6 +145,8 @@ The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the l
 
 Configure `PhysBooth(actor="smplx", staging=Staging(proposal=..., lifting=...))` on the host. The planner calls `env.actor.stage("Sit on the stool.", target_uv=(0.45, 0.35))` and then `env.observe()`. The [staging guide](docs/staging.md) covers installation, provider interfaces, external requests, permissions, direct SMPL-X input and Genesis 9 transfer. Legacy host callbacks remain available separately.
 
+The [optional lifting service](services/lifting/README.md) supports SDK-managed native inference with `SMPLestX(device="cuda:0")` or a user-managed local, Docker or remote service with `SMPLestX(endpoint="http://127.0.0.1:6007")`. The SDK and Blender do not import PyTorch.
+
 ## Focused checks
 
 ```sh

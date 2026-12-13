@@ -1,11 +1,13 @@
 """Optional host-side natural language staging. Imports no model at startup."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from io import BytesIO
 import base64
 import json
 import math
 import os
+import re
+from urllib.parse import urlsplit
 from pathlib import Path
 import tarfile
 from typing import Protocol
@@ -51,6 +53,16 @@ class Staging:
             raise TypeError(
                 "Staging requires a proposal generator and a lifting provider"
             )
+
+    def _session(self):
+        # Each environment releases its own lease, even if they share a configuration.
+        if isinstance(self.lifting, SMPLestX) and self.lifting.endpoint is None:
+            return replace(self, lifting=replace(self.lifting))
+        return self
+
+    def _close(self):
+        if isinstance(self.lifting, SMPLestX) and self.lifting.endpoint is None:
+            self.lifting.close()
 
     def _execute(self, env, instruction, target_uv):
         if not isinstance(instruction, str) or not instruction.strip():
@@ -200,31 +212,77 @@ class OpenAIProposal:
 
 @dataclass(frozen=True)
 class SMPLestX:
-    """Adapter for the local calibrated /process_batch service."""
+    """Omit endpoint to manage a native worker. An explicit endpoint is caller-owned."""
 
-    endpoint: str = "http://127.0.0.1:6007"
+    endpoint: str | None = None
     timeout: float = 180
+    device: str = field(default="cuda:0", kw_only=True)
+    startup_timeout: float = field(default=180, kw_only=True)
+    _lease: object = field(default=None, init=False, repr=False, compare=False)
+
+    def __post_init__(self):
+        for timeout in (self.timeout, self.startup_timeout):
+            if not math.isfinite(timeout) or timeout <= 0:
+                raise ValueError("Expected a positive finite timeout")
+        if self.endpoint is None:
+            from ._lifting import Lease
+
+            if not re.fullmatch(r"cuda:[0-9]+", self.device):
+                raise ValueError(
+                    "Managed SMPLest-X requires a CUDA device such as cuda:0"
+                )
+            object.__setattr__(self, "_lease", Lease(self.device, self.startup_timeout))
+        else:
+            url = urlsplit(self.endpoint)
+            if (
+                url.scheme not in ("http", "https")
+                or not url.hostname
+                or url.query
+                or url.fragment
+                or url.username is not None
+            ):
+                raise ValueError(
+                    "Expected an HTTP(S) service base URL without credentials"
+                )
+            if self.device != "cuda:0":
+                raise ValueError("An external service selects its own GPU")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def close(self):
+        if self._lease is not None:
+            self._lease.close()
+
+    def _url(self):
+        return self.endpoint.rstrip("/") if self.endpoint else self._lease.url()
 
     def _session(self):
         import requests
-        from urllib.parse import urlsplit
 
         client = requests.Session()
-        if urlsplit(self.endpoint).hostname in ("127.0.0.1", "localhost", "::1"):
+        if self.endpoint is None or urlsplit(self.endpoint).hostname in (
+            "127.0.0.1",
+            "localhost",
+            "::1",
+        ):
             client.trust_env = False
         return client
 
     def preflight(self):
         import scipy.spatial.transform  # noqa: F401 - validate before any paid proposal
 
+        _hand_file()
         with self._session() as client:
             response = client.get(
-                self.endpoint.rstrip("/") + "/health", timeout=5, allow_redirects=False
+                self._url() + "/health", timeout=5, allow_redirects=False
             )
         response.raise_for_status()
         if not response.json().get("models_loaded"):
             raise RuntimeError("SMPLest-X model is not loaded")
-        _hand_file()
 
     def lift(self, *, images, cameras):
         if len(images) != len(cameras) or not images:
@@ -246,7 +304,7 @@ class SMPLestX:
         with (
             self._session() as client,
             client.post(
-                self.endpoint.rstrip("/") + "/process_batch",
+                self._url() + "/process_batch",
                 files=files,
                 data=dict(
                     scene_name="physbooth", exp_name=token, step_id="step_0", fix="true"
@@ -256,6 +314,12 @@ class SMPLestX:
                 stream=True,
             ) as response,
         ):
+            if response.status_code == 400 and response.headers.get(
+                "Content-Type", ""
+            ).startswith("application/json"):
+                raise ValueError(
+                    f"SMPLest-X rejected proposals: {response.json().get('error')}"
+                )
             response.raise_for_status()
             info = json.loads(response.headers["X-Metadata"])
             world = info["world_transform"]

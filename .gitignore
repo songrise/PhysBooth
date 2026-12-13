@@ -20,3 +20,7 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+
+# Optional lifting environment and licensed model files
+/.lifting-env/
+/assets/weights/

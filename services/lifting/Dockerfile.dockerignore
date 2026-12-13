@@ -1,0 +1,9 @@
+**
+!services/__init__.py
+!services/lifting/*.py
+!services/lifting/requirements.txt
+!third_party/SMPLest-X/LICENSE.txt
+!third_party/SMPLest-X/main/*.py
+!third_party/SMPLest-X/human_models/*.py
+!third_party/SMPLest-X/models/*.py
+!third_party/SMPLest-X/utils/*.py
