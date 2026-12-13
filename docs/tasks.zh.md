@@ -1,4 +1,4 @@
-# PhysBooth 0.2.3 任务与器材配置
+# PhysBooth 0.2.4 任务与器材配置
 
 宿主选择场景、人物、器材、初始状态和任务。Planner 读取当前可用动作，在这些约束内选择下一步。默认任务是 `joint`。已有脚本不传 `equipment` 时仍可用不同 ID 动态创建灯具。
 
@@ -41,7 +41,7 @@ with PhysBooth.from_config("examples/single_light.yaml") as host:
 | `available_light` | 人物、相机、曝光及曝光运动 | 进入时要求关闭便携设备和闪光灯 |
 | `joint` | 当前器材和人物支持的全部动作 | 取决于相机设置 |
 
-在允许完整人物控制的任务里，`actor.set_pose(pose, support="auto")` 和可选的 `actor.stage(..., support="seated")` 共用[支撑接触逻辑](staging.md#visual-support-fitting)。默认根据 SMPL-X 姿势和附近表面判断，也可指定 `standing`、`seated` 或 `none`。坐姿优先让臀部贴合座面，仅在脚底距离支撑面 5 cm 以内尝试微调。显式坐姿缺少可信座面时保留输入高度，宿主日志记录 `support_not_found`，仍可拍摄。这些调整只改善视觉接触，不评估受力或平衡。
+在允许完整人物控制的任务里，`actor.set_pose(pose, support="auto")` 和可选的 `actor.stage(..., support="seated")` 共用[支撑接触逻辑](staging.md#visual-support-fitting)。默认根据 SMPL-X 姿势和附近表面判断，也可指定 `standing`、`seated` 或 `none`。坐姿在水平半径 20 cm、上下各 30 cm 的范围内搜索座面，检查臀部两侧的覆盖、靠背和小腿空间。整体平移完成后，仅在脚底距离支撑面 5 cm 以内尝试微调。显式坐姿缺少可信座面时保留输入高度，宿主日志记录 `support_not_found`，仍可拍摄。这些调整只改善视觉接触，不评估受力或平衡。
 
 自动快门使用 A 档，自动光圈使用 S 档，自动对焦跟随可用的人脸锚点。自动曝光任务进入时解除先前的曝光锁。固定曝光任务进入时切到 M 档并沿用已实现的曝光。如果从未拍摄且初始处于自动模式，会先测光一次。限制机身可用模式时须给任务保留相应档位。固定人物落位时停用重新贴地，并禁止会移动根位置的碰撞修正。此时改变姿势可能导致悬空，实验可独立评估接触情况。
 

@@ -1,6 +1,6 @@
 """Local visual contact fitting for canonical SMPL-X poses (metres, Z up).
 
-No furniture search, balance objective, or adjustment of the scene.
+No balance objective or adjustment of the scene.
 """
 
 from dataclasses import dataclass
@@ -121,7 +121,13 @@ class Seat:
 
 
 @span("actor.seat_fit")
-def _fit_seat(actor, rig, anchor):
+def _fit_seat(actor, rig, anchor, info):
+    if actor.support_version >= 3:
+        from .seat_search import fit
+
+        return fit(actor, rig, anchor, info)
+
+    # v0.2.3 replay uses the original vertical-only fit.
     mesh = next(o for o in rig.children if o.type == "MESH")
     pelvis = _head(rig, "pelvis")
     hits = []
@@ -355,7 +361,7 @@ def place(actor, rig, target, anchor, requested):
         else ("bent_leg" if seated else "foot_default")
     )
     if seated:
-        seat = _fit_seat(actor, rig, anchor)
+        seat = _fit_seat(actor, rig, anchor, info)
         if seat:
             info.update(
                 mode="seated",
@@ -376,7 +382,25 @@ def place(actor, rig, target, anchor, requested):
     if anchor is None:
         hit = _below(actor, target, 0.18, 1.6)
         anchor = hit.point if hit else None
-    if anchor is not None:
+    if seated and actor.support_version >= 3:
+        # Only fall back to grounding a crouch if the same floor extends to
+        # the feet. Otherwise this would plant the feet on the rejected chair.
+        from .seat_search import Z_LIMIT
+
+        def floor_at_ankle(side):
+            p = _head(rig, side + "_ankle")
+            p.z = anchor.z
+            surface = _below(actor, p, 0.06, 0.06)
+            return surface is not None and abs(surface.point.z - anchor.z) <= 0.04
+
+        if (
+            anchor is None
+            or not all(floor_at_ankle(side) for side in SIDES)
+            or not actor._ground(anchor.z, rig=rig, max_shift=Z_LIMIT)
+        ):
+            info.update(mode="seated", status="support_not_found")
+            return info, None
+    elif anchor is not None:
         actor._ground(anchor.z, rig=rig)
     info.update(
         mode="standing",

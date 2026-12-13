@@ -34,7 +34,7 @@ CONFIG_FIELDS = {
 def _check_config(manifest):
     cfg = manifest["config"].copy()
     require(
-        manifest["sdk"] in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", "0.2.2", __version__),
+        manifest["sdk"] in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", "0.2.2", "0.2.3", __version__),
         "Unsupported recorder version",
     )
     if "correction" in cfg or "retargeter" in cfg:
@@ -184,7 +184,7 @@ def replay(
     ) as env:
         env._expected_hashes = manifest["hashes"]
         version = manifest.get("support_version", 1)
-        require(type(version) is int and version in (1, 2), "Unknown contact algorithm")
+        require(type(version) is int and version in (1, 2, 3), "Unknown contact algorithm")
         env._support_version = version
         rec = env.attach(Recorder(dest, images="all", profiling=True))
         env.reset()

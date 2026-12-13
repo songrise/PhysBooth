@@ -1,4 +1,4 @@
-# PhysBooth 0.2.3
+# PhysBooth 0.2.4
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 

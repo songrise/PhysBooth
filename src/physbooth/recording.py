@@ -122,7 +122,7 @@ def _log(event):
 class EventStream:
     """One stream per reset. State IDs denote revisions, not hashes of Blender data."""
 
-    def __init__(self, listeners, config, *, support_version=2):
+    def __init__(self, listeners, config, *, support_version=3):
         self.listeners = list(listeners)
         self.profiling = any(
             isinstance(item, Profiler)

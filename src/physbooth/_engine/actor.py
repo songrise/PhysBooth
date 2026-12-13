@@ -97,7 +97,7 @@ class Actor:
     @_timed("actor.bind")
     def __init__(self, owner, config, *, fresh):
         self.owner = owner
-        self.support_version = config.get("support_version", 2)
+        self.support_version = config.get("support_version", 3)
         self.foot_vertices = None
         self.correction = config["correction"]
         self.rules = config.get("collision_rules", [])
@@ -193,7 +193,7 @@ class Actor:
         self._ground(point.z)
 
     @_timed("actor.ground")
-    def _ground(self, z, *, rig=None):
+    def _ground(self, z, *, rig=None, max_shift=None):
         # Evaluated vertices, including shoes, with curve/hair helpers excluded.
         bpy.context.view_layer.update()
         graph = bpy.context.evaluated_depsgraph_get()
@@ -213,9 +213,12 @@ class Actor:
                 low = min(low, float((coords @ axis[:3]).min() + axis[3]))
         if not math.isfinite(low):
             raise ValueError("Actor has no visible evaluated mesh")
+        if max_shift is not None and abs(z - low) > max_shift:
+            return False
         self.mount.location.z += z - low
         self.mount["support_z"] = float(z)
         bpy.context.view_layer.update()
+        return True
 
     def set_pose(self, pose, *, ground=True):
         if "smplx" in pose:

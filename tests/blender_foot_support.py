@@ -90,7 +90,7 @@ class FootSupportTests(unittest.TestCase):
         self.stage(translation=(0, 0, 0.54), body_pose=body)
         self.assertAlmostEqual(_pelvis(self.rig).z - _seat_offset(self.rig), 0.42, delta=1e-3)
 
-    def sit(self, height=0.42, *, support="auto", shape=0, cross=False, side=False):
+    def sit(self, height=0.42, *, support="auto", shape=0, cross=False, side=False, xy=(0, 0)):
         body = [(0, 0, 0)] * 21
         body[0] = body[1] = (-math.pi / 2, 0, 0)
         body[3] = body[4] = (math.pi / 2, 0, 0)
@@ -99,7 +99,7 @@ class FootSupportTests(unittest.TestCase):
         if side:
             body[0] = (-2.35, 0, 0)
         pose = SMPLXPose(
-            translation=(0, 0, height + 0.12), body_pose=body, betas=(shape,) + (0,) * 9
+            translation=(*xy, height + 0.12), body_pose=body, betas=(shape,) + (0,) * 9
         )
         return self.actor.set_pose(dict(smplx=pose.to_dict(), support=support))[
             "contact"
@@ -146,8 +146,47 @@ class FootSupportTests(unittest.TestCase):
         seat.location.y = 0.285
         info = self.sit()
         self.assertEqual(info["mode"], "seated")
-        self.assertTrue(3 <= info["samples"] < 24)
+        self.assertGreaterEqual(info["samples"], 16)
+        self.assertGreater(info["seat_translation_mm"][1], 0)
         self.assertLessEqual(abs(info["seat_gap_mm"]), 2)
+
+    def test_local_seat_recovery(self):
+        cube((0, 0.015, 0.39), (0.18, 0.18, 0.03))
+        cube((0, 0.19, 0.66), (0.18, 0.025, 0.24))
+        for x, y, z in ((0, 0, 0.2), (0, 0, -0.15), (-0.2, 0, 0),
+                        (0, 0.15, 0), (0.12, -0.15, 0.16)):
+            with self.subTest(x=x, y=y, z=z):
+                info = self.sit(0.492 + z, xy=(x, y))
+                self.assertEqual(info["mode"], "seated")
+                self.assertLess(abs(info["seat_gap_mm"]), 2)
+                dx, dy, dz = info["seat_translation_mm"]
+                self.assertLessEqual(math.hypot(dx, dy), 200)
+                self.assertAlmostEqual(dz, -1000 * z, delta=2)
+                self.assertGreaterEqual(info["samples"], 16)
+                for side in ("left", "right"):
+                    self.assertGreaterEqual(info["coverage"][side], 6)
+                pelvis = _pelvis(self.rig)
+                self.assertAlmostEqual(pelvis.x, x + dx / 1000, delta=1e-4)
+                self.assertAlmostEqual(pelvis.y, y + dy / 1000, delta=1e-4)
+                self.assertLessEqual(pelvis.y, 0.01)
+                if x == y == 0:
+                    self.assertEqual((dx, dy), (0, 0))
+
+    def test_upholstery_over_frame(self):
+        cube((0, 0.015, 0.35), (0.18, 0.18, 0.03))
+        pad = cube((0, 0.015, 0.40), (0.18, 0.18, 0.02))
+        # The input sits directly on the buried frame.
+        info = self.sit(0.452, support="seated")
+        self.assertAlmostEqual(info["seat_translation_mm"][2], 40, delta=2)
+        self.assertAlmostEqual(self.actor.mount["support_z"], 0.42, delta=0.001)
+        self.assertAlmostEqual(pad.location.z, 0.40, delta=1e-5)
+
+    def test_seat_search_limits(self):
+        cube((0, 0.015, 0.39), (0.18, 0.18, 0.03))
+        for x, z, mode in ((0.39, 0, "seated"), (0, 0.33, "seated"), (0, 0.33, "auto")):
+            info = self.sit(0.492 + z, xy=(x, 0), support=mode)
+            self.assertEqual(info["status"], "support_not_found")
+            self.assertLess((_pelvis(self.rig) - Vector((x, 0, 0.612 + z))).length, 1e-5)
 
     def test_no_seat_and_contact_disabled(self):
         for support, status in (("seated", "support_not_found"), ("none", "disabled")):

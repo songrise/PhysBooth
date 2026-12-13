@@ -7,7 +7,7 @@ from .protocol import action_schemas
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task
 
-__version__ = "0.2.3"
+__version__ = "0.2.4"
 __all__ = [
     "PhysBooth",
     "Recorder",

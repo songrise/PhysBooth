@@ -194,7 +194,7 @@ class PhysBooth:
         self._camera = camera
         self._listeners = []
         self._expected_hashes = None
-        self._support_version = 2
+        self._support_version = 3
         self._events = None
         self._seq = 0
         self.capabilities = {}

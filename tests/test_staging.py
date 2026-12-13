@@ -119,7 +119,7 @@ class StagingTests(unittest.TestCase):
             )
             self.assertEqual(
                 json.loads((rec.path / "manifest.json").read_text())["support_version"],
-                2,
+                3,
             )
             self.assertTrue(replay(rec.path, root / "replay")["pixel_exact"])
 
