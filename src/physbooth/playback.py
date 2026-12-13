@@ -9,6 +9,7 @@ from . import __version__
 from .archive import CAPTURES, image_path, read_recording, require
 from .recording import Recorder, write_json
 from .sdk import PhysBooth
+from .pose import Rokoko
 
 # Never let the archive select a local executable, callback, output or library root.
 CONFIG_FIELDS = {
@@ -36,11 +37,28 @@ def _check_config(manifest):
         manifest["sdk"] in ("0.1.4", "0.1.5", __version__),
         "Unsupported recorder version",
     )
-    if set(cfg) == CONFIG_FIELDS:
+    if "correction" in cfg or "retargeter" in cfg:
+        require(
+            isinstance(cfg.get("correction"), dict)
+            and "retargeter" in cfg
+            and cfg["retargeter"] in (None, "rokoko"),
+            "Invalid actor settings",
+        )
+        require(
+            set(cfg["correction"]) == {"anatomical", "collision", "contact"},
+            "Invalid correction settings",
+        )
+        require(
+            all(type(v) is bool for v in cfg["correction"].values()),
+            "Invalid correction flags",
+        )
+        cfg["retargeter"] = Rokoko() if cfg["retargeter"] else None
+    if set(cfg) - {"correction", "retargeter"} == CONFIG_FIELDS:
         # Legacy captures used only the sample override, even at high SPP.
         cfg = dict(cfg, preview_preset="draft", final_preset="draft")
     require(
-        set(cfg) == CONFIG_FIELDS | {"preview_preset", "final_preset"},
+        set(cfg) - {"correction", "retargeter"}
+        == CONFIG_FIELDS | {"preview_preset", "final_preset"},
         "Invalid recorded configuration",
     )
     # Accept the former name only when reading an existing recording.

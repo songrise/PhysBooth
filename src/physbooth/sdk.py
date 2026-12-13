@@ -20,6 +20,7 @@ from .equipment import PROFILES, Equipment
 from .profiling import request_stats
 from .protocol import VERSION, encode, receive, validate
 from .recording import EventStream, Recorder, digest
+from .pose import PoseCorrection, Rokoko
 from .rendering import resolve_samples
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task, config
@@ -99,6 +100,9 @@ class PhysBooth:
         threads=4,
         handheld_blur=None,
         motion_blur=None,
+        staging=None,
+        correction=None,
+        retargeter=None,
         stage_provider=None,
         pose_provider=None,
     ):
@@ -130,7 +134,31 @@ class PhysBooth:
         elif not isinstance(initial_state, list):
             initial_state = config(initial_state, "initial_state")["actions"]
         validate(initial_state)
+        if staging is not None:
+            from .staging import Staging
+
+            if (
+                not isinstance(staging, Staging)
+                or stage_provider is not None
+                or pose_provider is not None
+            ):
+                raise ValueError("Use Staging or legacy callbacks separately")
+            if actor != "smplx" and retargeter is None:
+                raise ValueError("Staging requires actor='smplx' or a retargeter")
+        if retargeter is not None and (
+            not isinstance(retargeter, Rokoko) or actor in (None, "smplx", "mannequin")
+        ):
+            raise ValueError("Rokoko requires a mapped target character")
+        if isinstance(correction, dict):
+            correction = PoseCorrection(**correction)
+        if correction is None:
+            correction = PoseCorrection()
+        if not isinstance(correction, PoseCorrection):
+            raise TypeError("Expected PoseCorrection")
+        self._staging = staging
         self._config = dict(
+            correction=asdict(correction),
+            retargeter="rokoko" if retargeter is not None else None,
             equipment=kit,
             observation=obs.value,
             initial_state=json.loads(json.dumps(initial_state, allow_nan=False)),
@@ -241,6 +269,11 @@ class PhysBooth:
         config["diagnostics"] = any(
             isinstance(x, Recorder) and x.diagnostics for x in self._listeners
         )
+        self._stage_diagnostics = config["diagnostics"]
+        self._stage_images = any(
+            isinstance(x, Recorder) and x.diagnostics and x.images == "all"
+            for x in self._listeners
+        )
         config["profiling"] = self._events.profiling
         hashes = {} if self._listeners else None
         if self._scene != "studio":
@@ -253,6 +286,7 @@ class PhysBooth:
                     "collision_rules"
                 ]
         config["actor"] = self._actor
+        config["allow_staging_views"] = self._staging is not None
         if self._actor not in (None, "mannequin", "smplx"):
             actor = _asset(self._assets, "human", self._actor)
             config["actor_file"] = _snapshot_asset(
@@ -297,6 +331,7 @@ class PhysBooth:
                     "OPTIX_CACHE_PATH",
                     "XDG_CACHE_HOME",
                     "PHYSBOOTH_SMPLX_DATA",
+                    "PHYSBOOTH_ROKOKO_ADDON",
                 }
             }
             env.update(
@@ -344,7 +379,7 @@ class PhysBooth:
             events = self._events
             self._seq += 1
             seq = self._seq
-            tracked = op not in ("schemas", "status")
+            tracked = op not in ("schemas", "status", "staging_views")
             started = time.monotonic()
 
             exchange = image_ms = 0.0
@@ -364,6 +399,8 @@ class PhysBooth:
 
             def failure(code, kind="failed", fatal=False, rolled_back=False):
                 events.error = True
+                if not tracked and not fatal:
+                    return
                 events.emit(
                     op + "." + kind,
                     seq=seq,

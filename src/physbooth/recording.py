@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import re
+import shutil
 import time
 import uuid
 from copy import deepcopy
@@ -324,6 +325,14 @@ class Recorder:
                     dict(seq=e["seq"], **json.loads(exposure.read_text())),
                 )
         if name == "session.closed":
+            if self.diagnostics and folder and (folder / "staging").is_dir():
+                shutil.copytree(
+                    folder / "staging",
+                    diag / "staging",
+                    ignore=None
+                    if self.images == "all"
+                    else shutil.ignore_patterns("*.png"),
+                )
             if folder and (
                 self.worker_log == "always"
                 or (self.worker_log == "on_error" and e["had_errors"])

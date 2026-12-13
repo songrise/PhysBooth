@@ -1,5 +1,6 @@
 """PhysBooth. Importing this package never loads Blender."""
 
+from .pose import SMPLXPose, PoseCorrection, Rokoko
 from .equipment import Equipment
 from .profiling import Profiler
 from .protocol import action_schemas
@@ -19,6 +20,9 @@ __all__ = [
     "action_schemas",
     "Task",
     "Equipment",
+    "SMPLXPose",
+    "PoseCorrection",
+    "Rokoko",
     "ObservationPolicy",
 ]
 

@@ -12,15 +12,11 @@ from mathutils import Euler, Quaternion, Vector
 import numpy as np
 
 from ..protocol import number
+from ..pose import BODY
 from .rig_profiles import genesis9_components, rig_kind
 from .scene_visibility import camera_surface_kind
 from .studio import mannequin
 
-BODY = (
-    "left_hip right_hip spine1 left_knee right_knee spine2 left_ankle right_ankle "
-    "spine3 left_foot right_foot neck left_collar right_collar head left_shoulder "
-    "right_shoulder left_elbow right_elbow left_wrist right_wrist"
-).split()
 ANCHORS = dict(head="head", chest="spine3", waist="pelvis")
 for side in ("left_", "right_"):
     for key, joint in (
@@ -101,6 +97,7 @@ class Actor:
     @_timed("actor.bind")
     def __init__(self, owner, config, *, fresh):
         self.owner = owner
+        self.correction = config["correction"]
         self.rules = config.get("collision_rules", [])
         self.scene = bpy.context.scene
         if fresh:
@@ -194,15 +191,15 @@ class Actor:
         self._ground(point.z)
 
     @_timed("actor.ground")
-    def _ground(self, z):
+    def _ground(self, z, *, rig=None):
         # Evaluated vertices, including shoes, with curve/hair helpers excluded.
         bpy.context.view_layer.update()
         graph = bpy.context.evaluated_depsgraph_get()
         low = math.inf
-        for obj in self.owner.objects:
+        for obj in rig.children if rig is not None else self.owner.objects:
             if (
                 obj.type != "MESH"
-                or obj.hide_render
+                or (obj.hide_render and rig is None)
                 or obj.get("a3pose_lighting_device_id")
             ):
                 continue
@@ -219,6 +216,10 @@ class Actor:
         bpy.context.view_layer.update()
 
     def set_pose(self, pose, *, ground=True):
+        if "smplx" in pose:
+            from .realization import realize
+
+            return realize(self, pose)
         allowed = {
             "target_uv",
             "yaw_deg",
@@ -305,6 +306,8 @@ class Actor:
         points["head"].z += 0.095
         points["mesh_centroid"] = points["bbox_centroid"] = points["waist"]
         q = self.mount.matrix_world.to_quaternion()
+        if "pb_body_orientation" in self.mount:
+            q = q @ Quaternion(Vector(self.mount["pb_body_orientation"]))
         return {
             key: dict(
                 position=point,

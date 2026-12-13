@@ -42,6 +42,7 @@ class TaskRuntime:
     def __init__(self, session):
         self.session = session
         cfg = session.config
+        self.retarget = bool(cfg.get("retargeter"))
         self.kit = cfg["equipment"]
         self.obs = ObservationPolicy(cfg["observation"])
         self.usage = dict(
@@ -85,7 +86,7 @@ class TaskRuntime:
         )
 
     def tools(self):
-        return schemas(*self.context())
+        return schemas(*self.context(), retarget=self.retarget)
 
     def task_usage(self):
         return {k: v - self.start[k] for k, v in self.usage.items()}
@@ -154,7 +155,7 @@ class TaskRuntime:
         ctx = self.context()
         if setup:
             ctx = (ctx[0], ObservationPolicy.PHOTOGRAPHIC, *ctx[2:])
-        return prepare_action(record, *ctx)
+        return prepare_action(record, *ctx, retarget=self.retarget)
 
     def reconcile_preset(self, name):
         mapping = preset_ids(name, self.kit["devices"])

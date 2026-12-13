@@ -1,6 +1,7 @@
 """Typed entry points for common operations, implemented via the same JSON actions."""
 
 from fractions import Fraction
+from .pose import SMPLXPose
 
 
 class Controls:
@@ -104,6 +105,8 @@ class Lighting(Controls):
 
 class Actor(Controls):
     def set_pose(self, pose):
+        if isinstance(pose, SMPLXPose):
+            pose = {"smplx": pose.to_dict()}
         return self._run("set_pose", pose=pose)
 
     def look_at_camera(self):
@@ -115,8 +118,15 @@ class Actor(Controls):
             raise ValueError("Staging is unavailable in this task")
         return spec["properties"]["pose"]["properties"]
 
-    def stage(self, instruction, target_uv=(0.5, 0.15)):
-        """An explicitly provided local callback translates a cue to a pose."""
+    def stage(self, instruction, target_uv=None):
+        """Stage one instruction through an explicitly configured host backend."""
+        if self._env._staging is not None:
+            with self._env._lock:
+                if "smplx" not in self._provider_fields():
+                    raise ValueError("Staging requires control of the complete actor")
+                return self._env._staging._execute(self._env, instruction, target_uv)
+        if target_uv is None:
+            target_uv = (0.5, 0.15)
         if self._env.stage_provider is None:
             raise RuntimeError("Set stage_provider or supply an explicit pose")
         fields = self._provider_fields()

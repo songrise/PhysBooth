@@ -139,7 +139,11 @@ The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the l
 - Choose `actor=None`, `"mannequin"`, a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`. The asset helper also links older character files. Mixamo rigs are currently unsupported.
 - `env.actor.set_pose({"joints": {"right_elbow": [-40, 0, 0]}})` assigns rig-local XYZ Euler angles in degrees. A pose may also specify camera-relative `yaw_deg` or a `target_uv` for placement on a visible upward surface. The lowest evaluated mesh point sets ground height. This does not guarantee balance or seated support. G9 also supports `env.actor.look_at_camera()` on compatible eye rigs.
 - For SMPL-X set `PHYSBOOTH_SMPLX_DATA` to a licensed add-on data directory containing `smplx_model_20230302.blend`. Supply `body_pose` as 21 axis-angle vectors in radians in SMPL-X body order. The optional `anatomical` and `collision` corrections are specific to this adapter.
-- `env.actor.stage(instruction, target_uv=...)` calls a host-provided `stage_provider(instruction=..., observation=..., target_uv=...)`. `env.actor.from_proposal(image, target_uv=...)` calls `pose_provider(image=..., target_uv=...)`. Both callbacks return pose dictionaries. Automatic image proposals, pose recovery, full 3D lifting and SMPL-X-to-G9 retargeting remain outside v0.1.
+- Use `env.actor.set_pose(SMPLXPose(...))` for complete canonical poses. Configure `PoseCorrection` and optional `Rokoko()` on the host, independently of language staging.
+
+### Optional natural language staging
+
+Configure `PhysBooth(actor="smplx", staging=Staging(proposal=..., lifting=...))` on the host. The planner calls `env.actor.stage("Sit on the stool.", target_uv=(0.45, 0.35))` and then `env.observe()`. The [staging guide](docs/staging.md) covers installation, provider interfaces, external requests, permissions, direct SMPL-X input and Genesis 9 transfer. Legacy host callbacks remain available separately.
 
 ## Focused checks
 

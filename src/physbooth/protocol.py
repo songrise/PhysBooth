@@ -63,12 +63,43 @@ def _field(key):
         if n == 2:
             item.update(minimum=0, maximum=1)
         return {"type": "array", "minItems": n, "maxItems": n, "items": item}
+    if key == "smplx":
+        fields = {
+            name: _field("rotation_euler")
+            for name in (
+                "global_orient",
+                "translation",
+                "jaw_pose",
+                "left_eye_pose",
+                "right_eye_pose",
+            )
+        }
+        for name, n in (
+            ("body_pose", 21),
+            ("left_hand_pose", 15),
+            ("right_hand_pose", 15),
+            ("betas", 10),
+            ("expression", 10),
+        ):
+            fields[name] = dict(
+                type="array",
+                minItems=n,
+                maxItems=n,
+                items=_field("rotation_euler") if n != 10 else {"type": "number"},
+            )
+        return dict(
+            type="object",
+            properties=fields,
+            additionalProperties=False,
+            required=sorted(set(fields) - {"translation"}),
+        )
     if key == "pose":
         return {
             "type": "object",
             "minProperties": 1,
             "additionalProperties": False,
             "properties": {
+                "smplx": _field("smplx"),
                 "target_uv": _field("uv_point"),
                 "yaw_deg": {"type": "number"},
                 "joints": {
@@ -128,6 +159,8 @@ def _valid(value, field):
         return isinstance(value, str) and bool(value.strip())
     if kind == "object":
         if type(value) is not dict or len(value) < field.get("minProperties", 0):
+            return False
+        if set(field.get("required", ())) - value.keys():
             return False
         forbidden = field.get("not", {}).get("required")
         if forbidden and set(forbidden) <= value.keys():

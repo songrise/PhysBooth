@@ -149,7 +149,7 @@ def _restrict_lights(task, name, props, inventory, deployed):
     return name == "remove_lighting_device" or len(props) > 1
 
 
-def schemas(task, obs, kit, actor, joints, deployed):
+def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
     specs = action_schemas()
     cap = kit["camera"]
     inventory = kit["devices"]
@@ -166,6 +166,13 @@ def schemas(task, obs, kit, actor, joints, deployed):
         if name == "set_pose":
             pose = p["pose"]
             fields = pose["properties"]
+            if not (
+                (actor == "smplx" or retarget)
+                and task.allows(
+                    "actor.placement", "actor.pose", "actor.hands", "actor.gaze"
+                )
+            ):
+                fields.pop("smplx")
             if not task.allows("actor.placement"):
                 fields.pop("target_uv")
                 fields.pop("yaw_deg")
@@ -260,10 +267,10 @@ def schemas(task, obs, kit, actor, joints, deployed):
     return result
 
 
-def prepare_action(record, task, obs, kit, actor, joints, deployed):
+def prepare_action(record, task, obs, kit, actor, joints, deployed, *, retarget=False):
     """Return normalized inputs. Never give callers authority over device creation by omission."""
     name = record["action"]
-    spec = schemas(task, obs, kit, actor, joints, deployed)
+    spec = schemas(task, obs, kit, actor, joints, deployed, retarget=retarget)
     validate([record], spec)
     args = record["params"].copy()
     if (

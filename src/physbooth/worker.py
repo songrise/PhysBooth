@@ -197,6 +197,23 @@ class Session:
             self.runtime.initialize()
             return {"result": self.capabilities()}
         rt = self.runtime
+        if op == "staging_views":
+            pose_spec = rt.tools().get("set_pose")
+            if (
+                not self.config["allow_staging_views"]
+                or not pose_spec
+                or "smplx" not in pose_spec["properties"]["pose"]["properties"]
+            ):
+                raise ValueError("Staging unavailable")
+            from physbooth._engine.staging_views import prepare
+
+            snapshot = self.folder / "staging.blend"
+            self.save(snapshot)
+            try:
+                return {"result": prepare(self, request["views"], request["target_uv"])}
+            finally:
+                self.load(snapshot)
+                snapshot.unlink(missing_ok=True)
         if op == "schemas":
             return {"result": rt.tools()}
         if op == "status":
