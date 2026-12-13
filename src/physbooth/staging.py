@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from PIL import Image, ImageDraw
 from .pose import SMPLXPose, vector
+from .protocol import validate_timeout
 from .profiling import StageTrace, active_stage, span
 
 
@@ -290,9 +291,8 @@ class SMPLestX:
     _lease: object = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self):
-        for timeout in (self.timeout, self.startup_timeout):
-            if not math.isfinite(timeout) or timeout <= 0:
-                raise ValueError("Expected a positive finite timeout")
+        validate_timeout(self.timeout)
+        validate_timeout(self.startup_timeout)
         if self.endpoint is None:
             from ._lifting import Lease
 

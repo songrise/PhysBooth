@@ -73,6 +73,10 @@ sys.stdin.buffer.read(1)
             dict(endpoint="file:///"),
             dict(device="cpu"),
             dict(startup_timeout=0),
+            dict(startup_timeout=True),
+            dict(timeout=None),
+            dict(timeout="5"),
+            dict(timeout=float("nan")),
         ):
             with self.assertRaises(ValueError):
                 SMPLestX(**bad)

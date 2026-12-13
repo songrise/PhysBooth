@@ -2,6 +2,7 @@
 
 import json
 import math
+import threading
 
 VERSION = 1
 MAX_LINE = 1 << 20
@@ -139,6 +140,14 @@ def number(x):
     return (type(x) is int and abs(x) <= 2**53 - 1) or (
         type(x) is float and math.isfinite(x)
     )
+
+
+def validate_timeout(seconds):
+    # Reject values that would overflow the platform's socket timeout.
+    if not number(seconds) or not 0 < seconds <= threading.TIMEOUT_MAX:
+        raise ValueError(
+            f"Expected a positive finite timeout up to {threading.TIMEOUT_MAX:g} seconds"
+        )
 
 
 def _valid(value, field):

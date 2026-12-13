@@ -18,7 +18,7 @@ from PIL import Image
 from .controls import Actor, Camera, Lighting
 from .equipment import PROFILES, Equipment
 from .profiling import request_stats
-from .protocol import VERSION, encode, receive, validate
+from .protocol import VERSION, encode, receive, validate, validate_timeout
 from .recording import EventStream, Recorder, digest
 from .pose import PoseCorrection, Rokoko
 from .rendering import resolve_samples
@@ -106,6 +106,8 @@ class PhysBooth:
         stage_provider=None,
         pose_provider=None,
     ):
+        if timeout is not None:
+            validate_timeout(timeout)
         samples = resolve_samples(preview_preset, samples, final=False)
         final_samples = resolve_samples(final_preset, final_samples, final=True)
         for key, value, lo, hi in (
@@ -441,7 +443,10 @@ class PhysBooth:
                 if op == "set_task":
                     details["new_task"] = fields["task"]
                 if "handle" in fields:
-                    cp, target = events.handles.get(fields["handle"], (None, None))
+                    handle = fields["handle"]
+                    if type(handle) is not str or not re.fullmatch("[0-9a-f]{32}", handle):
+                        raise ValueError("Expected a checkpoint handle from save_state()")
+                    cp, target = events.handles.get(handle, (None, None))
                     details.update(checkpoint=cp, target_state=target)
                 packet = encode(dict(version=VERSION, seq=seq, op=op, **fields))
             except (ValueError, TypeError):

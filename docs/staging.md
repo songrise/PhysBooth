@@ -23,6 +23,18 @@ The 55 rotations are the pelvis, 21 body joints, jaw, both eyes and 15 joints pe
 
 The host enables anatomical, collision and contact correction independently. Contact uses an explicit support point or a local downward ray. For a seated body near a support, it uses vertices beneath the pelvis. Otherwise it grounds the lowest mesh point. This is approximate and does not guarantee balance, a seat match or collision-free clothing. Disable contact to preserve the supplied pelvis height. Legacy pose dictionaries retain their original per-rig semantics.
 
+### Planted feet during collision correction
+
+Only the SMPL-X `left_foot` and `right_foot` bones can receive support protection. Before solving, the worker checks each foot independently against upward-facing geometry. It uses the lowest evaluated skin vertex with at least 50% combined foot and ankle weight on that side. Contact requires a gap of at most 1 mm. A planted foot can stay inside the clearance margin of its own supporting surface. Hard intersections and other obstacles still participate in collision detection. Seated pelvis placement continues to use the separate seat fit.
+
+After correcting a leg, the worker rechecks the sole. It can use up to 12 degrees of remaining ankle adjustment to regain contact. If this fails, it restores that leg and logs any residual hard collision. The solver records `support_preserved` and `support_rollback` internally. This check protects existing contacts on the SMPL-X source. It cannot guarantee contact for the shoes of a retargeted character or resolve arbitrary initial mesh penetrations.
+
+Run the no-render checks from the repository root with `PHYSBOOTH_SMPLX_DATA` set.
+
+```bash
+"$PHYSBOOTH_BLENDER" --background --factory-startup -Y --python-exit-code 1 --python tests/blender_foot_support.py
+```
+
 ## Host configuration
 
 Install host dependencies with `python -m pip install -e '.[staging]'`. For a native worker, follow the [lifting setup](../services/lifting/README.md) and run `bash scripts/setup_lifting.sh`. The SDK shares a local worker on demand. To use an existing service, including Docker or a remote host, supply `SMPLestX(endpoint="http://127.0.0.1:6007")` with the service URL. The SDK leaves that process running. Both modes require a trusted local `smplx_handposes.npz` in `PHYSBOOTH_SMPLX_DATA`.

@@ -7,7 +7,7 @@ from . import (
     camera_flash as flash,
     camera_exposure_motion as motion,
 )
-from .camera_controls import shutter_seconds
+from .camera_controls import shutter_seconds, validate_focal
 from .lighting_devices import DEVICE_ID, DEVICE_KIND, ENABLED, enumerate_devices
 from ..permissions import schemas, prepare_action, preset_ids, joint_field
 from ..tasks import Task, ObservationPolicy
@@ -175,7 +175,11 @@ class TaskRuntime:
         ae = exposure.read_state(sc)
         pulse = flash.read_state(sc)
         sweep = motion.read_state(sc)
-        motion.validate_path(sweep, c.lens, self.kit["settings"])
+        if sweep["enabled"]:
+            motion.validate_path(sweep, c.lens, self.kit["settings"])
+        else:
+            # A stored sweep only constrains the lens when motion is active.
+            validate_focal(c.lens, self.kit["settings"])
         data = {
             "camera.position": tuple(cam.location),
             "camera.orientation": tuple(cam.matrix_basis.to_quaternion()),

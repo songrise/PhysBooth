@@ -115,6 +115,8 @@ class ReplayTests(unittest.TestCase):
                 rec = env.attach(Recorder(source, images="all"))
                 env.reset()
                 cp = env.save_state()
+                with self.assertRaisesRegex(ValueError, "checkpoint handle"):
+                    env.release_state([])
                 with self.assertRaises(ValueError):
                     env.apply([{"action": "oops", "params": {}}])
                 with self.assertRaises(SimulationError) as failure:
@@ -128,7 +130,7 @@ class ReplayTests(unittest.TestCase):
                 env.shoot()
             self.assertIsNone(rec.error)
             report = replay(source, root / "replay")
-            self.assertEqual(len(report["skipped_requests"]), 2)
+            self.assertEqual(len(report["skipped_requests"]), 3)
             self.assertEqual(len(report["captures"]), 3)
             self.assertTrue(report["metadata_match"], report)
             _, ops, _ = read_recording(source)
@@ -137,6 +139,15 @@ class ReplayTests(unittest.TestCase):
             self.assertIn("data:image/jpeg;base64,", html.read_text())
             with self.assertRaises(FileExistsError):
                 replay(source, root / "replay")
+            # Damage only the disposable recording, then restore it for the event checks.
+            image = next(source.glob("captures/*/image.png"))
+            original = image.read_bytes()
+            image.write_bytes(original[:16])
+            with patch("physbooth.sdk.subprocess.Popen", side_effect=AssertionError):
+                with self.assertRaisesRegex(ValueError, "Capture checksum mismatch"):
+                    replay(source, root / "corrupt")
+            self.assertFalse((root / "corrupt").exists())
+            image.write_bytes(original)
             events = source / "events.jsonl"
             events.write_text(
                 events.read_text().replace("apply.failed", "apply.unknown")

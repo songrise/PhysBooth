@@ -48,6 +48,47 @@ class StagingTests(unittest.TestCase):
         and os.getenv("PHYSBOOTH_SMPLX_DATA"),
         "requires Blender and SMPL-X",
     )
+    def test_bad_provider_results_and_timeout(self):
+        provider = Mock(spec=["generate", "lift", "preflight"])
+        with PhysBooth(
+            actor="smplx", width=96, preview_preset="draft", samples=1,
+            staging=Staging(provider, provider), task="staging_only",
+        ) as env:
+            before = env.reset()
+            for text, target in (
+                (" ", None), ("stand", (0, 1.1)), ("stand", (True, 0)),
+                ("stand", (0, float("nan"))),
+            ):
+                with self.subTest(text=text, target=target), self.assertRaises(ValueError):
+                    env.actor.stage(text, target_uv=target)
+            provider.preflight.assert_not_called()
+            provider.generate.assert_not_called()
+
+            def check_unchanged(error, message):
+                usage = env.usage
+                with self.assertRaisesRegex(error, message):
+                    env.actor.stage("stand")
+                self.assertEqual(env.usage, usage)
+                self.assertEqual(env.observe().image.tobytes(), before.image.tobytes())
+
+            provider.generate.side_effect = lambda **kw: (
+                kw["image"] if kw["reference"] is None else kw["image"].crop((0, 0, 1, 1))
+            )
+            check_unchanged(ValueError, "dimensions")
+            self.assertEqual(provider.generate.call_count, 2)
+            provider.lift.assert_not_called()
+            provider.generate.side_effect = lambda **kw: kw["image"]
+            provider.lift.return_value = {}
+            check_unchanged(TypeError, "SMPLXPose")
+            provider.lift.side_effect = TimeoutError("lifting timeout")
+            check_unchanged(TimeoutError, "lifting timeout")
+            self.assertEqual(provider.lift.call_count, 2)
+
+    @unittest.skipUnless(
+        os.getenv("PHYSBOOTH_TEST_BLENDER") == "1"
+        and os.getenv("PHYSBOOTH_SMPLX_DATA"),
+        "requires Blender and SMPL-X",
+    )
     def test_transaction_and_replay(self):
         provider = Mock(spec=["generate", "lift", "preflight"])
         provider.generate.side_effect = lambda **kw: kw["image"]

@@ -8,7 +8,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 
-from physbooth import Equipment, PhysBooth, SimulationConfig, action_schemas
+from physbooth import Equipment, PhysBooth, SimulationConfig, SimulationError, action_schemas
 
 
 class SimulationTests(unittest.TestCase):
@@ -134,6 +134,30 @@ class SimulationTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("PHYSBOOTH_TEST_BLENDER") == "1", "requires Blender")
 class BlenderSimulationTests(unittest.TestCase):
+    def test_disabled_sweep_does_not_constrain_zoom(self):
+        with PhysBooth(width=96, samples=1, preview_preset="draft") as env:
+            env.reset()
+            cam = env.camera
+            cam.zoom(38)
+            cam.set_exposure_motion(enabled=True, zoom_delta_mm=3)
+            with self.assertRaises(SimulationError):
+                cam.zoom(10)
+            cam.set_exposure_motion(enabled=False)
+            cam.zoom(10)
+            checkpoint = env.save_state()
+            with self.assertRaises(SimulationError) as rejected:
+                cam.set_exposure_motion(enabled=True)
+            self.assertTrue(rejected.exception.rolled_back)
+            still = env.observe().camera
+            self.assertEqual(still["focal_length_mm"], 10)
+            self.assertNotIn("focal_length_exposure_mm", still)
+            cam.zoom(38)
+            env.restore_state(checkpoint)
+            cam.zoom(38)
+            cam.set_exposure_motion(enabled=True)
+            self.assertEqual(env.observe().camera["focal_length_exposure_mm"], [35, 38])
+            env.release_state(checkpoint)
+
     def test_studio(self):
         for sim in (
             SimulationConfig(isp=False),

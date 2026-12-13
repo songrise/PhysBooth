@@ -25,6 +25,10 @@ from .configs import _DEFAULT_LIMB_CONFIGS, _BONE_NAME_ALTERNATIVES, LimbConfig
 
 logger = logging.getLogger(__name__)
 
+# World metres. Keep the geometric contact tolerance separate from BVH roundoff.
+_CONTACT_TOL = 0.001
+_POINT_EPS = 1e-5
+
 
 # ============================================================================
 # Data Structures
@@ -64,6 +68,100 @@ class CollisionResolutionResult:
     end_effector_bone_name: str = ""
     success_reason: str = ""
     error_message: Optional[str] = None
+    support_preserved: Optional[bool] = None  # None if no initial foot support
+    support_rollback: bool = False
+
+
+@dataclass
+class _FootSupport:
+    obj: bpy.types.Object
+    point: Vector
+    normal: Vector
+    mesh: bpy.types.Object
+    indices: List[int]
+
+    def matches(self, obj, point, normal):
+        # A single scene mesh can contain steps, a floor and vertical walls.
+        return (
+            obj == self.obj
+            and normal.z >= 0.7
+            and self.normal.dot(normal) >= 0.99
+            and abs((point - self.point).dot(self.normal)) <= _CONTACT_TOL
+        )
+
+    def gap(self, detector):
+        """Signed clearance, zero for contact, None if off the support patch."""
+        sole = _lowest_vertex(self.mesh, self.indices, self.normal)
+        height = (sole - self.point).dot(self.normal)
+        if -_POINT_EPS <= height <= _CONTACT_TOL:
+            hit = detector.find_nearest(sole)
+            if hit and hit[2] <= _CONTACT_TOL and self.matches(hit[3], hit[0], hit[1]):
+                return 0.0
+            return None
+        return height
+
+    def fit_ankle(self, detector, bone, config, budget):
+        """Bounded pitch search. Check the actual mesh again at each candidate."""
+        start = bone.rotation_quaternion.copy()
+        axis = config.phase3_rotation_axis
+        current = _get_bone_angle_around_axis(bone, axis)
+        initial = self.gap(detector)
+        if initial is None or budget <= 0:
+            return None
+        for limit in (config.phase3_min_angle, config.phase3_max_angle):
+            lo, hi = 0.0, min(budget, max(-budget, limit - current))
+            for iteration in range(8):
+                angle = hi if iteration == 0 else (lo + hi) / 2
+                if not config.phase3_min_angle <= current + angle <= config.phase3_max_angle:
+                    break
+                bone.rotation_quaternion = start @ Quaternion(axis, angle)
+                bpy.context.view_layer.update()
+                gap = self.gap(detector)
+                if gap == 0.0:
+                    return angle
+                if gap is None or gap * initial < 0:
+                    hi = angle
+                elif iteration == 0:
+                    break
+                else:
+                    lo = angle
+        return None
+
+
+def _lowest_vertex(mesh, indices, normal):
+    obj = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    world = obj.matrix_world
+    vertices = obj.data.vertices
+    return min((world @ vertices[i].co for i in indices), key=normal.dot)
+
+
+def _foot_vertices(armature, feet):
+    """Only SMPL-X feet qualify. Ankle skin weights include the heel."""
+    for mesh in armature.children:
+        if mesh.type != "MESH":
+            continue
+        obj = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        groups = {}
+        for foot in feet:
+            for name in (foot, foot.replace("_foot", "_ankle")):
+                group = obj.vertex_groups.get(name)
+                if group is not None:
+                    groups[group.index] = foot
+        if not groups:
+            continue
+        indices = {foot: [] for foot in feet}
+        for vertex in obj.data.vertices:
+            weights = {}
+            for g in vertex.groups:
+                foot = groups.get(g.group)
+                if foot:
+                    weights[foot] = weights.get(foot, 0.0) + g.weight
+            for foot, weight in weights.items():
+                if weight >= 0.5:
+                    indices[foot].append(vertex.index)
+        for foot, ids in indices.items():
+            if ids:
+                yield foot, mesh, ids
 
 
 # ============================================================================
@@ -81,6 +179,7 @@ class _CollisionDetector:
     ):
         self.scene_meshes = scene_meshes
         self.exclude_meshes = exclude_meshes or set()
+        self.supports: Dict[str, _FootSupport] = {}
         self.bvh_trees: Dict[str, Tuple] = {}
         self._build_bvh_trees()
 
@@ -128,8 +227,22 @@ class _CollisionDetector:
         """
         self._build_bvh_trees()
 
+    def bind_supports(self, armature, feet):
+        if not feet:
+            return
+        for foot, mesh, indices in _foot_vertices(armature, feet):
+            sole = _lowest_vertex(mesh, indices, Vector((0, 0, 1)))
+            hit = self.find_nearest(sole)
+            if hit is None:
+                continue
+            point, normal, distance, obj = hit
+            if normal.z >= 0.7 and distance <= _CONTACT_TOL:
+                support = _FootSupport(obj, point, normal, mesh, indices)
+                if support.gap(self) == 0.0:
+                    self.supports[foot] = support
+
     def find_nearest(
-        self, point: Vector
+        self, point: Vector, support: Optional[_FootSupport] = None
     ) -> Optional[Tuple[Vector, Vector, float, bpy.types.Object]]:
         closest_result = None
         closest_distance = float("inf")
@@ -153,6 +266,14 @@ class _CollisionDetector:
 
                 if world_dist < closest_distance:
                     world_normal = (normal_matrix @ nearest_norm).normalized()
+                    # Ignore only the exterior of this foot's support. Keep
+                    # searching so it cannot mask a second, nearby obstacle.
+                    if (
+                        support is not None
+                        and support.matches(mesh_obj, world_nearest, world_normal)
+                        and (point - world_nearest).dot(world_normal) >= 0
+                    ):
+                        continue
                     closest_result = (
                         world_nearest,
                         world_normal,
@@ -287,7 +408,9 @@ def _generate_sample_points(
     return sample_points
 
 
-def _is_point_inside_mesh(point: Vector, detector: _CollisionDetector) -> Tuple[
+def _is_point_inside_mesh(
+    point: Vector, detector: _CollisionDetector, support: Optional[_FootSupport] = None
+) -> Tuple[
     bool,
     Optional[Vector],
     Optional[Vector],
@@ -307,7 +430,7 @@ def _is_point_inside_mesh(point: Vector, detector: _CollisionDetector) -> Tuple[
         (is_inside, nearest_surface_point, surface_normal, distance, mesh_object)
         surface_normal always points OUTWARD from the mesh.
     """
-    nearest = detector.find_nearest(point)
+    nearest = detector.find_nearest(point, support)
 
     if nearest is None:
         return (False, None, None, None, None)
@@ -345,13 +468,16 @@ def _filter_nearby_collisions(
         return []
 
     sorted_collisions = sorted(
-        collisions, key=lambda c: c.penetration_depth, reverse=True
+        collisions,
+        key=lambda c: (c.is_inside, round(c.penetration_depth / _POINT_EPS)),
+        reverse=True,
     )
     filtered = []
 
     for collision in sorted_collisions:
         too_close = any(
-            (collision.point - kept.point).length < min_distance for kept in filtered
+            (collision.point - kept.point).length < min_distance - _POINT_EPS
+            for kept in filtered
         )
         if not too_close:
             filtered.append(collision)
@@ -400,7 +526,7 @@ def _detect_bone_collisions(
 
     for point in sample_points:
         is_inside, nearest_point, nearest_normal, distance, mesh_obj = (
-            _is_point_inside_mesh(point, detector)
+            _is_point_inside_mesh(point, detector, detector.supports.get(bone_name))
         )
 
         if nearest_point is None:
@@ -821,6 +947,21 @@ class CollisionSolver:
             end_bone_radius=end_bone_radius,
         )
 
+    def _detector(self, scene_meshes, limbs):
+        excluded = {self.exclude_mesh} if self.exclude_mesh else set()
+        detector = _CollisionDetector(scene_meshes, excluded)
+        feet = []
+        for side in ("left", "right"):
+            limb = side + "_leg"
+            cfg = self._limb_configs.get(limb)
+            if (
+                limb in limbs and cfg and cfg.end_bone == side + "_foot"
+                and cfg.cleanup_bone == side + "_ankle"
+            ):
+                feet.append(cfg.end_bone)
+        detector.bind_supports(self.armature, feet)
+        return detector
+
     def detect(
         self,
         scene_meshes: List[bpy.types.Object],
@@ -845,12 +986,9 @@ class CollisionSolver:
         Returns:
             Dict mapping limb names to lists of CollisionInfo objects.
         """
-        exclude_set = {self.exclude_mesh} if self.exclude_mesh else set()
-        detector = _CollisionDetector(scene_meshes, exclude_set)
-
         if limbs is None:
             limbs = self.get_available_limbs()
-
+        detector = self._detector(scene_meshes, limbs)
         results: Dict[str, List[CollisionInfo]] = {}
 
         for limb_name in limbs:
@@ -932,12 +1070,9 @@ class CollisionSolver:
         max_step_rad = math.radians(max_angle_per_step)
         max_total_rad = math.radians(max_total_angle)
 
-        exclude_set = {self.exclude_mesh} if self.exclude_mesh else set()
-        detector = _CollisionDetector(scene_meshes, exclude_set)
-
         if limbs is None:
             limbs = self.get_available_limbs()
-
+        detector = self._detector(scene_meshes, limbs)
         results: Dict[str, CollisionResolutionResult] = {}
 
         for idx, limb_name in enumerate(limbs):
@@ -999,6 +1134,15 @@ class CollisionSolver:
         if config.child_bone not in self.armature.pose.bones:
             result.error_message = f"Child bone '{config.child_bone}' not found"
             return result
+
+        support = detector.supports.get(config.end_bone)
+        if support:
+            joints = self.armature.pose.bones
+            original = {
+                name: joints[name].rotation_quaternion.copy()
+                for name in (config.parent_bone, config.child_bone, cleanup_bone_name)
+                if name in joints
+            }
 
         # Snapshot initial child/end-bone collisions so we can log whether
         # the conservative solver actually improved the trapped end effector.
@@ -1209,11 +1353,6 @@ class CollisionSolver:
             )
             bpy.context.view_layer.update()
 
-        result.phase2_rotation_applied = math.degrees(phase2_rotation)
-        result.total_rotation_applied = abs(result.phase1_rotation_applied) + abs(
-            result.phase2_rotation_applied
-        )
-
         # Final conservative verification:
         # child and end bone must both be free of hard penetration.
         bpy.context.view_layer.update()
@@ -1377,7 +1516,46 @@ class CollisionSolver:
                     final_end_collisions
                 )
 
+        if support and support.gap(detector) != 0.0:
+            # Only the ankle can move here. Never shift the entire actor or
+            # accept a correction that sinks a previously planted foot.
+            angle = support.fit_ankle(
+                detector, joints[cleanup_bone_name], config,
+                max(0.0, phase3_budget_rad - abs(phase3_rotation)),
+            )
+            if angle is not None:
+                candidate = _detect_bone_collisions(
+                    self.armature, config.end_bone, detector, num_length_samples,
+                    num_radial_samples, end_radius, collision_margin,
+                )
+                if any(c.is_inside for c in candidate):
+                    angle = None
+            if angle is None:
+                for name, rotation in original.items():
+                    joints[name].rotation_quaternion = rotation
+                bpy.context.view_layer.update()
+                result.support_rollback = True
+                phase1_rotation = phase2_rotation = phase3_rotation = 0.0
+                final_child_collisions = initial_child_collisions
+                final_end_collisions = initial_end_collisions
+                logger.warning(
+                    "Restored %s for foot contact. Residual hard collision: %s",
+                    limb_name, any(c.is_inside for c in initial_child_collisions + initial_end_collisions),
+                )
+            else:
+                phase3_rotation += angle
+                result.phase3_attempted = True
+                final_end_collisions = candidate
+            final_child_hard, final_child_margin = _partition_collisions_by_hardness(
+                final_child_collisions
+            )
+            final_end_hard, final_end_margin = _partition_collisions_by_hardness(
+                final_end_collisions
+            )
+        if support:
+            result.support_preserved = support.gap(detector) == 0.0
         result.phase1_rotation_applied = math.degrees(phase1_rotation)
+        result.phase2_rotation_applied = math.degrees(phase2_rotation)
         result.phase3_rotation_applied = math.degrees(phase3_rotation)
         result.total_rotation_applied = (
             abs(result.phase1_rotation_applied)
