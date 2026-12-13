@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 
-def depth_scales(cameras, predictions):
+def depth_scales(cameras, predictions, *, profile=None):
     """Fit the closest point to all viewing rays, then correct each camera's Z."""
     origins, directions, forwards, depths = [], [], [], []
     for name, camera in cameras.items():
@@ -34,4 +34,7 @@ def depth_scales(cameras, predictions):
     scales = np.einsum("ni,ni->n", point - origins, forwards) / depths
     if not np.all(np.isfinite(scales) & (scales > 0)):
         raise ValueError("Pelvis did not triangulate in front of all cameras")
+    if profile is not None and profile.enabled:
+        residuals = np.einsum("nij,nj->ni", proj, point - origins)
+        profile.mean_ray_error_m = float(np.linalg.norm(residuals, axis=1).mean())
     return dict(zip(cameras, scales.tolist()))

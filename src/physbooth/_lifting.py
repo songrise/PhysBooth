@@ -8,6 +8,8 @@ import tempfile
 import threading
 import time
 
+from .profiling import active_stage, span
+
 _lock = threading.RLock()
 _workers = {}
 
@@ -135,10 +137,20 @@ class Lease:
 
     def url(self):
         with _lock:
+            trace = active_stage.get()
+            if trace:
+                trace.details.setdefault("cold_start", False)
             if self.worker is None:
                 key = _configuration(self.device)
+                if trace:
+                    trace.details["cold_start"] = key not in _workers
                 if key not in _workers:
-                    _workers[key] = _Worker(key, self.timeout)
+                    with (
+                        trace.phase("lifting.startup")
+                        if trace
+                        else span("lifting.startup")
+                    ):
+                        _workers[key] = _Worker(key, self.timeout)
                 self.worker = _workers[key]
                 self.worker.users += 1
             if self.worker.key[0] != os.getpid() or self.worker.proc.poll() is not None:

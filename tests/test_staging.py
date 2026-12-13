@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from physbooth import PhysBooth, PoseCorrection, Recorder, SMPLXPose, replay
+from physbooth import Profiler, PhysBooth, PoseCorrection, Recorder, SMPLXPose, replay
 from physbooth.protocol import validate
 from physbooth.staging import Staging, OpenAIProposal, StageResult
 
@@ -49,7 +49,7 @@ class StagingTests(unittest.TestCase):
         "requires Blender and SMPL-X",
     )
     def test_transaction_and_replay(self):
-        provider = Mock(spec=["generate", "lift"])
+        provider = Mock(spec=["generate", "lift", "preflight"])
         provider.generate.side_effect = lambda **kw: kw["image"]
         provider.lift.side_effect = RuntimeError("injected")
         with tempfile.TemporaryDirectory() as d:
@@ -62,12 +62,22 @@ class StagingTests(unittest.TestCase):
                 staging=Staging(provider, provider),
                 task="composition_only",
             ) as env:
-                env.attach(Recorder(root / "source", images="all", diagnostics=True))
+                profiler = env.attach(Profiler())
+                rec = env.attach(
+                    Recorder(
+                        root / "source", images="all", diagnostics=True, profiling=True
+                    )
+                )
                 env.reset()
                 with self.assertRaises(ValueError):
                     env.actor.stage("standing")
                 provider.generate.assert_not_called()
                 env.set_task("staging_only")
+                provider.preflight.side_effect = RuntimeError("private details")
+                with self.assertRaisesRegex(RuntimeError, "private details"):
+                    env.actor.stage("sensitive instruction")
+                provider.generate.assert_not_called()
+                provider.preflight.side_effect = None
                 before = env.observe()
                 with self.assertRaisesRegex(RuntimeError, "injected"):
                     env.actor.stage("standing", target_uv=(0.5, 0.12))
@@ -87,7 +97,40 @@ class StagingTests(unittest.TestCase):
                 self.assertNotEqual(before.image.tobytes(), after.image.tobytes())
             self.assertEqual(provider.generate.call_count, 4)
             folder = root / "source/diagnostics/staging"
-            self.assertEqual(len(list(folder.glob("*/failure.json"))), 1)
+            self.assertEqual(len(list(folder.glob("*/failure.json"))), 2)
+            self.assertIsNone(rec.error)
+            summary = json.loads((rec.path / "summary.json").read_text())
+            self.assertEqual(summary["staging"]["attempts"], 3)
+            self.assertEqual(summary["staging"]["failed"], 2)
+            self.assertEqual(summary["errors"], 2)
+            self.assertEqual(summary["profiling"], profiler.summary)
+            totals = profiler.summary
+            self.assertAlmostEqual(
+                sum(totals["exclusive_ms"].values()), totals["request_ms"], delta=0.01
+            )
+            self.assertEqual(totals["calls"]["proposal.generate"], 4)
+            self.assertEqual(totals["calls"]["actor.realize"], 1)
+            self.assertEqual(totals["calls"]["staging.render_views"], 2)
+            events = (rec.path / "events.jsonl").read_text()
+            self.assertNotIn("private details", events)
+            self.assertNotIn("sensitive instruction", events)
+            self.assertEqual(
+                [
+                    e["phase"]
+                    for e in map(json.loads, events.splitlines())
+                    if e["event"] == "staging.failed"
+                ],
+                ["lifting.preflight", "lifting.request"],
+            )
+            rows = list(
+                map(json.loads, (rec.path / "profiling.jsonl").read_text().splitlines())
+            )
+            self.assertEqual(
+                len([r for r in rows if "actor.stage" in r.get("spans", {})]), 3
+            )
+            self.assertTrue(
+                any("actor.anatomical_correction" in r.get("spans", {}) for r in rows)
+            )
             self.assertEqual(len(list(folder.glob("*/proposal_*.png"))), 4)
             manifest = json.loads((root / "source/manifest.json").read_text())
             self.assertNotIn("staging", manifest["config"])

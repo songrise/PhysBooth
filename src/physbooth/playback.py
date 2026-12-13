@@ -34,7 +34,7 @@ CONFIG_FIELDS = {
 def _check_config(manifest):
     cfg = manifest["config"].copy()
     require(
-        manifest["sdk"] in ("0.1.4", "0.1.5", __version__),
+        manifest["sdk"] in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", __version__),
         "Unsupported recorder version",
     )
     if "correction" in cfg or "retargeter" in cfg:

@@ -1,5 +1,6 @@
 """Apply a canonical, already lifted pose without any proposal/model service."""
 
+from contextlib import nullcontext
 import json
 import math
 import os
@@ -9,6 +10,7 @@ import bpy
 import numpy as np
 from mathutils import Quaternion, Vector
 
+from ..profiling import span
 from ..pose import SMPLXPose, BODY, FINGERS
 from .actor import _allowed, _import_rig
 
@@ -96,6 +98,7 @@ def _seat_offset(rig):
     return -min(lows) if lows else None
 
 
+@span("actor.realize")
 def realize(actor, payload):
     if set(payload) - {"smplx", "target_uv"}:
         raise ValueError("A canonical pose cannot be mixed with local joint controls")
@@ -127,41 +130,45 @@ def realize(actor, payload):
         )
 
     if options["anatomical"]:
-        from .utils.anatomical import GeometricElbowResolver
+        with span("actor.anatomical_correction"):
+            from .utils.anatomical import GeometricElbowResolver
 
-        bpy.context.view_layer.update()
-        GeometricElbowResolver().resolve(rig)
+            bpy.context.view_layer.update()
+            GeometricElbowResolver().resolve(rig)
     actor.mount["pb_body_orientation"] = list(pose.global_orient)
     target = Vector(pose.translation) if pose.translation is not None else previous
     actor.mount.location += target - _pelvis(rig)
     bpy.context.view_layer.update()
-    if anchor is None and options["contact"]:
-        anchor = _support_below(actor, target)
-    if anchor is not None:
-        actor.mount.location.x += anchor.x - target.x
-        actor.mount.location.y += anchor.y - target.y
-        actor.mount["support_z"] = anchor.z
-        if options["contact"]:
-            # A ground plane below the knees is a foot support, not a seat.
-            offset = _seat_offset(rig) if abs(target.z - anchor.z) < 0.35 else None
-            if offset is None:
-                actor._ground(anchor.z, rig=rig)
-            else:
-                actor.mount.location.z += anchor.z + offset - _pelvis(rig).z
-    bpy.context.view_layer.update()
+    with span("actor.support_contact") if options["contact"] else nullcontext():
+        if anchor is None and options["contact"]:
+            anchor = _support_below(actor, target)
+        if anchor is not None:
+            actor.mount.location.x += anchor.x - target.x
+            actor.mount.location.y += anchor.y - target.y
+            actor.mount["support_z"] = anchor.z
+            if options["contact"]:
+                # A ground plane below the knees is a foot support, not a seat.
+                offset = _seat_offset(rig) if abs(target.z - anchor.z) < 0.35 else None
+                if offset is None:
+                    actor._ground(anchor.z, rig=rig)
+                else:
+                    actor.mount.location.z += anchor.z + offset - _pelvis(rig).z
+        bpy.context.view_layer.update()
     if options["collision"]:
-        from .utils.collision_solver import CollisionSolver
+        with span("actor.collision_resolution"):
+            from .utils.collision_solver import CollisionSolver
 
-        meshes = [
-            o
-            for o in actor.scene.objects
-            if o.name not in actor.owner.objects and _allowed(o, actor.rules)
-        ]
-        if meshes:
-            CollisionSolver(rig).resolve(scene_meshes=meshes)
+            meshes = [
+                o
+                for o in actor.scene.objects
+                if o.name not in actor.owner.objects and _allowed(o, actor.rules)
+            ]
+            if meshes:
+                CollisionSolver(rig).resolve(scene_meshes=meshes)
     if actor.kind != "smplx":
-        from .rokoko import transfer
+        with span("actor.retargeting"):
+            from .rokoko import transfer
 
-        transfer(rig, actor.rig, actor.joints)
+            transfer(rig, actor.rig, actor.joints)
     bpy.context.view_layer.update()
     return {"applied": True}

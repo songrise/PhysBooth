@@ -58,6 +58,20 @@ def append(path, value):
 def _log(event):
     op = event.get("op")
     name = event["event"]
+    if name.startswith("staging."):
+        logger = logging.getLogger("physbooth.staging")
+        logger.log(
+            logging.WARNING if name == "staging.failed" else logging.INFO,
+            "%s #%s · %d views · %s · %s · %.1f ms · %s",
+            name,
+            event["seq"],
+            event["views"],
+            event["lifting"],
+            event.get("request_id", "-"),
+            event.get("duration_ms", 0),
+            event.get("phase", "-"),
+        )
+        return
     if name == "session.started":
         LOG.info("Starting %s · %s", event["session_id"], event["config"]["scene"])
     elif name == "session.closed":
@@ -121,6 +135,7 @@ class EventStream:
         self.handles = {}
         self.usage = {}
         self.started = time.monotonic()
+        self.stage = None
         self.error = False
         self.index = 0
         self.emit("session.started", seq=0, config=config)
@@ -262,6 +277,7 @@ class Recorder:
             images=self.images,
             image_format=self.image_format,
         )
+        self._stages = dict(attempts=0, failed=0, duration_ms=0.0)
         self._errors = 0
         self._captures = 0
         write_json(path / "manifest.json", self.manifest)
@@ -308,8 +324,13 @@ class Recorder:
             write_json(root / "metadata.json", e)
         append(path / "events.jsonl", e)
         diag = path / "diagnostics"
+        if name in ("staging.completed", "staging.failed"):
+            self._stages["attempts"] += 1
+            self._stages["failed"] += int(name == "staging.failed")
+            self._stages["duration_ms"] += e["duration_ms"]
         if "code" in e:
-            self._errors += 1
+            if not e.get("child_error"):
+                self._errors += 1
             diag.mkdir(exist_ok=True)
             append(diag / "errors.jsonl", e)
         if self.diagnostics and folder and name.endswith(".completed"):
@@ -355,6 +376,7 @@ class Recorder:
                 dict(
                     session_id=self._active,
                     events=e["index"],
+                    staging=self._stages,
                     manifest_sha256=file_hash(path / "manifest.json"),
                     events_sha256=file_hash(path / "events.jsonl"),
                     profiling=self._profiler.summary if self._profiler else None,

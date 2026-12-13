@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from physbooth import PhysBooth
+from physbooth.profiling import StageTrace
 from physbooth.staging import Staging, SMPLestX, OpenAIProposal
 
 
@@ -39,8 +40,16 @@ sys.stdin.buffer.read(1)
                 ):
                     x, y = a._staging.lifting, b._staging.lifting
                     self.assertIsNone(x._lease.worker)
-                    self.assertEqual(x._url(), "http://127.0.0.1:6007")
-                    self.assertEqual(y._url(), x._url())
+                    cold, warm = StageTrace(1, True), StageTrace(2, True)
+                    with cold.collect():
+                        self.assertEqual(x._url(), "http://127.0.0.1:6007")
+                        x._url()  # health and inference request share the lease
+                    with warm.collect():
+                        self.assertEqual(y._url(), x._url())
+                    self.assertTrue(cold.details["cold_start"])
+                    self.assertFalse(warm.details["cold_start"])
+                    self.assertIn("lifting.startup", cold.spans)
+                    self.assertNotIn("lifting.startup", warm.spans)
                     self.assertIs(x._lease.worker, y._lease.worker)
                     proc = x._lease.worker.proc
                     a.close()

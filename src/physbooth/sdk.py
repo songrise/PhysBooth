@@ -379,6 +379,7 @@ class PhysBooth:
             events = self._events
             self._seq += 1
             seq = self._seq
+            stage = events.stage if op in ("staging_views", "apply") else None
             tracked = op not in ("schemas", "status", "staging_views")
             started = time.monotonic()
 
@@ -387,6 +388,16 @@ class PhysBooth:
 
             def timing():
                 ms = elapsed()
+                if events.profiling and stage is not None:
+                    parent = (
+                        "staging.render_views"
+                        if op == "staging_views"
+                        else "staging.apply"
+                    )
+                    stage.workers.append(
+                        (parent, request_stats(worker_stats, ms, exchange, image_ms))
+                    )
+                    return dict(duration_ms=ms)
                 if events.profiling:
                     return dict(
                         duration_ms=ms,
@@ -400,6 +411,8 @@ class PhysBooth:
             def failure(code, kind="failed", fatal=False, rolled_back=False):
                 events.error = True
                 if not tracked and not fatal:
+                    if stage is not None:
+                        timing()
                     return
                 events.emit(
                     op + "." + kind,
@@ -412,9 +425,15 @@ class PhysBooth:
                     **timing(),
                 )
                 if fatal:
-                    self.close()
+                    if stage is not None:
+                        stage.fatal = True  # finalize the stage first
+                    else:
+                        self.close()
 
             details = {}
+            if stage is not None and op == "apply":
+                stage.details["apply_seq"] = seq
+                details["stage_seq"] = stage.seq
             try:
                 if op in ("apply", "step"):
                     validate(fields["actions"])
@@ -482,6 +501,8 @@ class PhysBooth:
                         code="IMAGE_DELIVERY_FAILED",
                         seq=seq,
                     ) from None
+            if not tracked and stage is not None:
+                timing()
             if tracked:
                 metrics = timing()
                 duration = metrics.pop("duration_ms")

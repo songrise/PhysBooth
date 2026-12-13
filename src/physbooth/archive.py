@@ -70,7 +70,7 @@ def read_recording(source):
         and events[-1]["event"] == "session.closed",
         "Incomplete recording",
     )
-    pending = state = None
+    pending = state = stage = None
     live = {}
     ops = []
     skipped = []
@@ -93,6 +93,41 @@ def read_recording(source):
                 require(e["hashes"] == manifest["hashes"], "Inconsistent assets")
             continue
         seq = e["seq"]
+        if op == "staging":
+            require(not pending and type(seq) is int, "Invalid staging envelope")
+            if status == "started":
+                require(
+                    stage is None and seq > last and e["state_before"] == state,
+                    "Invalid staging start",
+                )
+                stage = e
+                last = seq
+            else:
+                require(
+                    stage
+                    and stage["seq"] == seq
+                    and status in ("completed", "failed")
+                    and e["state_before"] == stage["state_before"]
+                    and e["state_after"] == state,
+                    "Unmatched staging event",
+                )
+                if status == "completed":
+                    require(
+                        ops
+                        and ops[-1]["op"] == "apply"
+                        and ops[-1].get("stage_seq") == seq
+                        and ops[-1]["seq"] == e["apply_seq"],
+                        "Missing staged pose",
+                    )
+                else:
+                    require(
+                        state == stage["state_before"] and not e.get("fatal"),
+                        "Unconfirmed staging failure",
+                    )
+                stage = None
+            continue
+        if stage:
+            require(op == "apply", "Unexpected operation during staging")
         require(
             op in OPS and op == e["op"] and type(seq) is int and seq > last,
             f"Unsupported operation at event {index}",
@@ -166,7 +201,9 @@ def read_recording(source):
                     )
         ops.append(e)
     require(
-        not pending and [e["op"] for e in ops[:2]] == ["initialize", "observe"],
+        not pending
+        and not stage
+        and [e["op"] for e in ops[:2]] == ["initialize", "observe"],
         "Incomplete reset or unresolved request",
     )
     require(

@@ -224,16 +224,23 @@ class SmplestXEngine:
             output = self.model({"img": tensor.to(self.device)[None]}, {}, {}, "test")
         return output, np.asarray(bbox)
 
-    def predict(self, rgb):
-        boxes = np.asarray(self.detect(rgb), dtype=float).reshape(-1, 4)
+    def predict(self, rgb, *, profile):
+        with profile.measure("detection"):
+            boxes = np.asarray(self.detect(rgb), dtype=float).reshape(-1, 4)
+            bbox = self._select(boxes)
+        with profile.measure("inference"):
+            prediction, crop = self.infer(rgb, bbox)
+            params = parameters_from_output(prediction)
+        focal, center = virtual_camera(self.cfg.model, crop)
+        return {k: v.tolist() for k, v in params.items()}, dict(
+            focal=focal, princpt=center
+        )
+
+    @staticmethod
+    def _select(boxes):
         if not len(boxes):
             raise ValueError("No person detected")
         x, y, x2, y2 = max(boxes, key=lambda b: abs((b[2] - b[0]) * (b[3] - b[1])))
         if x2 - x < 50 or y2 - y < 150:
             raise ValueError("Detected person is too small for recovery")
-        prediction, crop = self.infer(rgb, np.array([x, y, x2 - x, y2 - y]))
-        params = parameters_from_output(prediction)
-        focal, center = virtual_camera(self.cfg.model, crop)
-        return {k: v.tolist() for k, v in params.items()}, dict(
-            focal=focal, princpt=center
-        )
+        return np.array([x, y, x2 - x, y2 - y])

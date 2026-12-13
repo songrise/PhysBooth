@@ -30,10 +30,11 @@ class ServiceTests(unittest.TestCase):
                 extrinsics=dict(location=[x, 0, 0], rotation_euler_deg=[0, 0, 0]),
             )
 
-        def post(cameras):
+        def post(cameras, profile="0"):
             data = {name: (frame(), name + ".png") for name in cameras}
             data.update(
                 exp_name="test",
+                profile=profile,
                 calibration=(
                     BytesIO(json.dumps(dict(cameras=cameras)).encode()),
                     "camera_config.json",
@@ -52,9 +53,12 @@ class ServiceTests(unittest.TestCase):
             return dict(transl=[[x, 0, 2]]), dict(focal=[20, 20], princpt=[15, 10])
 
         engine.predict.side_effect = [prediction(0.5), prediction(-0.5)]
-        result = post({"a": camera(-1), "b": camera(1)})
+        result = post({"a": camera(-1), "b": camera(1)}, profile="1")
         self.assertEqual(result.status_code, 200)
         meta = json.loads(result.headers["X-Metadata"])
+        self.assertAlmostEqual(meta["profile"]["mean_ray_error_m"], 0)
+        self.assertIn("multiview", meta["profile"]["ms"])
+        self.assertEqual(meta["profile"]["cuda"], {})
         self.assertAlmostEqual(meta["world_transform"]["scales"]["a"], 2.0)
         with tarfile.open(fileobj=BytesIO(result.data)) as archive:
             self.assertEqual(
@@ -67,5 +71,10 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(
             json.loads(one.headers["X-Metadata"])["world_transform"]["scales"], {}
         )
+        self.assertNotIn("profile", json.loads(one.headers["X-Metadata"]))
         one.close()
-        self.assertEqual(post({"a": camera(0), "b": camera(1)}).status_code, 400)
+        err = post({"a": camera(0), "b": camera(1)}, profile="1")
+        self.assertEqual(err.status_code, 400)
+        self.assertEqual(
+            json.loads(err.headers["X-Metadata"])["failed_phase"], "multiview"
+        )

@@ -1,4 +1,4 @@
-# PhysBooth 0.2.0
+# PhysBooth 0.2.2
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 
@@ -143,6 +143,8 @@ The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the l
 
 ### Optional natural language staging
 
+For a paid end-to-end check, see the [0.2.2 validation example](docs/staging.md#live-validation). It uses an external language planner, two generated proposals, calibrated lifting, optional Genesis 9 retargeting, a final photograph and offline replay.
+
 Configure `PhysBooth(actor="smplx", staging=Staging(proposal=..., lifting=...))` on the host. The planner calls `env.actor.stage("Sit on the stool.", target_uv=(0.45, 0.35))` and then `env.observe()`. The [staging guide](docs/staging.md) covers installation, provider interfaces, external requests, permissions, direct SMPL-X input and Genesis 9 transfer. Legacy host callbacks remain available separately.
 
 The [optional lifting service](services/lifting/README.md) supports SDK-managed native inference with `SMPLestX(device="cuda:0")` or a user-managed local, Docker or remote service with `SMPLestX(endpoint="http://127.0.0.1:6007")`. The SDK and Blender do not import PyTorch.
@@ -189,6 +191,8 @@ Choose `Recorder("runs/profile", profiling=True)` for per-request `profiling.jso
 The counters include launch preparation, tracked actions, capture, rollback and checkpoint operations. They exclude idle time between calls, status/schema queries, shutdown and writing the completed event. The separate session duration includes elapsed time between calls. Worker CPU time can exceed wall time across threads. Peak RSS is the Linux worker process high-water mark in MiB, separate from GPU memory.
 
 Use `exclusive_ms` for additive breakdowns. `inclusive_ms` includes nested work, so a preflash includes the Cycles renders it invokes. `sdk.ipc_wait` is the exchange time outside the measured worker transaction, including Blender startup on initialization, transport and diagnostic export. `sdk.processing` includes validation and request logging. A lost request has no confirmed worker timing.
+
+Version 0.2.1 adds [staging events and profiling](docs/staging.md#staging-logs-and-profiling-021). One attempt covers preflight, reference views, generation, lifting and pose application. For a compatible lifting service, the profile includes request-scoped PyTorch CUDA peaks and multiview consistency. Recordings from 0.2.0 remain readable.
 
 ## Replay and offline comparison
 

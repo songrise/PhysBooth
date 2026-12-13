@@ -79,3 +79,9 @@ Use the same explicit endpoint as for the user-managed native worker. There is n
 - The largest person detection in each image supplies a crop. A detection below 50 px wide or 150 px high is rejected. Multiple views triangulate pelvis depth. Parallel rays and behind-camera solutions fail. A single view uses its monocular estimate.
 - The gzip tar response contains only `smplx/<view>_0.json` and `meta/<view>_0.json`. The `X-Metadata` header carries the request ID, counts and depth scales. The SDK converts the first view into a world-space pose. The worker never requires the scene or the target character.
 - Verify files with `.lifting-env/bin/python -B -m services.lifting.server --check-assets`. Run `.lifting-env/bin/python -B -m unittest services.lifting.test_service` for a synthetic CPU check and `curl http://127.0.0.1:6007/health` for a running external worker.
+
+### Optional request profiling
+
+A multipart `profile=1` opts into CUDA synchronization and peak counters for the serialized inference batch. With this flag the response header `X-Metadata` includes `profile.ms` (queue, detection, inference, multiview), `profile.cuda` (allocated and reserved MiB at start and peak) and `profile.mean_ray_error_m` (null for a single view). Detection and inference are synchronized wall times including CPU work. Profiling adds overhead. Without the flag the worker leaves peak counters alone.
+
+Use `exp_name` to correlate worker logs with the SDK's `request_id`. Failed requests can provide partial timing and a `failed_phase`. The [SDK profiling guide](../../docs/staging.md#staging-logs-and-profiling-021) defines timing aggregation and GPU scope. No persistent service log is required for SDK profiling.

@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from PIL import Image, ImageDraw
 from .pose import SMPLXPose, vector
+from .profiling import StageTrace, active_stage, span
 
 
 class ProposalProvider(Protocol):
@@ -71,37 +72,83 @@ class Staging:
             target_uv = vector(target_uv, 2)
             if any(x < 0 or x > 1 for x in target_uv):
                 raise ValueError("Expected normalized target_uv")
-        for provider in (self.lifting, self.proposal):
-            check = getattr(provider, "preflight", None)
-            if check is not None:
-                check()
-        folder = Path(env._temp.name)
-        diagnostic = None
-        if env._stage_diagnostics:
-            diagnostic = folder / "staging" / f"{env._seq + 1:06d}"
-            diagnostic.mkdir(parents=True)
-            (diagnostic / "request.json").write_text(
-                json.dumps(
-                    dict(
-                        instruction=instruction,
-                        target_uv=target_uv,
-                        views=self.views,
-                        proposal=type(self.proposal).__name__,
-                        lifting=type(self.lifting).__name__,
-                    )
-                )
+        events = env._events
+        env._seq += 1
+        trace = StageTrace(env._seq, events.profiling)
+        info = dict(
+            seq=trace.seq,
+            views=self.views,
+            lifting=type(self.lifting).__name__,
+            proposal=type(self.proposal).__name__,
+            state_before=events.state,
+        )
+        if isinstance(self.proposal, OpenAIProposal):
+            info.update(
+                proposal_model=self.proposal.model,
+                proposal_quality=self.proposal.quality,
             )
+        if isinstance(self.lifting, SMPLestX):
+            info["mode"] = "external" if self.lifting.endpoint else "managed"
+        events.emit("staging.started", **info)
+        events.stage = trace
+        diagnostic = None
+        failure = None
         try:
-            return self._run(env, instruction, target_uv, diagnostic)
-        except Exception as exc:
-            if diagnostic is not None:
-                (diagnostic / "failure.json").write_text(
-                    json.dumps(dict(error=type(exc).__name__))
-                )
+            with trace.collect():
+                folder = Path(env._temp.name)
+                if env._stage_diagnostics:
+                    diagnostic = folder / "staging" / f"{trace.seq:06d}"
+                    diagnostic.mkdir(parents=True)
+                    (diagnostic / "request.json").write_text(
+                        json.dumps(
+                            dict(
+                                instruction=instruction,
+                                target_uv=target_uv,
+                                views=self.views,
+                                proposal=type(self.proposal).__name__,
+                                lifting=type(self.lifting).__name__,
+                            )
+                        )
+                    )
+                for name, provider in (
+                    ("lifting", self.lifting),
+                    ("proposal", self.proposal),
+                ):
+                    check = getattr(provider, "preflight", None)
+                    if check is not None:
+                        with trace.phase(name + ".preflight"):
+                            check()
+                return self._run(env, instruction, target_uv, diagnostic, trace)
+        except BaseException as exc:
+            events.error = True
+            failure = dict(
+                phase=trace.failed_phase or "staging",
+                error=type(exc).__name__,
+                code="STAGING_FAILED",
+                fatal=trace.fatal,
+                child_error=trace.fatal or "apply_seq" in trace.details,
+            )
+            if diagnostic is not None and diagnostic.is_dir():
+                (diagnostic / "failure.json").write_text(json.dumps(failure))
             raise
+        finally:
+            events.stage = None
+            info.update(trace.details)
+            if trace.enabled:
+                info["profile"] = trace.profile()
+            events.emit(
+                "staging.failed" if failure else "staging.completed",
+                duration_ms=trace.ms,
+                state_after=events.state,
+                **info,
+                **(failure or {}),
+            )
+            if trace.fatal:
+                env.close()
 
-    def _run(self, env, instruction, target_uv, diagnostic):
-        views = env._call("staging_views", views=self.views, target_uv=target_uv)
+    def _run(self, env, instruction, target_uv, diagnostic, trace):
+        with trace.phase("staging.render_views"):
+            views = env._call("staging_views", views=self.views, target_uv=target_uv)
         if diagnostic is not None:
             (diagnostic / "views.json").write_text(json.dumps(views))
         images = []
@@ -111,27 +158,32 @@ class Staging:
                 image = source.convert("RGB")
             if diagnostic is not None and env._stage_images:
                 image.save(diagnostic / f"view_{i}.png")
-            result = self.proposal.generate(
-                instruction=instruction,
-                image=image,
-                target_uv=view["marker"],
-                reference=images[0].copy() if images else None,
-            )
-            if not isinstance(result, Image.Image) or result.size != image.size:
-                raise ValueError("Proposal must preserve calibrated image dimensions")
-            images.append(result.convert("RGB"))
+            with trace.phase("proposal.generate"), trace.phase(f"proposal.view_{i}"):
+                result = self.proposal.generate(
+                    instruction=instruction,
+                    image=image,
+                    target_uv=view["marker"],
+                    reference=images[0].copy() if images else None,
+                )
+                if not isinstance(result, Image.Image) or result.size != image.size:
+                    raise ValueError(
+                        "Proposal must preserve calibrated image dimensions"
+                    )
+                images.append(result.convert("RGB"))
             if diagnostic is not None and env._stage_images:
                 images[-1].save(diagnostic / f"proposal_{i}.png")
             cameras[f"view_{i}"] = view["camera"]
-        pose = self.lifting.lift(images=images, cameras=cameras)
-        if not isinstance(pose, SMPLXPose):
-            raise TypeError("Lifting must return SMPLXPose")
+        with trace.phase("lifting.request"):
+            pose = self.lifting.lift(images=images, cameras=cameras)
+            if not isinstance(pose, SMPLXPose):
+                raise TypeError("Lifting must return SMPLXPose")
         payload = {"smplx": pose.to_dict()}
         if target_uv is not None:
             payload["target_uv"] = target_uv
         if diagnostic is not None:
             (diagnostic / "pose.json").write_text(json.dumps(pose.to_dict()))
-        env.actor.set_pose(payload)
+        with trace.phase("staging.apply"):
+            env.actor.set_pose(payload)
         return StageResult(True, len(images))
 
 
@@ -157,12 +209,25 @@ class OpenAIProposal:
     def generate(self, *, instruction, image, target_uv, reference):
         from openai import OpenAI
 
-        prompt = (
-            "Edit the first photograph. Add exactly one realistic adult, fully visible. "
+        files = []
+        if reference is None:
+            prompt = "Edit the first photograph. "
+        else:
+            files.append(("reference.png", _png(reference), "image/png"))
+            prompt = (
+                "Edit IMAGE 2, the empty scene. IMAGE 1 is ONLY a pose and identity reference "
+                "from the original camera. The camera has moved around the person. "
+                "Preserve the perspective, background features and exact framing of IMAGE 2. "
+                "Show the same adult from this NEW viewpoint, keeping their body fixed in "
+                "the scene. Do not copy IMAGE 1's background or rotate the person to face "
+                "the new camera. Directions describe the pose as seen from the original camera. "
+            )
+        files.append(("scene.png", _png(image), "image/png"))
+        prompt += (
+            "Add exactly one realistic adult, fully visible. "
             "Keep camera, framing and scene unchanged. Staging instruction: "
             + instruction
         )
-        files = [("scene.png", _png(image), "image/png")]
         if target_uv is not None:
             guide = image.copy()
             x, y = (
@@ -175,9 +240,6 @@ class OpenAIProposal:
             )
             files.append(("guide.png", _png(guide), "image/png"))
             prompt += " The magenta ring on the guide marks the support point. Remove the ring."
-        if reference is not None:
-            files.append(("reference.png", _png(reference), "image/png"))
-            prompt += " Match the person and pose in the last reference from this new viewpoint."
         # Fit the nearest supported canvas without changing the calibration tensor.
         w, h = image.size
         if max(w, h) > 3 * min(w, h):
@@ -202,6 +264,13 @@ class OpenAIProposal:
                 size=size,
                 output_format="png",
             )
+        trace = active_stage.get()
+        if trace:
+            trace.details.setdefault("proposal_request_ids", []).append(
+                getattr(response, "_request_id", None)
+            )
+        if not response.data or not response.data[0].b64_json:
+            raise ValueError("Image generation returned no encoded proposal")
         with Image.open(
             BytesIO(base64.b64decode(response.data[0].b64_json, validate=True))
         ) as result:
@@ -291,29 +360,46 @@ class SMPLestX:
             intr = cam["intrinsics"]
             if image.size != (intr["image_width"], intr["image_height"]):
                 raise ValueError("Camera dimensions do not match proposal")
-        files = {
-            name: (name + ".png", _png(image), "image/png")
-            for name, image in zip(cameras, images)
-        }
-        files["calibration"] = (
-            "camera_config.json",
-            json.dumps({"cameras": cameras}),
-            "application/json",
-        )
+        with span("lifting.encode"):
+            files = {
+                name: (name + ".png", _png(image), "image/png")
+                for name, image in zip(cameras, images)
+            }
+            files["calibration"] = (
+                "camera_config.json",
+                json.dumps({"cameras": cameras}),
+                "application/json",
+            )
         token = uuid4().hex
+        trace = active_stage.get()
+        if trace:
+            trace.details["request_id"] = token
         with (
             self._session() as client,
             client.post(
                 self._url() + "/process_batch",
                 files=files,
                 data=dict(
-                    scene_name="physbooth", exp_name=token, step_id="step_0", fix="true"
+                    scene_name="physbooth",
+                    exp_name=token,
+                    step_id="step_0",
+                    fix="true",
+                    profile="1" if trace and trace.enabled else "0",
                 ),
                 timeout=self.timeout,
                 allow_redirects=False,
                 stream=True,
             ) as response,
         ):
+            if trace:
+                trace.details["http_status"] = response.status_code
+                if "X-Metadata" in response.headers:
+                    try:
+                        trace.read_service(
+                            json.loads(response.headers["X-Metadata"]), token
+                        )
+                    except ValueError:
+                        pass  # HTTP failures may not carry usable timing metadata.
             if response.status_code == 400 and response.headers.get(
                 "Content-Type", ""
             ).startswith("application/json"):
@@ -335,9 +421,10 @@ class SMPLestX:
             ):
                 raise ValueError("Missing multiview depth calibration")
             first = next(iter(cameras))
-            params, meta = _read_parameters(response.raw, first)
-            scale = world["scales"].get(first, 1.0)
-            return _world_pose(params, meta, cameras[first], scale)
+            with span("lifting.decode"):
+                params, meta = _read_parameters(response.raw, first)
+                scale = world["scales"].get(first, 1.0)
+                return _world_pose(params, meta, cameras[first], scale)
 
 
 def _read_parameters(stream, name):

@@ -18,6 +18,7 @@ from werkzeug.serving import make_server
 
 from .model import SmplestXEngine, require_assets
 from .multiview import depth_scales
+from .profiling import BatchProfile
 
 
 def _calibration():
@@ -69,44 +70,37 @@ def create_app(engine):
 
     @app.post("/process_batch")
     def process():
+        profile = BatchProfile(request.form.get("profile") == "1")
+        metadata = {}
         try:
             token = request.form["exp_name"]
             if not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", token):
                 raise ValueError("Invalid request ID")
+            metadata["exp_name"] = token
             cameras = _calibration()
-            predictions = {}
-            with lock:
-                for name, cam in cameras.items():
-                    intr = cam["intrinsics"]
-                    with Image.open(
-                        request.files[name].stream, formats=("PNG", "JPEG")
-                    ) as im:
-                        if (
-                            im.size != (intr["image_width"], intr["image_height"])
-                            or im.width * im.height > 24_000_000
-                        ):
-                            raise ValueError("Invalid calibrated image dimensions")
-                        rgb = np.asarray(im.convert("RGB"))
-                    predictions[name] = engine.predict(rgb)
-            scales = depth_scales(cameras, predictions)
+            with profile.measure("queue"):
+                lock.acquire()
+            try:
+                with profile.memory(getattr(engine, "device", None)):
+                    predictions = _predict(engine, cameras, profile)
+            finally:
+                lock.release()
+            with profile.measure("multiview"):
+                scales = depth_scales(cameras, predictions, profile=profile)
             response = send_file(
                 _archive(predictions),
                 mimetype="application/gzip",
                 download_name="poses.tar.gz",
             )
-            response.headers["X-Metadata"] = json.dumps(
-                dict(
-                    exp_name=token,
-                    lifting=dict(total_persons_detected=len(predictions)),
-                    world_transform=dict(
-                        complete=True,
-                        num_frames=len(predictions),
-                        fix_applied=bool(scales),
-                        scales=scales,
-                    ),
-                )
+            metadata.update(
+                lifting=dict(total_persons_detected=len(predictions)),
+                world_transform=dict(
+                    complete=True,
+                    num_frames=len(predictions),
+                    fix_applied=bool(scales),
+                    scales=scales,
+                ),
             )
-            return response
         except (
             KeyError,
             TypeError,
@@ -114,9 +108,41 @@ def create_app(engine):
             UnidentifiedImageError,
             Image.DecompressionBombError,
         ) as err:
-            return jsonify(error=str(err)), 400
+            response = jsonify(error=str(err))
+            response.status_code = 400
+        except Exception:
+            app.logger.exception("Lifting failed for %s", metadata.get("exp_name"))
+            response = jsonify(error="Lifting failed")
+            response.status_code = 500
+        if profile.enabled:
+            metadata["profile"] = profile.export()
+        if profile.failed:
+            metadata["failed_phase"] = profile.failed
+        response.headers["X-Metadata"] = json.dumps(metadata)
+        app.logger.info(
+            "lifting %s HTTP %s phase=%s",
+            metadata.get("exp_name"),
+            response.status_code,
+            profile.failed,
+        )
+        return response
 
     return app
+
+
+def _predict(engine, cameras, profile):
+    predictions = {}
+    for name, cam in cameras.items():
+        intr = cam["intrinsics"]
+        with Image.open(request.files[name].stream, formats=("PNG", "JPEG")) as im:
+            if (
+                im.size != (intr["image_width"], intr["image_height"])
+                or im.width * im.height > 24_000_000
+            ):
+                raise ValueError("Invalid calibrated image dimensions")
+            rgb = np.asarray(im.convert("RGB"))
+        predictions[name] = engine.predict(rgb, profile=profile)
+    return predictions
 
 
 def _watch_parent():

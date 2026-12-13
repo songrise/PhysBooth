@@ -61,3 +61,56 @@ For a dressed character, import `Rokoko` from `physbooth` and set `actor="ariel_
 - To use local models, implement the [two provider protocols](../src/physbooth/staging.py). The proposal provider returns a Pillow image of the same size. The lifting provider returns one `SMPLXPose`. The SDK never composites proposal pixels into the photograph.
 - A successful attempt commits one `set_pose` action. Internal reference renders are outside public capture counts. `StageResult` reports application and view count. Call `observe()` to inspect the result. Failed proposal or lifting attempts leave the actor unchanged. Blender rolls back failed pose applications. No automatic judge, selection loop or retry runs.
 - Recording stores the canonical input and correction settings. Replay re-executes the local actor operation and needs the same rig data and any selected retargeter. It needs no staging provider, image API or lifting service. With `Recorder(..., diagnostics=True)`, the host can inspect instructions, per-view calibration, recovered pose or failure type under `diagnostics/staging/` after closing. Use `images="all"` as well to retain the source and proposal images. Keep these files private.
+
+## Staging logs and profiling (0.2.1)
+
+Attach listeners before reset. The recording directory belongs to the host.
+
+```python
+from physbooth import Profiler, Recorder
+
+profiler = host.attach(Profiler())
+rec = host.attach(Recorder("runs/staging", profiling=True))
+host.reset()
+# Run the configured planner or call host.actor.stage(...) here.
+print(profiler.summary["lifting_cuda"])
+# After host.close(), read rec.path / "summary.json".
+```
+
+Each authorized, validated call emits `staging.started` followed by `staging.completed` or `staging.failed` in `events.jsonl`. Match them by session ID and `seq`. For success, `apply_seq` identifies the nested pose action. Only that action changes the state and is replayed. A failed provider preflight or proposal consumes no step. A failed Blender action retains its own rollback record. The session error count counts that failure once. The staging summary reports attempts, failed attempts and cumulative elapsed milliseconds.
+
+The event includes the providers, number of requested views, managed or external mode for SMPLest-X and, when available, cold start flag, HTTP status and lifting request ID. Use that ID to correlate the worker log. Failure fields report the phase and exception class. Provider exception text, service URLs, images and instructions are excluded from these stage events. Enabling diagnostics saves private instructions and pose evidence separately.
+
+A profiled attempt generates one row in `profiling.jsonl`, including failed attempts. Its `actor.stage` span covers preflight through pose application. The nested apply event still has a wall duration. Its profiling costs are already included in the stage row. Sum exclusive times only.
+
+| Span | What is measured |
+| --- | --- |
+| `lifting.preflight`, `lifting.startup` | Readiness checks, with a nested native launch on first use |
+| `staging.render_views` | Preparing, rendering and restoring calibrated views in Blender |
+| `proposal.generate`, `proposal.view_0` etc. | All proposal generation calls and each individual view |
+| `lifting.request` | End-to-end lifting provider call |
+| `lifting.encode`, `lifting.decode` | PNG and calibration encoding, response unpacking and world pose conversion |
+| `lifting.queue`, `lifting.detection`, `lifting.inference`, `lifting.multiview` | Worker lock wait, detector, pose inference and depth correction. Each timing is a batch total across views |
+| `staging.apply`, `actor.realize` | Pose transaction and canonical pose execution |
+| `actor.anatomical_correction`, `actor.support_contact`, `actor.collision_resolution`, `actor.retargeting` | Configured steps of pose execution |
+
+The lifting worker returns optional measurements. Its per-request `lifting.cuda` object gives PyTorch allocated and reserved memory at batch start and peak in MiB, including the resident models. The interval starts after acquiring the inference lock and ends after processing the last image. Model startup, Blender, other processes, driver allocations and allocations outside PyTorch are excluded. Reserved memory includes the allocator cache. Never add it to allocated memory. The session aggregate `profiling.lifting_cuda` reports the maximum of each peak across requests, or null if unavailable.
+
+For multiple views, `lifting.mean_ray_error_m` is the mean perpendicular distance in metres from the triangulated pelvis to the calibrated viewing rays. This measures consistency across views. It does not establish ground-truth accuracy. Single views omit this value. Older and custom providers can omit all internal metrics. The SDK still records their wall time.
+
+## Live validation
+
+Run [the standalone example](../examples/language_staging.py) from the checkout with the SDK staging extra installed. Complete the service and actor setup above and set `OPENAI_API_KEY` in the launching shell. Use a fresh output directory. The example uses the built-in Studio and a fixed camera. It exposes only staging controls to the planner.
+
+```sh
+python examples/language_staging.py runs/wave --live --actor ariel_floral_pixie
+```
+
+Omit `--actor` for the canonical SMPL-X rig. The Genesis 9 example needs the named local asset and Rokoko. Use `--endpoint` to select a trusted external lifting worker or `--device cpu` to render on CPU. The bundled lifting worker still requires CUDA. Use `--intent` for a different mood within the standing, one-hand-raised studio exercise.
+
+The explicit `--live` flag authorizes one OpenAI Responses request with `gpt-6.2-sol` and medium reasoning, followed by two image edits with `gpt-image-2.5-flare` at medium quality. Charges may apply. The external planner receives the intent and a short posing brief. The image model receives the posing instruction, synthetic actor-free studio views, support guides and the first generated pose as an identity reference for the second view. No API keys or model credentials are part of a recording. Treat the recording, images and model request IDs as private. The script prewarms lifting before the language request. The measured stage time excludes this startup and the language request. It never retries failed paid requests automatically.
+
+- `brief.json` records the input intent, instruction, model, reasoning effort, usage and timing.
+- `source/` holds the normal recording. The example verifies two camera calibrations, image dimensions, the lifting response, one committed SMPL-X action, the selected retargeting path and a final capture.
+- `comparison.jpg` shows the two views alongside their proposals and the initial and final actors. Check the auxiliary background and body orientation visually. A low pelvis ray error alone cannot establish correct viewpoint or hand pose. Genesis 9 retains its authored facial expression.
+- `replay/replay.json` and `verification.json` report agreement across the initial, staged and final captures. Metadata mismatches fail the check. RGB differences are reported separately because GPU captures can vary. After a completed recording, use `python -m physbooth replay runs/wave/source --output-dir runs/wave-recheck` for an offline comparison with no further API calls.
