@@ -8,8 +8,8 @@ with PhysBooth(
     device="gpu",
     seed=21,
     width=864,
-    samples=12,
-    final_samples=64,
+    preview_preset="standard",
+    final_preset="high",
     timeout=600,
 ) as env:
     before = env.reset()

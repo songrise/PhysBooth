@@ -18,9 +18,28 @@ from physbooth import (
     visualize,
 )
 from physbooth.archive import read_recording
+from physbooth.playback import _check_config
 from physbooth.recording import file_hash
 from physbooth.viewer import _frames
 from physbooth.viewfinder import readout_labels
+
+
+class ReplayConfigTests(unittest.TestCase):
+    def test_legacy_presets(self):
+        cfg = PhysBooth(samples=24, final_samples=72)._description()
+        manifest = dict(config=cfg, sdk="0.2.0", hashes={})
+        self.assertEqual(_check_config(manifest), cfg)
+        cfg["preview_preset"] = "fast"
+        migrated = _check_config(manifest)
+        self.assertEqual((migrated["preview_preset"], migrated["final_preset"]), ("draft", "high"))
+        self.assertEqual(cfg["preview_preset"], "fast")
+        del cfg["preview_preset"]
+        with self.assertRaises(ValueError):
+            _check_config(manifest)
+        del cfg["final_preset"]
+        restored = PhysBooth(**_check_config(manifest))._description()
+        self.assertEqual((restored["preview_preset"], restored["samples"]), ("draft", 24))
+        self.assertEqual((restored["final_preset"], restored["final_samples"]), ("draft", 72))
 
 
 class ViewfinderTests(unittest.TestCase):

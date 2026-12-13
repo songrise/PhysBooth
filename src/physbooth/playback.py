@@ -31,12 +31,22 @@ CONFIG_FIELDS = {
 
 
 def _check_config(manifest):
-    cfg = manifest["config"]
+    cfg = manifest["config"].copy()
     require(
         manifest["sdk"] in ("0.1.4", "0.1.5", __version__),
         "Unsupported recorder version",
     )
-    require(set(cfg) == CONFIG_FIELDS, "Invalid recorded configuration")
+    if set(cfg) == CONFIG_FIELDS:
+        # Legacy captures used only the sample override, even at high SPP.
+        cfg = dict(cfg, preview_preset="draft", final_preset="draft")
+    require(
+        set(cfg) == CONFIG_FIELDS | {"preview_preset", "final_preset"},
+        "Invalid recorded configuration",
+    )
+    # Accept the former name only when reading an existing recording.
+    for key in ("preview_preset", "final_preset"):
+        if cfg[key] == "fast":
+            cfg[key] = "draft"
     for key in ("task", "simulation"):
         require(isinstance(cfg[key], dict), "Expected inline settings")
     require(isinstance(cfg["initial_state"], list), "Expected inline actions")

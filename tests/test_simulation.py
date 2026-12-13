@@ -6,12 +6,60 @@ import json
 import os
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from physbooth import Equipment, PhysBooth, SimulationConfig, action_schemas
 
 
 class SimulationTests(unittest.TestCase):
+    def test_render_presets(self):
+        cfg = PhysBooth()._description()
+        self.assertEqual((cfg["preview_preset"], cfg["samples"]), ("standard", 196))
+        self.assertEqual((cfg["final_preset"], cfg["final_samples"]), ("high", 256))
+        for name, expected in (("draft", (8, 32)), ("standard", (196, 196)), ("high", (256, 256))):
+            cfg = PhysBooth(preview_preset=name, final_preset=name)._description()
+            self.assertEqual((cfg["samples"], cfg["final_samples"]), expected)
+        cfg = PhysBooth.from_config(
+            dict(preview_preset="high", final_preset="standard", samples=24),
+            final_samples=72,
+        )._description()
+        self.assertEqual((cfg["preview_preset"], cfg["samples"]), ("high", 24))
+        self.assertEqual((cfg["final_preset"], cfg["final_samples"]), ("standard", 72))
+        for bad in (
+            dict(preview_preset="fast", samples=1),
+            dict(final_preset=None),
+            dict(samples=False),
+            dict(final_samples=4097),
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                PhysBooth(**bad)
+
+    def test_draft_time_limit(self):
+        from physbooth.rendering import PRESETS, render_capture
+
+        manager = Mock()
+        cycles = manager.scene.cycles
+        cycles.time_limit = 37.0
+        for failure in (False, True):
+            def render(path, *, samples):
+                self.assertEqual((cycles.time_limit, samples), (10.0, 48))
+                if failure:
+                    raise RuntimeError("render failed")
+                return path
+
+            manager.render_image.side_effect = render
+            if failure:
+                with self.assertRaisesRegex(RuntimeError, "render failed"):
+                    render_capture(manager, "test.png", name="draft", samples=48)
+            else:
+                self.assertEqual(
+                    render_capture(manager, "test.png", name="draft", samples=48),
+                    "test.png",
+                )
+            self.assertEqual(cycles.time_limit, 37.0)
+        self.assertEqual(PRESETS["standard"].cycles_time_limit, 20.0)
+        self.assertEqual(PRESETS["high"].cycles_time_limit, 60.0)
+
     def test_host_settings(self):
         self.assertEqual(PhysBooth().simulation, SimulationConfig())
         self.assertEqual(

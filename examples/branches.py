@@ -10,7 +10,17 @@ def action(name, **params):
     return {"action": name, "params": params}
 
 
-def record(destination, *, afterhours=False, device="cpu", width=480, samples=4):
+def record(
+    destination,
+    *,
+    afterhours=False,
+    device="cpu",
+    width=480,
+    preview_preset="standard",
+    final_preset="high",
+    samples=None,
+    final_samples=None,
+):
     scene, actor = (
         ("afterhours", "ariel_floral_pixie") if afterhours else ("studio", "mannequin")
     )
@@ -21,8 +31,10 @@ def record(destination, *, afterhours=False, device="cpu", width=480, samples=4)
         seed=21,
         timeout=600,
         width=width,
+        preview_preset=preview_preset,
+        final_preset=final_preset,
         samples=samples,
-        final_samples=samples * 3,
+        final_samples=final_samples,
     ) as env:
         rec = env.attach(
             Recorder(destination, images="all", profiling=True, diagnostics=True)
@@ -95,6 +107,10 @@ if __name__ == "__main__":
     )
     parser.add_argument("--device", choices=["cpu", "gpu"], default="cpu")
     parser.add_argument("--width", type=int, default=480)
-    parser.add_argument("--samples", type=int, default=4)
+    presets = ("draft", "standard", "high")
+    parser.add_argument("--preview-preset", choices=presets, default="standard")
+    parser.add_argument("--final-preset", choices=presets, default="high")
+    parser.add_argument("--samples", type=int)
+    parser.add_argument("--final-samples", type=int)
     logging.basicConfig(level=logging.INFO)
     print(record(**vars(parser.parse_args())))

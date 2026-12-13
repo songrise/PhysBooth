@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bpy
 from physbooth.profiling import profile_request, span
+from physbooth.rendering import render_capture
 from physbooth.tasks import Task
 from physbooth._engine.task_runtime import TaskRuntime
 from physbooth.protocol import VERSION, encode, receive, validate
@@ -136,7 +137,8 @@ class Session:
         path = self.folder / name
         manager = self.manager.scene_manager
         count = self.config["final_samples" if final else "samples"]
-        manager.render_image(str(path), samples=count)
+        preset = self.config["final_preset" if final else "preview_preset"]
+        render_capture(manager, str(path), name=preset, samples=count)
         data = json.loads(Path(str(path) + ".capture.json").read_text())
         self.manager.camera_wrapper.sync()
         self.runtime.verify(before)

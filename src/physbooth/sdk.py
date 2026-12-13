@@ -20,6 +20,7 @@ from .equipment import PROFILES, Equipment
 from .profiling import request_stats
 from .protocol import VERSION, encode, receive, validate
 from .recording import EventStream, Recorder, digest
+from .rendering import resolve_samples
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task, config
 
@@ -86,8 +87,10 @@ class PhysBooth:
         device="cpu",
         seed=0,
         width=640,
-        samples=8,
-        final_samples=32,
+        preview_preset="standard",
+        final_preset="high",
+        samples=None,
+        final_samples=None,
         camera_name="MainCamera",
         assets=None,
         blender=None,
@@ -99,6 +102,8 @@ class PhysBooth:
         stage_provider=None,
         pose_provider=None,
     ):
+        samples = resolve_samples(preview_preset, samples, final=False)
+        final_samples = resolve_samples(final_preset, final_samples, final=True)
         for key, value, lo, hi in (
             ("width", width, 64, 8192),
             ("samples", samples, 1, 4096),
@@ -132,6 +137,8 @@ class PhysBooth:
             camera_name=camera_name,
             seed=seed,
             width=width,
+            preview_preset=preview_preset,
+            final_preset=final_preset,
             samples=samples,
             final_samples=final_samples,
             device="cpu" if device == "cpu" else "gpu",
@@ -181,6 +188,10 @@ class PhysBooth:
             "observation",
             "initial_state",
             "seed",
+            "preview_preset",
+            "final_preset",
+            "samples",
+            "final_samples",
         }
         if set(spec) - allowed:
             raise ValueError(f"Unknown experiment fields: {set(spec) - allowed}")

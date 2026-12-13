@@ -18,7 +18,7 @@ python -m pip install .
 ```python
 from physbooth import PhysBooth
 
-with PhysBooth(width=384, samples=4, final_samples=12) as env:
+with PhysBooth(width=384, preview_preset="draft", final_preset="draft") as env:
     initial = env.reset()
     print(env.capabilities)
     checkpoint = env.save_state()
@@ -34,6 +34,27 @@ with PhysBooth(width=384, samples=4, final_samples=12) as env:
     env.restore_state(checkpoint)
     env.release_state(checkpoint)
 ```
+
+### Render quality
+
+The host selects two independent Cycles presets. `reset()`, `observe()` and `step()` use `preview_preset="standard"`. Only `shoot()` uses `final_preset="high"`. Both accept all three choices.
+
+| Preset | Default SPP limit | Internal width and height | Max bounces | Cycles time limit |
+| --- | ---: | --- | ---: | --- |
+| `draft` | 8 preview, 32 final | 100% | Scene settings | 10 s |
+| `standard` | 196 | 80%, then bilinear upscale | 12 | 20 s |
+| `high` | 256 | 100% | 18 | 60 s |
+
+All presets return the requested output dimensions and honor the host device. The Cycles limits apply to rendering, so early termination can reduce actual samples and a full capture can take longer. The `draft` preset changes only the sample budget and the Cycles time limit.
+
+```python
+# Keep the default standard and high settings, lowering only the preview SPP limit.
+with PhysBooth(device="gpu", width=1152, samples=48) as env:
+    preview = env.reset()
+    photo = env.shoot()
+```
+
+Set `samples` and `final_samples` independently (1–4096). Omitting either uses its preset limit. These four options also work in experiment JSON or YAML. Recordings store both preset names and resolved sample limits. Older recordings without preset names or with the former `fast` name replay via `draft` with their saved sample limits. The 10 s cap can affect pixel matching on these recordings.
 
 ### Viewing camera status
 
@@ -183,7 +204,7 @@ print(report["metadata_match"], report["pixel_exact"])
 visualize("runs/original", "runs/compare.html", comparison="runs/repeated")
 ```
 
-For an optional two-light portrait with local assets, use `python examples/branches.py runs/afterhours --afterhours --device gpu --width 1152 --samples 24`. Set `PHYSBOOTH_ASSETS` to the library with `afterhours` and `ariel_floral_pixie`. Each branch starts at the same checkpoint. The example restores the warmer setup for the final shot.
+For an optional two-light portrait with local assets, use `python examples/branches.py runs/afterhours --afterhours --device gpu --width 1152`. To reproduce the earlier lightweight configuration, append `--preview-preset draft --final-preset draft --samples 24 --final-samples 72`. Set `PHYSBOOTH_ASSETS` to the library with `afterhours` and `ariel_floral_pixie`. Each branch starts at the same checkpoint. The example restores the warmer setup for the final shot.
 
 ### What replay checks
 
