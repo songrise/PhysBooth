@@ -21,7 +21,30 @@ with PhysBooth(actor="smplx", correction=PoseCorrection()) as env:
 
 The 55 rotations are the pelvis, 21 body joints, jaw, both eyes and 15 joints per hand. Use SMPL-X body order, flat-hand finger angles (index, middle, pinky, ring, thumb, three joints each), and axis-angle radians. The SMPLest-X adapter adds the relaxed-hand mean once. `global_orient` rotates the upright Blender rest pose in world space. `translation` is the world pelvis position in metres. Omitting it preserves the previous pelvis anchor before correction. Shape and expression each have ten coefficients. See [the data contract](../src/physbooth/pose.py).
 
-The host enables anatomical, collision and contact correction independently. Contact uses an explicit support point or a local downward ray. For a seated body near a support, it uses vertices beneath the pelvis. Otherwise it grounds the lowest mesh point. This is approximate and does not guarantee balance, a seat match or collision-free clothing. Disable contact to preserve the supplied pelvis height. Legacy pose dictionaries retain their original per-rig semantics.
+### Visual support fitting
+
+Both entry points accept the same optional hint. Without a hint the simulator uses the lifted pose and local surfaces. The language provider does not need to classify the pose.
+
+```python
+env.actor.set_pose(pose, support="auto")
+# With a configured Staging provider
+env.actor.stage("Sit on the edge of the bench.", target_uv=(0.48, 0.36), support="seated")
+```
+
+| `support` | Behaviour |
+| --- | --- |
+| `auto` | Consider a seat when one thigh is within 35° of horizontal and the same knee bends over 45°. Require a nearby patch under the hips. Fall back to standing placement if uncertain. |
+| `standing` | Ground the lowest evaluated body point on the selected or locally detected surface. |
+| `seated` | Try the seat directly. Without a credible patch, retain the input height and report `support_not_found`. Capture remains available. |
+| `none` | Keep the supplied pelvis height and skip active fitting. |
+
+The hint belongs to the canonical `set_pose` action under `params.pose.support`. It requires `params.pose.smplx` and full actor permissions. Local joint dictionaries and legacy callbacks retain their old behaviour. The host can disable all active contact fitting with `PoseCorrection(contact=False)`. Anatomical and collision corrections remain independent. An explicit `target_uv` still places the pelvis horizontally and must resolve to a visible upward surface. An invalid marker fails the action.
+
+Seat fitting samples up to twelve separated underside vertices per side, using pelvis and hip skin weights. At least three points must agree on a local upward patch within 35 cm of the pelvis. The root moves vertically by at most 15 cm. With the pelvis fixed, a two-bone leg adjustment tries to close sole gaps or shallow intersections of at most 5 cm. It preserves the knee bend direction and limits added hip, knee and ankle rotation to 5°, 10° and 12°. Crossed legs and clearly hanging feet skip this step. A candidate is discarded if it exceeds these bounds, loses seat contact, misses the foot surface or worsens a detected hard collision. The contact target is 2 mm. Conflicts can leave visible gaps or intersections.
+
+The goal is visual contact. This procedure does not evaluate equilibrium, select furniture, simulate cloth or adjust for the thickness of retargeted shoes. Check the rendered character separately.
+
+The host event log includes `contacts` for canonical poses, with the requested and resolved modes, status, vertical correction and per-foot decisions for seated poses. Positive gaps mean clearance, negative gaps mean penetration and null indicates no reliable reading. Measurements refer to the SMPL-X source before retargeting. Planner receipts and `StageResult` exclude these details. Recordings use `support_version=2`. Pre-0.2.3 sessions replay the previous placement algorithm.
 
 ### Planted feet during collision correction
 
@@ -105,6 +128,7 @@ A profiled attempt generates one row in `profiling.jsonl`, including failed atte
 | `lifting.queue`, `lifting.detection`, `lifting.inference`, `lifting.multiview` | Worker lock wait, detector, pose inference and depth correction. Each timing is a batch total across views |
 | `staging.apply`, `actor.realize` | Pose transaction and canonical pose execution |
 | `actor.anatomical_correction`, `actor.support_contact`, `actor.collision_resolution`, `actor.retargeting` | Configured steps of pose execution |
+| `actor.support_inference`, `actor.seat_fit`, `actor.leg_ik`, `actor.contact_verify` | Automatic classification, local seat placement, optional leg adjustment and final verification. Leg fitting shares collision geometry when collision correction is enabled. |
 
 The lifting worker returns optional measurements. Its per-request `lifting.cuda` object gives PyTorch allocated and reserved memory at batch start and peak in MiB, including the resident models. The interval starts after acquiring the inference lock and ends after processing the last image. Model startup, Blender, other processes, driver allocations and allocations outside PyTorch are excluded. Reserved memory includes the allocator cache. Never add it to allocated memory. The session aggregate `profiling.lifting_cuda` reports the maximum of each peak across requests, or null if unavailable.
 

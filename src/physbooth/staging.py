@@ -66,7 +66,7 @@ class Staging:
         if isinstance(self.lifting, SMPLestX) and self.lifting.endpoint is None:
             self.lifting.close()
 
-    def _execute(self, env, instruction, target_uv):
+    def _execute(self, env, instruction, target_uv, support="auto"):
         if not isinstance(instruction, str) or not instruction.strip():
             raise ValueError("Expected a nonempty staging instruction")
         if target_uv is not None:
@@ -78,6 +78,7 @@ class Staging:
         trace = StageTrace(env._seq, events.profiling)
         info = dict(
             seq=trace.seq,
+            support=support,
             views=self.views,
             lifting=type(self.lifting).__name__,
             proposal=type(self.proposal).__name__,
@@ -104,6 +105,7 @@ class Staging:
                         json.dumps(
                             dict(
                                 instruction=instruction,
+                                support=support,
                                 target_uv=target_uv,
                                 views=self.views,
                                 proposal=type(self.proposal).__name__,
@@ -119,7 +121,7 @@ class Staging:
                     if check is not None:
                         with trace.phase(name + ".preflight"):
                             check()
-                return self._run(env, instruction, target_uv, diagnostic, trace)
+                return self._run(env, instruction, target_uv, diagnostic, trace, support)
         except BaseException as exc:
             events.error = True
             failure = dict(
@@ -147,7 +149,7 @@ class Staging:
             if trace.fatal:
                 env.close()
 
-    def _run(self, env, instruction, target_uv, diagnostic, trace):
+    def _run(self, env, instruction, target_uv, diagnostic, trace, support):
         with trace.phase("staging.render_views"):
             views = env._call("staging_views", views=self.views, target_uv=target_uv)
         if diagnostic is not None:
@@ -184,7 +186,7 @@ class Staging:
         if diagnostic is not None:
             (diagnostic / "pose.json").write_text(json.dumps(pose.to_dict()))
         with trace.phase("staging.apply"):
-            env.actor.set_pose(payload)
+            env.actor.set_pose(payload, support=support)
         return StageResult(True, len(images))
 
 

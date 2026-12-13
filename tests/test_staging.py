@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from physbooth import Profiler, PhysBooth, PoseCorrection, Recorder, SMPLXPose, replay
+from physbooth import SimulationError, Profiler, PhysBooth, PoseCorrection, Recorder, SMPLXPose, replay
 from physbooth.protocol import validate
 from physbooth.staging import Staging, OpenAIProposal, StageResult
 
@@ -29,6 +29,99 @@ class StagingTests(unittest.TestCase):
                 SMPLXPose(**kwargs)
         with self.assertRaises(ValueError):
             PoseCorrection(contact=1)
+
+    def test_support_contract(self):
+        pose = SMPLXPose()
+        for mode in ("auto", "standing", "seated", "none"):
+            validate(
+                [
+                    dict(
+                        action="set_pose",
+                        params=dict(pose=dict(smplx=pose.to_dict(), support=mode)),
+                    )
+                ]
+            )
+        for payload in (
+            dict(support="seated"),
+            dict(support="seated", yaw_deg=4),
+            dict(smplx=pose.to_dict(), support="unknown"),
+        ):
+            with self.assertRaises(ValueError):
+                validate([dict(action="set_pose", params=dict(pose=payload))])
+        legacy = Mock()
+        with PhysBooth(stage_provider=legacy) as env:
+            with self.assertRaises(ValueError):
+                env.actor.stage("sit", support="seated")
+            with self.assertRaises(ValueError):
+                env.actor.set_pose({"yaw_deg": 20}, support="standing")
+        legacy.assert_not_called()
+
+    @unittest.skipUnless(
+        os.getenv("PHYSBOOTH_TEST_BLENDER") == "1"
+        and os.getenv("PHYSBOOTH_SMPLX_DATA"),
+        "requires Blender and SMPL-X",
+    )
+    def test_support_action_and_restore(self):
+        provider = Mock(spec=["generate", "lift", "preflight"])
+        provider.generate.side_effect = lambda **kw: kw["image"]
+        pose = SMPLXPose(translation=(0, 0, 1.25))
+        provider.lift.return_value = pose
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            with PhysBooth(
+                actor="smplx",
+                width=96,
+                preview_preset="draft",
+                samples=1,
+                staging=Staging(provider, provider),
+                task="staging_only",
+            ) as env:
+                rec = env.attach(Recorder(root / "source", images="all"))
+                before = env.reset()
+                with self.assertRaises(ValueError):
+                    env.actor.stage("sit", support="unknown")
+                provider.preflight.assert_not_called()
+                self.assertEqual(
+                    env.actor.stage("sit", support="seated"), StageResult(True, 2)
+                )
+                frame = env.observe().image.tobytes()
+                self.assertNotEqual(before.image.tobytes(), frame)
+                cp = env.save_state()
+                env.actor.set_pose(pose, support="standing")
+                self.assertNotEqual(frame, env.observe().image.tobytes())
+                env.restore_state(cp)
+                self.assertEqual(frame, env.observe().image.tobytes())
+                receipt = env.actor.set_pose(pose, support="seated")
+                self.assertNotIn("contacts", receipt)
+                self.assertEqual(frame, env.observe().image.tobytes())
+                usage = env.usage
+                with self.assertRaises(SimulationError) as error:
+                    env.apply(
+                        [
+                            dict(action="set_pose", params=dict(pose=p))
+                            for p in (
+                                dict(smplx=pose.to_dict(), support="standing"),
+                                dict(smplx=pose.to_dict(), target_uv=[0.5, 1]),
+                            )
+                        ]
+                    )
+                self.assertTrue(error.exception.rolled_back)
+                self.assertEqual(env.usage, usage)
+                self.assertEqual(frame, env.observe().image.tobytes())
+            events = list(
+                map(json.loads, (rec.path / "events.jsonl").read_text().splitlines())
+            )
+            applied = [e for e in events if e["event"] == "apply.completed"]
+            self.assertEqual(applied[0]["contacts"], applied[-1]["contacts"])
+            self.assertEqual(applied[0]["contacts"][0]["status"], "support_not_found")
+            self.assertEqual(
+                applied[0]["actions"][0]["params"]["pose"]["support"], "seated"
+            )
+            self.assertEqual(
+                json.loads((rec.path / "manifest.json").read_text())["support_version"],
+                2,
+            )
+            self.assertTrue(replay(rec.path, root / "replay")["pixel_exact"])
 
     def test_explicit_dependencies(self):
         with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):

@@ -227,10 +227,12 @@ class _CollisionDetector:
         """
         self._build_bvh_trees()
 
-    def bind_supports(self, armature, feet):
+    def bind_supports(self, armature, feet, vertices=None):
         if not feet:
             return
-        for foot, mesh, indices in _foot_vertices(armature, feet):
+        if vertices is None:
+            vertices = _foot_vertices(armature, feet)
+        for foot, mesh, indices in vertices:
             sole = _lowest_vertex(mesh, indices, Vector((0, 0, 1)))
             hit = self.find_nearest(sole)
             if hit is None:
@@ -947,7 +949,7 @@ class CollisionSolver:
             end_bone_radius=end_bone_radius,
         )
 
-    def _detector(self, scene_meshes, limbs):
+    def _detector(self, scene_meshes, limbs, seated=None):
         excluded = {self.exclude_mesh} if self.exclude_mesh else set()
         detector = _CollisionDetector(scene_meshes, excluded)
         feet = []
@@ -959,7 +961,26 @@ class CollisionSolver:
                 and cfg.cleanup_bone == side + "_ankle"
             ):
                 feet.append(cfg.end_bone)
-        detector.bind_supports(self.armature, feet)
+        if seated is not None:
+            # Test proposed foot fits against the same scene BVHs before binding
+            # the resulting contacts. Avoid building a second set of trees.
+            def hard_hits(side):
+                cfg = self._limb_configs[side + "_leg"]
+                depths = {}
+                for bone, radius in (
+                    (cfg.child_bone, cfg.child_bone_radius),
+                    (cfg.end_bone, cfg.end_bone_radius),
+                ):
+                    for c in _detect_bone_collisions(
+                        self.armature, bone, detector, 5, 8, radius or 0.05, 0.0
+                    ):
+                        if c.is_inside:
+                            key = (bone, c.mesh_object.name)
+                            depths[key] = max(depths.get(key, 0), c.penetration_depth)
+                return depths
+
+            seated.fit(hard_hits)
+        detector.bind_supports(self.armature, feet, seated.vertices if seated else None)
         return detector
 
     def detect(
@@ -1045,6 +1066,8 @@ class CollisionSolver:
         bone_radius: float = 0.05,
         num_length_samples: int = 5,
         num_radial_samples: int = 8,
+        *,
+        seated=None,
     ) -> Dict[str, CollisionResolutionResult]:
         """
         Resolve collisions by adjusting joint rotations hierarchically.
@@ -1072,7 +1095,7 @@ class CollisionSolver:
 
         if limbs is None:
             limbs = self.get_available_limbs()
-        detector = self._detector(scene_meshes, limbs)
+        detector = self._detector(scene_meshes, limbs, seated)
         results: Dict[str, CollisionResolutionResult] = {}
 
         for idx, limb_name in enumerate(limbs):

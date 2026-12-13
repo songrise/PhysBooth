@@ -35,6 +35,18 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(t.to_dict(), Task.parse(t.to_dict()).to_dict())
             self.assertTrue(schemas(*context(name)))
 
+    def test_support_permission(self):
+        for name, retarget, expected in (
+            ("staging_only", True, True),
+            ("staging_only", False, False),
+            (Task(controllable=["actor.hands"]), True, False),
+        ):
+            spec = schemas(*context(name), retarget=retarget)["set_pose"]["properties"][
+                "pose"
+            ]
+            self.assertEqual("support" in spec["properties"], expected)
+            self.assertEqual("smplx" in spec["properties"], expected)
+
     def test_mixed_controls(self):
         t = Task(
             controllable=["camera.position", "actor.hands", "flash.sync", "motion.roll"]

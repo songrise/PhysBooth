@@ -34,7 +34,7 @@ CONFIG_FIELDS = {
 def _check_config(manifest):
     cfg = manifest["config"].copy()
     require(
-        manifest["sdk"] in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", __version__),
+        manifest["sdk"] in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", "0.2.2", __version__),
         "Unsupported recorder version",
     )
     if "correction" in cfg or "retargeter" in cfg:
@@ -129,7 +129,7 @@ def _compare(source, out, original, repeated):
             == new["state_after"],
             "Divergent restore",
         )
-        for k in ("task", "usage", "actions", "receipts", "new_task"):
+        for k in ("task", "usage", "actions", "receipts", "new_task", "contacts"):
             if not _matches(old.get(k), new.get(k)):
                 differences.append(dict(seq=old["seq"], field=k))
         if op not in CAPTURES:
@@ -183,6 +183,9 @@ def replay(
         **cfg, assets=assets, blender=blender, work_root=work_root, timeout=timeout
     ) as env:
         env._expected_hashes = manifest["hashes"]
+        version = manifest.get("support_version", 1)
+        require(type(version) is int and version in (1, 2), "Unknown contact algorithm")
+        env._support_version = version
         rec = env.attach(Recorder(dest, images="all", profiling=True))
         env.reset()
         if rec.error:

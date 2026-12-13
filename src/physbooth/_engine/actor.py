@@ -97,6 +97,8 @@ class Actor:
     @_timed("actor.bind")
     def __init__(self, owner, config, *, fresh):
         self.owner = owner
+        self.support_version = config.get("support_version", 2)
+        self.foot_vertices = None
         self.correction = config["correction"]
         self.rules = config.get("collision_rules", [])
         self.scene = bpy.context.scene

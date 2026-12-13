@@ -90,6 +90,138 @@ class FootSupportTests(unittest.TestCase):
         self.stage(translation=(0, 0, 0.54), body_pose=body)
         self.assertAlmostEqual(_pelvis(self.rig).z - _seat_offset(self.rig), 0.42, delta=1e-3)
 
+    def sit(self, height=0.42, *, support="auto", shape=0, cross=False, side=False):
+        body = [(0, 0, 0)] * 21
+        body[0] = body[1] = (-math.pi / 2, 0, 0)
+        body[3] = body[4] = (math.pi / 2, 0, 0)
+        if cross:
+            body[0] = (-1.98, 0, -0.56)
+        if side:
+            body[0] = (-2.35, 0, 0)
+        pose = SMPLXPose(
+            translation=(0, 0, height + 0.12), body_pose=body, betas=(shape,) + (0,) * 9
+        )
+        return self.actor.set_pose(dict(smplx=pose.to_dict(), support=support))[
+            "contact"
+        ]
+
+    def test_bench_ik_and_repeated_pose(self):
+        cube((0, 0.1, 0.21), (0.48, 0.27, 0.21))
+        info = self.sit()
+        self.assertEqual(info["mode"], "seated")
+        self.assertLessEqual(abs(info["seat_gap_mm"]), 2)
+        for side, height in zip(("left", "right"), self.soles()):
+            foot = info["feet"][side]
+            self.assertTrue(foot["ik_applied"], foot)
+            self.assertGreater(foot["gap_before_mm"], 5)
+            self.assertLess(abs(height), 0.002)
+            for joint, limit in zip(("hip", "knee", "ankle"), (5, 10, 12)):
+                self.assertLessEqual(foot["delta_deg"][joint], limit)
+        before = _pelvis(self.rig)
+        again = self.sit(support="seated")
+        self.assertEqual(again["feet"], info["feet"])
+        self.assertLess((_pelvis(self.rig) - before).length, 1e-5)
+        for beta in (-1.2, 1.2):
+            self.assertLessEqual(abs(self.sit(shape=beta)["seat_gap_mm"]), 2)
+        self.assertEqual(self.sit(side=True)["mode"], "seated")
+
+    def test_tall_stool_and_footrest(self):
+        cube((0, 0.1, 0.375), (0.48, 0.27, 0.375))
+        info = self.sit(0.75)
+        self.assertTrue(
+            all(f["reason"] == "outside_5cm" for f in info["feet"].values())
+        )
+        self.assertGreater(min(self.soles()), 0.30)
+        cube((0, -0.46, 0.30), (0.25, 0.18, 0.03))
+        info = self.sit(0.75)
+        self.assertTrue(all(f["ik_applied"] for f in info["feet"].values()))
+        for height in self.soles():
+            self.assertAlmostEqual(height, 0.33, delta=0.002)
+
+    def test_crossed_and_edge(self):
+        seat = cube((0, 0.1, 0.21), (0.48, 0.27, 0.21))
+        info = self.sit(cross=True)
+        self.assertTrue(all(not f["ik_applied"] for f in info["feet"].values()))
+        self.assertEqual(info["feet"]["right"]["reason"], "crossed")
+        seat.location.y = 0.285
+        info = self.sit()
+        self.assertEqual(info["mode"], "seated")
+        self.assertTrue(3 <= info["samples"] < 24)
+        self.assertLessEqual(abs(info["seat_gap_mm"]), 2)
+
+    def test_no_seat_and_contact_disabled(self):
+        for support, status in (("seated", "support_not_found"), ("none", "disabled")):
+            self.assertEqual(self.sit(support=support)["status"], status)
+            self.assertAlmostEqual(_pelvis(self.rig).z, 0.54, delta=1e-5)
+        self.assertEqual(self.sit()["mode"], "standing")
+        self.assertAlmostEqual(min(self.soles()), 0, delta=0.001)
+        cube((0, 0.1, 0.21), (0.48, 0.27, 0.21))
+        self.actor.correction["contact"] = False
+        self.assertEqual(self.sit(support="seated")["status"], "disabled")
+        self.assertAlmostEqual(_pelvis(self.rig).z, 0.54, delta=1e-5)
+
+    def test_low_seat_and_clutter(self):
+        cube((0, 0.1, 0.19), (0.48, 0.27, 0.19))
+        # Nearby tabletop should not lift the pelvis or become a floor.
+        cube((0, -0.68, 0.62), (0.55, 0.20, 0.03))
+        info = self.sit(0.38)
+        self.assertLess(abs(info["seat_gap_mm"]), 2)
+        self.assertLess(info["feet"]["left"]["gap_before_mm"], -5)
+        self.assertLess(abs(self.soles()[0]), 0.002)
+        self.assertEqual(info["feet"]["right"]["reason"], "angle_limit")
+        self.assertFalse(info["feet"]["right"]["ik_applied"])
+
+    def test_contact_boundaries_and_squat(self):
+        from physbooth._engine.support_contact import _leg, _solve, _within_reach
+
+        for sign in (-1, 1):
+            for mm in (49, 50, 51):
+                self.assertEqual(_within_reach(sign * mm / 1000), mm <= 50)
+        self.assertFalse(_solve(self.rig, _leg(self.rig, "left"), -2))
+        body = [(0, 0, 0)] * 21
+        body[0] = body[1] = (-1.75, 0, 0)
+        body[3] = body[4] = (2.47, 0, 0)
+        pose = SMPLXPose(body_pose=body, translation=(0, 0, 0.34))
+        info = self.actor.set_pose(dict(smplx=pose.to_dict()))["contact"]
+        self.assertEqual(info["mode"], "standing")
+        self.assertAlmostEqual(min(self.soles()), 0, delta=0.001)
+
+    def test_explicit_uv_and_excluded_seat(self):
+        from bpy_extras.object_utils import world_to_camera_view
+
+        seat = cube((0, 0.1, 0.21), (0.48, 0.27, 0.21))
+        scene = self.actor.scene
+        uv = world_to_camera_view(scene, scene.camera, Vector((0.08, 0.01, 0.42)))
+        pose = SMPLXPose(translation=(0, 0, 0.54))
+        result = self.actor.set_pose(
+            dict(smplx=pose.to_dict(), support="none", target_uv=[uv.x, uv.y])
+        )
+        self.assertEqual(result["contact"]["status"], "disabled")
+        self.assertLess((_pelvis(self.rig) - Vector((0.08, 0.01, 0.54))).length, 1e-4)
+        self.actor.rules = [dict(exclude_pattern=seat.name)]
+        info = self.sit(support="seated")
+        self.assertEqual(info["status"], "support_not_found")
+        self.assertAlmostEqual(_pelvis(self.rig).z, 0.54, delta=1e-5)
+
+    def test_unsafe_leg_candidate_rolls_back_locally(self):
+        from physbooth._engine.support_contact import place, _snapshot, _leg
+
+        cube((0, 0.1, 0.21), (0.48, 0.27, 0.21))
+        self.actor.correction["collision"] = False
+        self.sit(support="none")
+        info, fitting = place(self.actor, self.rig, _pelvis(self.rig), None, "seated")
+        bones = _leg(self.rig, "left")
+        initial = _snapshot(bones)
+        # Inject a newly detected shin intersection after the first candidate.
+        checks = iter([{}, {"obstacle": 0.01}, {}, {}])
+        fitting.fit(lambda side: next(checks))
+        self.assertEqual(info["feet"]["left"]["reason"], "obstacle")
+        self.assertTrue(info["feet"]["right"]["ik_applied"])
+        for q, bone in zip(initial, bones):
+            self.assertAlmostEqual(
+                q.rotation_difference(bone.rotation_quaternion).angle, 0, delta=1e-4
+            )
+
     def test_obstacle(self):
         self.stage([0.5, 0.08])
         toe = self.rig.matrix_world @ self.rig.pose.bones["left_foot"].head

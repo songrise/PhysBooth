@@ -151,6 +151,8 @@ class Session:
             value = self.manager.actor.set_pose(
                 args["pose"], ground=self.runtime.task.allows("actor.placement")
             )
+            if "contact" in value:
+                self.contacts.append(value["contact"])
             self.manager._update_smpl_joint_cache()
         else:
             value = getattr(self.api, name)(**args)
@@ -190,6 +192,7 @@ class Session:
     def dispatch(self, request):
         self.rolled_back = False
         camera_exposure.start_trace(None, enabled=False)
+        self.contacts = []
         op = request["op"]
         if op == "initialize":
             self.bind(True)
@@ -292,7 +295,10 @@ class Session:
         rt = getattr(self, "runtime", None)
         usage = rt.usage.copy() if rt else None
         try:
-            return self.dispatch(request)
+            reply = self.dispatch(request)
+            if self.contacts:
+                reply["contacts"] = self.contacts
+            return reply
         except Exception:
             if rt:
                 rt.usage = usage

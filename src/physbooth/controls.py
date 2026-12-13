@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 from .pose import SMPLXPose
+from .protocol import SUPPORT_MODES
 
 
 class Controls:
@@ -104,9 +105,14 @@ class Lighting(Controls):
 
 
 class Actor(Controls):
-    def set_pose(self, pose):
+    def set_pose(self, pose, *, support="auto"):
+        """Apply a pose with optional visual support fitting for SMPL-X."""
         if isinstance(pose, SMPLXPose):
             pose = {"smplx": pose.to_dict()}
+        if support != "auto":
+            if not isinstance(pose, dict) or "smplx" not in pose or "support" in pose:
+                raise ValueError("Supply support once, with a canonical SMPL-X pose")
+            pose = dict(pose, support=support)
         return self._run("set_pose", pose=pose)
 
     def look_at_camera(self):
@@ -118,13 +124,19 @@ class Actor(Controls):
             raise ValueError("Staging is unavailable in this task")
         return spec["properties"]["pose"]["properties"]
 
-    def stage(self, instruction, target_uv=None):
+    def stage(self, instruction, target_uv=None, *, support="auto"):
         """Stage one instruction through an explicitly configured host backend."""
+        if support not in SUPPORT_MODES:
+            raise ValueError("Unknown support mode")
         if self._env._staging is not None:
             with self._env._lock:
                 if "smplx" not in self._provider_fields():
                     raise ValueError("Staging requires control of the complete actor")
-                return self._env._staging._execute(self._env, instruction, target_uv)
+                return self._env._staging._execute(
+                    self._env, instruction, target_uv, support
+                )
+        if support != "auto":
+            raise ValueError("Support hints require canonical Staging")
         if target_uv is None:
             target_uv = (0.5, 0.15)
         if self._env.stage_provider is None:

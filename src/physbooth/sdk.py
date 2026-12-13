@@ -194,6 +194,7 @@ class PhysBooth:
         self._camera = camera
         self._listeners = []
         self._expected_hashes = None
+        self._support_version = 2
         self._events = None
         self._seq = 0
         self.capabilities = {}
@@ -276,6 +277,7 @@ class PhysBooth:
             isinstance(x, Recorder) and x.diagnostics and x.images == "all"
             for x in self._listeners
         )
+        config["support_version"] = self._support_version
         config["profiling"] = self._events.profiling
         hashes = {} if self._listeners else None
         if self._scene != "studio":
@@ -530,7 +532,11 @@ class PhysBooth:
         with self._lock:
             self.close()
             self._seq = 0
-            self._events = EventStream(self._listeners, self._description())
+            self._events = EventStream(
+                self._listeners,
+                self._description(),
+                support_version=self._support_version,
+            )
             try:
                 start = time.monotonic()
                 self._start()

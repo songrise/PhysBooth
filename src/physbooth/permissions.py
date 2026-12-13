@@ -173,6 +173,8 @@ def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
                 )
             ):
                 fields.pop("smplx")
+                fields.pop("support")
+                pose.pop("dependentRequired")
             if not task.allows("actor.placement"):
                 fields.pop("target_uv")
                 fields.pop("yaw_deg")

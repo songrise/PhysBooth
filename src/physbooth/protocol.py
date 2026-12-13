@@ -44,6 +44,7 @@ _FIELDS = {
     "set_pose": "pose",
 }
 ACTIONS = frozenset(_FIELDS)
+SUPPORT_MODES = ("auto", "standing", "seated", "none")
 BOOL = set(
     "enabled locked ttl_enabled adjust_exposure lock_exposure include_luminance".split()
 )
@@ -98,9 +99,11 @@ def _field(key):
         return {
             "type": "object",
             "minProperties": 1,
+            "dependentRequired": {"support": ["smplx"]},
             "additionalProperties": False,
             "properties": {
                 "smplx": _field("smplx"),
+                "support": {"type": "string", "enum": list(SUPPORT_MODES)},
                 "target_uv": _field("uv_point"),
                 "yaw_deg": {"type": "number"},
                 "joints": {
@@ -171,6 +174,9 @@ def _valid(value, field):
             return False
         if set(field.get("required", ())) - value.keys():
             return False
+        for key, required in field.get("dependentRequired", {}).items():
+            if key in value and set(required) - value.keys():
+                return False
         forbidden = field.get("not", {}).get("required")
         if forbidden and set(forbidden) <= value.keys():
             return False

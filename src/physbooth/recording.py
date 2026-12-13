@@ -122,7 +122,7 @@ def _log(event):
 class EventStream:
     """One stream per reset. State IDs denote revisions, not hashes of Blender data."""
 
-    def __init__(self, listeners, config):
+    def __init__(self, listeners, config, *, support_version=2):
         self.listeners = list(listeners)
         self.profiling = any(
             isinstance(item, Profiler)
@@ -138,7 +138,9 @@ class EventStream:
         self.stage = None
         self.error = False
         self.index = 0
-        self.emit("session.started", seq=0, config=config)
+        self.emit(
+            "session.started", seq=0, config=config, support_version=support_version
+        )
 
     def emit(self, name, *, image=None, folder=None, **fields):
         self.index += 1
@@ -187,6 +189,8 @@ class EventStream:
             self.state = fields["target_state"]
         elif op not in ("release", "apply") or fields.get("actions"):
             self.state = f"S{seq:06d}"
+        if reply.get("contacts"):
+            details["contacts"] = reply["contacts"]
         if reply.get("trace_error"):
             details["trace_error"] = True
         if image is not None:
@@ -270,6 +274,7 @@ class Recorder:
         self.manifest = dict(
             schema=SCHEMA,
             sdk=__version__,
+            support_version=event["support_version"],
             protocol=VERSION,
             session_id=self._active,
             config=event["config"],
