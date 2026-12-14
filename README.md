@@ -4,6 +4,8 @@ A local photography simulator for planners, search algorithms and interactive sc
 
 This is an experimental local package. The engine adapts camera, light, rendering and pose utilities from the A3Pose research snapshot `95fc64483ad645759b6fb3c3671c56014deb90f0`. Its software and asset distribution rights still require review before publication. See the [original design and migration plan](docs/design.zh.md) and [34-scene inventory](docs/scene-inventory.csv).
 
+All modeled scenes must pass the [360° scene completeness review](docs/scene-review.zh.md). Track coverage and open defects in the [scene review register](docs/scene-review-360.csv).
+
 ## Quick start
 
 Use Linux, Python 3.10 or later, Pillow, PyYAML and a separate Blender 4.5.8 LTS installation with Cycles. The default device is CPU. Run these commands from the checkout.
@@ -59,6 +61,8 @@ Set `samples` and `final_samples` independently (1–4096). Omitting either uses
 ### Viewing camera status
 
 `obs.image` is the clean RGB photograph. `obs.viewfinder` produces a separate Pillow image with a supersampled camera strip. The readout follows the achieved exposure, focal sweep, focus, AE lock, active meter and flash sync. A visible spot target is drawn in white, or amber with a lock when AE lock is active. Hidden targets stay hidden. The display uses the recorded screen position with no new ray cast or metering pass. RGB-only observations keep the image unmarked. Install DejaVu Sans for the original typeface.
+
+When AF-C acquires a subject in front of the camera, it takes over from any authored Blender Focus Object in the private session. Disabling AF-C then locks the last focus distance. Without a subject, the authored focus target stays in place.
 
 ## Camera simulation
 
@@ -138,6 +142,7 @@ python examples/afterhours.py
 
 The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the local Ariel character. It writes `initial.jpg`, `view.jpg` and `portrait.jpg` in the working directory. Custom scenes use `scenes/<id>.blend`, an unparented perspective camera called `MainCamera` by default and optional `scenes/collision/<id>.json`. Choose a different camera with `camera_name=`. The inventory records available assets. Compatibility varies by scene and rig.
 
+- To place the initial subject behind foreground furniture or on a narrow walkway, set the camera object's `pb_default_support_xyz` custom property to three world coordinates in metres at foot level. The simulator traces down from 1.9 m above that mark and requires an upward surface within 5 cm of the marked height. A blocked or missing support fails initialization. Cameras without a mark retain the viewfinder search. Explicit `target_uv` actions remain independent.
 - Choose `actor=None`, `"mannequin"`, a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`. The asset helper also links older character files. Mixamo rigs are currently unsupported.
 - `env.actor.set_pose({"joints": {"right_elbow": [-40, 0, 0]}})` assigns rig-local XYZ Euler angles in degrees. A pose may also specify camera-relative `yaw_deg` or a `target_uv` for placement on a visible upward surface. The lowest evaluated mesh point sets ground height. This does not guarantee balance or seated support. G9 also supports `env.actor.look_at_camera()` on compatible eye rigs.
 - For SMPL-X set `PHYSBOOTH_SMPLX_DATA` to a licensed add-on data directory containing `smplx_model_20230302.blend`. Supply `body_pose` as 21 axis-angle vectors in radians in SMPL-X body order. The optional `anatomical` and `collision` corrections are specific to this adapter.

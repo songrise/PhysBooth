@@ -105,13 +105,20 @@ class Manager:
 
     def camera_focus_on_human(self, apply=True):
         cam = self.camera_wrapper.camera_obj
-        if not self.actor or not cam.data.dof.use_dof or cam.data.dof.focus_object:
+        if not self.actor or not cam.data.dof.use_dof:
             return
         self._update_smpl_joint_cache()
         target = self._get_cached_joint_position("head")
-        depth = -(cam.matrix_world.inverted() @ target).z
+        # Blender measures focus along the optical axis in world units.
+        world = cam.matrix_world
+        forward = -world.col[2].xyz.normalized()
+        depth = (target - world.translation).dot(forward)
         if depth > 0:
             self.camera_wrapper.set_focus_distance(depth, apply=apply)
+            # Blender ignores focus_distance while an object drives the focus plane.
+            # Detach only on successful AF acquisition in the private session.
+            if apply and cam.data.dof.focus_object is not None:
+                cam.data.dof.focus_object = None
 
     def camera_meter_human(self, body_part, adjust_exposure):
         self._update_smpl_joint_cache()

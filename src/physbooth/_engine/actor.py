@@ -153,7 +153,9 @@ class Actor:
         _, br, bl, tl = camera.data.view_frame(scene=self.scene)
         ray = camera.matrix_world.to_quaternion() @ (bl + (br - bl) * u + (tl - bl) * v)
         ray.normalize()
-        origin = camera.matrix_world.translation.copy()
+        return self._upward_hit(camera.matrix_world.translation.copy(), ray)
+
+    def _upward_hit(self, origin, ray):
         graph = bpy.context.evaluated_depsgraph_get()
         for _ in range(64):
             hit, point, normal, _, obj, _mat = self.scene.ray_cast(graph, origin, ray)
@@ -164,11 +166,20 @@ class Actor:
                     return point
                 break
             origin = point + ray * 0.001
-        raise ValueError("No visible upward support at this UV")
+        raise ValueError("No visible upward support along this ray")
 
     def place_default(self):
+        anchor = self.scene.camera.get("pb_default_support_xyz")
         if self.scene.get("pb_studio"):
             point = Vector((0, 0, 0))
+        elif anchor is not None:
+            # A foreground counter can hide the floor from every viewfinder ray.
+            # Verify the authored mark against live geometry, including any
+            # obstruction above it. A stale mark must not snap to a different level.
+            mark = _vec(tuple(anchor))
+            point = self._upward_hit(mark + Vector((0, 0, 1.9)), Vector((0, 0, -1)))
+            if abs(point.z - mark.z) > 0.05:
+                raise ValueError("Default support is obstructed or no longer at its marked height")
         else:
             for uv in [
                 (0.5, 0.06),

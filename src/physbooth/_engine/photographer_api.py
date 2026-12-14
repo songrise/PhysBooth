@@ -66,7 +66,7 @@ class PhotographerAPI:
         """Refresh enabled subject focus without metering or moving the camera.
 
         The flag belongs to the camera data so copied/rebound steps retain a
-        manual lock. An explicit Blender focus object also retains precedence.
+        manual lock. Acquiring the subject supersedes a scene focus object.
         """
         camera_data = self.composed_manager.camera_wrapper.camera_data
         self._use_auto_focus = bool(camera_data.get(
