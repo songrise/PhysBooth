@@ -2,10 +2,6 @@ import bpy
 import json
 import math
 import re
-from contextvars import ContextVar
-
-# Request-local compatibility for historical generated lighting actions.
-_LIGHT_ANGLE_CONVENTION = ContextVar("light_angle_convention", default="spherical_v1")
 from mathutils import Vector, Matrix, Euler
 
 from physbooth._engine.utils.lighting_presets import get_preset
@@ -268,8 +264,7 @@ def _apply_spherical_delta_to_vector(
     """Add reported azimuth/elevation (pole-limited), then radial deltas.
 
     The basis is frozen at preset creation; positive azimuth is toward its
-    right axis and positive elevation is toward its up axis. Historical replay
-    opts into fixed-axis rotations through a request-local context.
+    right axis and positive elevation is toward its up axis.
     """
     arm = Vector(arm_vector)
     for name, value in (
@@ -285,13 +280,7 @@ def _apply_spherical_delta_to_vector(
             f"scale_multiplier must be a positive finite number, got {scale_multiplier!r}"
         )
 
-    if _LIGHT_ANGLE_CONVENTION.get() == "legacy_axis_rotation":
-        # Recorded actions before spherical_v1 used fixed-axis rotations.
-        if horizontal_angle_delta:
-            arm = Matrix.Rotation(math.radians(horizontal_angle_delta), 4, basis_up) @ arm
-        if vertical_angle_delta:
-            arm = Matrix.Rotation(math.radians(vertical_angle_delta), 4, basis_right) @ arm
-    elif horizontal_angle_delta or vertical_angle_delta:
+    if horizontal_angle_delta or vertical_angle_delta:
         # Match the angles reported by _semantic_current_lighting_from_spec.
         # right = up x forward, so a positive azimuth is toward rig right.
         right = Vector(basis_right).normalized()

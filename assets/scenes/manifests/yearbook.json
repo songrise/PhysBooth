@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "yearbook",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

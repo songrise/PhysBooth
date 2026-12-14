@@ -1,7 +1,4 @@
 """Capture action ordering and UV validation."""
-ORBIT_CAMERA_MOTION = "camera_motion_v1"
-ORBIT_LEGACY_VIEW_TURN = "legacy_view_turn"
-ORBIT_DIRECTION_CONVENTIONS = {ORBIT_CAMERA_MOTION, ORBIT_LEGACY_VIEW_TURN}
 
 
 def validate_spot_metering(uv_point, *, adjust_exposure=False, lock_exposure=False):

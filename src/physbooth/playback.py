@@ -5,11 +5,11 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
 
-from . import __version__
 from .archive import CAPTURES, image_path, read_recording, require
 from .recording import Recorder, write_json
 from .sdk import PhysBooth
 from .pose import Rokoko
+from .rendering import PRESETS
 
 # Never let the archive select a local executable, callback, output or library root.
 CONFIG_FIELDS = {
@@ -22,7 +22,11 @@ CONFIG_FIELDS = {
     "initial_state",
     "device",
     "threads",
-    "camera_name",
+    "correction",
+    "retargeter",
+    "lighting_condition",
+    "preview_preset",
+    "final_preset",
     "seed",
     "width",
     "samples",
@@ -33,51 +37,23 @@ CONFIG_FIELDS = {
 
 def _check_config(manifest):
     cfg = manifest["config"].copy()
+    start = "camera_name" if "camera_name" in cfg else "initial_viewport"
+    require(set(cfg) == CONFIG_FIELDS | {start}, "Invalid recorded configuration")
     require(
-        manifest["sdk"]
-        in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.2.4", __version__),
-        "Unsupported recorder version",
+        isinstance(manifest.get("hashes"), dict) and "scene_selection" in manifest["hashes"],
+        "Missing recorded scene selection",
     )
-    if "correction" in cfg or "retargeter" in cfg:
-        require(
-            isinstance(cfg.get("correction"), dict)
-            and "retargeter" in cfg
-            and cfg["retargeter"] in (None, "rokoko"),
-            "Invalid actor settings",
-        )
-        require(
-            set(cfg["correction"]) == {"anatomical", "collision", "contact"},
-            "Invalid correction settings",
-        )
-        require(
-            all(type(v) is bool for v in cfg["correction"].values()),
-            "Invalid correction flags",
-        )
-        cfg["retargeter"] = Rokoko() if cfg["retargeter"] else None
-    if manifest["sdk"] == __version__:
-        require(
-            "lighting_condition" in cfg
-            and isinstance(manifest.get("hashes"), dict)
-            and "scene_selection" in manifest["hashes"],
-            "Missing recorded scene selection",
-        )
     require(
-        cfg.get("lighting_condition") in (None, "day", "night"),
-        "Invalid lighting condition",
+        isinstance(cfg["correction"], dict)
+        and set(cfg["correction"]) == {"anatomical", "collision", "contact"}
+        and all(type(v) is bool for v in cfg["correction"].values()),
+        "Invalid correction settings",
     )
-    fields = set(cfg) - {"correction", "retargeter", "lighting_condition"}
-    if fields == CONFIG_FIELDS and manifest["sdk"] != __version__:
-        # Legacy captures used only the sample override, even at high SPP.
-        cfg = dict(cfg, preview_preset="draft", final_preset="draft")
-    require(
-        set(cfg) - {"correction", "retargeter", "lighting_condition"}
-        == CONFIG_FIELDS | {"preview_preset", "final_preset"},
-        "Invalid recorded configuration",
-    )
-    # Accept the former name only when reading an existing recording.
+    require(cfg["retargeter"] in (None, "rokoko"), "Invalid retargeter")
+    cfg["retargeter"] = Rokoko() if cfg["retargeter"] else None
+    require(cfg["lighting_condition"] in (None, "day", "night"), "Invalid lighting condition")
     for key in ("preview_preset", "final_preset"):
-        if cfg[key] == "fast":
-            cfg[key] = "draft"
+        require(isinstance(cfg[key], str) and cfg[key] in PRESETS, "Invalid render preset")
     for key in ("task", "simulation"):
         require(isinstance(cfg[key], dict), "Expected inline settings")
     require(isinstance(cfg["initial_state"], list), "Expected inline actions")
@@ -89,9 +65,8 @@ def _check_config(manifest):
         cfg["actor"] is None or isinstance(cfg["actor"], str),
         "Invalid actor identifier",
     )
-    for key in ("scene", "camera", "camera_name"):
+    for key in ("scene", "camera", start):
         require(isinstance(cfg[key], str), "Invalid asset identifier")
-    require(isinstance(manifest.get("hashes"), dict), "Missing input hashes")
     return cfg
 
 
@@ -196,11 +171,6 @@ def replay(
         **cfg, assets=assets, blender=blender, work_root=work_root, timeout=timeout
     ) as env:
         env._expected_hashes = manifest["hashes"]
-        version = manifest.get("support_version", 1)
-        require(
-            type(version) is int and version in (1, 2, 3), "Unknown contact algorithm"
-        )
-        env._support_version = version
         rec = env.attach(Recorder(dest, images="all", profiling=True))
         env.reset()
         if rec.error:

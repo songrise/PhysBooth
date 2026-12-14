@@ -70,8 +70,6 @@ def default_state(profile):
 
 
 def validate_state(state, profile=None):
-    if isinstance(state,dict) and type(state.get('version')) is int and state.get('version')==1 and set(state)=={'version','enabled','output_level','sync'}:
-        state=dict(state,version=2,ttl_enabled=False)
     if not isinstance(state,dict) or set(state)!={'version','enabled','output_level','sync','ttl_enabled'} or type(state['version']) is not int or state['version']!=2:
         raise ValueError('Invalid camera flash state; expected contract v2')
     if type(state['enabled']) is not bool or type(state['ttl_enabled']) is not bool or state['sync'] not in ('front','rear'):
@@ -81,15 +79,6 @@ def validate_state(state, profile=None):
         validate_update(profile,enabled=state['enabled'],output_level=state['output_level'],sync=state['sync'],ttl_enabled=state['ttl_enabled'],require_available=False)
         if state['enabled'] and not profile['available']:raise ValueError('This camera has no configured flash')
     return deepcopy(state)
-
-
-def descriptions_match(recorded, current):
-    """Old flash traces lack TTL, which means disabled, not missing evidence."""
-    if not isinstance(recorded,dict):return False
-    recorded=deepcopy(recorded)
-    if type(recorded.get('version')) is int and recorded.get('version')==1:
-        recorded.update(version=2,ttl_enabled=False)
-    return recorded==current
 
 
 def validate_update(profile, *, enabled=None, output_level=None, sync=None, ttl_enabled=None, require_available=True):

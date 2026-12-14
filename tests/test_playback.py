@@ -25,21 +25,26 @@ from physbooth.viewfinder import readout_labels
 
 
 class ReplayConfigTests(unittest.TestCase):
-    def test_legacy_presets(self):
+    def test_current_configuration_is_required(self):
         cfg = PhysBooth(samples=24, final_samples=72)._description()
-        manifest = dict(config=cfg, sdk="0.2.0", hashes={})
+        manifest = dict(config=cfg, hashes={"scene_selection": "a" * 64})
         self.assertEqual(_check_config(manifest), cfg)
-        cfg["preview_preset"] = "fast"
-        migrated = _check_config(manifest)
-        self.assertEqual((migrated["preview_preset"], migrated["final_preset"]), ("draft", "high"))
-        self.assertEqual(cfg["preview_preset"], "fast")
-        del cfg["preview_preset"]
-        with self.assertRaises(ValueError):
-            _check_config(manifest)
-        del cfg["final_preset"]
-        restored = PhysBooth(**_check_config(manifest))._description()
-        self.assertEqual((restored["preview_preset"], restored["samples"]), ("draft", 24))
-        self.assertEqual((restored["final_preset"], restored["final_samples"]), ("draft", 72))
+        for key in ("preview_preset", "final_preset", "correction", "retargeter",
+                    "initial_viewport", "lighting_condition"):
+            with self.subTest(missing=key), self.assertRaises(ValueError):
+                _check_config(dict(manifest, config={k: v for k, v in cfg.items() if k != key}))
+        for key in ("preview_preset", "final_preset"):
+            with self.subTest(preset=key), self.assertRaisesRegex(ValueError, "preset"):
+                _check_config(dict(manifest, config={**cfg, key: "fast"}))
+
+    def test_incompatible_recording_is_rejected_before_launch(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "manifest.json").write_text(json.dumps({"sdk": "0.2.4", "schema": 1}))
+            (root / "summary.json").write_text("{}")
+            with patch("physbooth.sdk.subprocess.Popen", side_effect=AssertionError):
+                with self.assertRaisesRegex(ValueError, "Unsupported recording format"):
+                    replay(root, root.parent / (root.name + "-replay"))
 
 
 class ViewfinderTests(unittest.TestCase):

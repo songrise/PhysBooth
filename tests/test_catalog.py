@@ -106,6 +106,71 @@ class TestCatalog(unittest.TestCase):
         rejected("INVALID_SCENE_MANIFEST")
         launch.assert_not_called()
 
+    def test_initial_viewports_and_lighting(self):
+        self.declare(
+            initial_viewports={"near_windows": "Camera.004", "default": "Front"},
+            default_support_xyz={"Camera.004": [1, 2, 3]},
+            lighting={"default": "night", "conditions": ["night"]},
+        )
+        choices = self.catalog.options("shop")
+        self.assertEqual(choices.initial_viewports, ("default", "near_windows"))
+        self.assertEqual(choices.lighting_conditions, ("night",))
+        self.assertEqual(choices.initial_viewport, "default")
+        self.assertEqual(self.catalog.validate("shop", initial_viewport="near_windows").initial_viewports,
+                         choices.initial_viewports)
+        env = PhysBooth.from_config(
+            dict(scene="shop", initial_viewport="near_windows", lighting_condition="night",
+                 camera="sony_a7_matrix"), assets=self.root
+        )
+        self.assertEqual(env.initial_viewport, "near_windows")
+        self.assertEqual(env.planner.scene_options.initial_viewport, "near_windows")
+        self.assertEqual(env.planner.scene_options.lighting_condition, "night")
+        self.assertNotIn("Camera.004", repr(env.planner.scene_options))
+        self.assertFalse(hasattr(env.planner, "camera_name"))
+        self.assertEqual(env._description()["camera"], "sony_a7_matrix")
+        self.assertEqual(env._resolve_scene().camera, "Camera.004")
+        self.assertEqual(env._resolve_scene().support_xyz, (1, 2, 3))
+        self.assertEqual(self.catalog._resolve("shop", None, None).camera, "Front")
+        self.assertIsNone(self.catalog._resolve("shop", None, None).support_xyz)
+        self.declare(default_camera="Front", cameras=["Front", "Modeling"])
+        self.assertEqual(self.catalog.options("shop").initial_viewports, ("default",))
+        self.assertIsNone(PhysBooth("shop", assets=self.root, camera_name="Modeling").initial_viewport)
+
+    @patch("physbooth.sdk.subprocess.Popen", side_effect=AssertionError)
+    def test_invalid_initial_viewports(self, launch):
+        self.declare(initial_viewports={"default": "Front", "side": "Camera.001"})
+        for key in ("Camera.001", "MainCamera", "", "Side", [], True):
+            with self.assertRaises(SceneError) as failure:
+                PhysBooth("shop", assets=self.root, initial_viewport=key).reset()
+            self.assertEqual(failure.exception.code, "UNSUPPORTED_INITIAL_VIEWPORT")
+        with self.assertRaises(SceneError):
+            self.catalog.validate("shop", camera_name="Front", initial_viewport="side")
+        with self.assertRaises(SceneError):
+            self.catalog.validate("shop", camera_name="Modeling")
+        for value in ([], None, {}, {"side": "Rear"}, {"default": " "},
+                      {"default": "A", "side": "A"}, {"default": "A", "Cam.1": "B"}):
+            self.declare(initial_viewports=value)
+            with self.assertRaises(SceneError):
+                self.catalog.get("shop")
+        self.declare(initial_viewports={"default": "A"}, cameras=["A"])
+        with self.assertRaises(SceneError):
+            self.catalog.get("shop")
+        launch.assert_not_called()
+
+    def test_support_marks_are_private_and_camera_specific(self):
+        self.declare(default_support_xyz={"Rear": [1, 2.5, -0.1]})
+        selection = self.catalog._resolve("shop", "Rear", None)
+        self.assertEqual(selection.support_xyz, (1.0, 2.5, -0.1))
+        self.assertIsNone(self.catalog._resolve("shop", None, None).support_xyz)
+        self.assertFalse(hasattr(selection.info, "support_xyz"))
+        for value in (None, [], [True, 1, 2], [0, 1], [0, float("inf"), 2]):
+            self.declare(default_support_xyz={"Front": value})
+            with self.assertRaises(SceneError):
+                self.catalog.validate("shop")
+        self.declare(cameras=["MainCamera"], default_support_xyz={"Rear": [0, 0, 0]})
+        with self.assertRaises(SceneError):
+            self.catalog.validate("shop")
+
     def test_collision_sidecar(self):
         path = self.scenes / "collision/shop.json"
         path.parent.mkdir()
@@ -118,12 +183,17 @@ class TestCatalog(unittest.TestCase):
             else:
                 self.catalog.validate("shop")
 
-    def test_legacy_recording(self):
-        config = PhysBooth()._description()
-        del config["lighting_condition"]
-        self.assertEqual(
-            _check_config(dict(config=config, sdk="0.2.4", hashes={})), config
-        )
+    def test_support_blocker_requires_an_exclusion(self):
+        path = self.scenes / "collision/shop.json"
+        path.parent.mkdir()
+        for rule in ({"blocks_support": True}, {"exclude_pattern": "Water", "blocks_support": 1}):
+            path.write_text(json.dumps(dict(collision_rules=[rule])))
+            with self.assertRaises(SceneError):
+                self.catalog.validate("shop")
+
+    def test_missing_scene_selection_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Missing recorded scene selection"):
+            _check_config(dict(config=PhysBooth()._description(), hashes={}))
 
 
 @unittest.skipUnless(os.getenv("PHYSBOOTH_TEST_BLENDER") == "1", "requires Blender")
@@ -203,7 +273,7 @@ bpy.ops.wm.save_as_mainfile(filepath="""
                     env.validate(blender=True)
             manifest = json.loads((rec.path / "manifest.json").read_text())
             self.assertEqual(manifest["config"]["lighting_condition"], "night")
-            self.assertEqual(manifest["config"]["camera_name"], "Front")
+            self.assertEqual(manifest["config"]["initial_viewport"], "default")
             self.assertTrue(
                 replay(rec.path, root / "repeated", assets=root)["metadata_match"]
             )
@@ -217,3 +287,25 @@ bpy.ops.wm.save_as_mainfile(filepath="""
             set_light("day")
             with self.assertRaises(SceneError):
                 replay(rec.path, root / "mismatch", assets=root)
+
+            # Exercise the real worker, without an actor at the blocked mark.
+            mapped = dict(id="shop", initial_viewports={"default": "Front", "side": "Blocked"},
+                          lighting=dict(default="night", conditions=["night"]))
+            meta.write_text(json.dumps(mapped))
+            with PhysBooth(**options, actor=None, initial_viewport="side") as env:
+                self.assertEqual(env.validate(blender=True).initial_viewports, ("default", "side"))
+                record = env.attach(Recorder(root / "mapped"))
+                obs = env.reset()
+                self.assertEqual(obs.scene_options, env.planner.scene_options)
+                self.assertEqual(obs.scene_options.initial_viewport, "side")
+                self.assertEqual(obs.scene_options.lighting_condition, "night")
+                self.assertNotIn("Blocked", repr(obs.scene_options))
+                self.assertNotIn("initial_viewport", env.available_actions())
+            cfg = json.loads((record.path / "manifest.json").read_text())["config"]
+            self.assertEqual(cfg["initial_viewport"], "side")
+            self.assertNotIn("camera_name", cfg)
+            self.assertTrue(replay(record.path, root / "semantic", assets=root)["metadata_match"])
+            mapped["initial_viewports"] = {"default": "Blocked", "side": "Front"}
+            meta.write_text(json.dumps(mapped))
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                replay(record.path, root / "remapped", assets=root)

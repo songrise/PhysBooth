@@ -1,10 +1,14 @@
 {
   "version": 1,
   "id": "example",
-  "default_camera": "MainCamera",
-  "cameras": ["MainCamera", "SideCamera"],
+  "initial_viewports": {
+    "default": "MainCamera",
+    "near_windows": "SideCamera"
+  },
   "lighting": {
     "default": "night",
-    "conditions": ["night"]
+    "conditions": [
+      "night"
+    ]
   }
 }

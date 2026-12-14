@@ -206,13 +206,12 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
                     capture_signature, validate_receipt)
                 from physbooth._engine.camera_exposure import flash_meter_boundary
                 signature = capture_signature(scene,capture_state,settings,flash_state)
-                legacy_signature = capture_signature(scene,capture_state,settings,flash_state,legacy=True)
                 preflash_replayed = '_flash_meter_replay' in capture_state
                 flash_meter = flash_meter_boundary(capture_state,
                     lambda: measure_preflash(manager,layer,output,temporary,images,settings=settings,
                         state=capture_state,saved_flash=flash_state,ambient_cache=ambient_meter_cache),
-                    lambda receipt: validate_receipt(receipt,signature,legacy_signature))
-                level = flash_meter['effective_output_level'] if flash_meter else flash_state['output_level']
+                    lambda receipt: validate_receipt(receipt,signature))
+                level = flash_meter['effective_output_level']
                 effective_flash = resolve_flash(flash_state,settings['flash'],level)
                 flash_diagnostics = dict(effective_flash,fired=False,render_count=0)
             before = time.monotonic()
@@ -279,8 +278,12 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
             )
             diagnostics['camera_flash'] = flash_diagnostics
             if flash_state['enabled']:
-                diagnostics['flash_metering'] = flash_meter or dict(available=False,reason='legacy_trace_missing_preflash')
-                diagnostics['exposure_preflash'] = dict(render_count=0 if preflash_replayed else flash_meter['render_count'],render_seconds=0. if preflash_replayed else flash_meter['render_seconds'],replayed=preflash_replayed) if flash_meter else dict(render_count=0,replayed_legacy=True)
+                diagnostics['flash_metering'] = flash_meter
+                diagnostics['exposure_preflash'] = dict(
+                    render_count=0 if preflash_replayed else flash_meter['render_count'],
+                    render_seconds=0. if preflash_replayed else flash_meter['render_seconds'],
+                    replayed=preflash_replayed,
+                )
             if motion_diagnostics is not None:diagnostics['exposure_motion'] = motion_diagnostics
             if capture_state is not None:
                 diagnostics["capture_state"] = capture_state

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "tokyo_church",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

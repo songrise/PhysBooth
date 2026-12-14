@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "record_shop",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

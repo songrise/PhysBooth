@@ -54,7 +54,15 @@ def load_scene(config):
         raise SceneError(
             "INVALID_CAMERA", "Select an unparented, unconstrained perspective camera"
         )
+    # A room envelope can be exactly coplanar with the real floor. Keep it
+    # out of viewport rays while the body solver reads its world bounds.
+    for obj in scene.objects:
+        if obj.hide_render and obj.get("a3pose_collision_only") and "a3pose_room_boundary_v1" in obj:
+            obj.hide_viewport = True
     scene.camera = cam
+    if "default_support_xyz" in config:
+        # Apply only to this session's private copy. Actor validates live geometry.
+        cam["pb_default_support_xyz"] = config["default_support_xyz"]
     props = dict(config["equipment"]["settings"])
     props["seed"] = config["seed"]
     configure_current_scene(props)

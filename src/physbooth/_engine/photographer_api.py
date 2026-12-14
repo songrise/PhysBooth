@@ -12,9 +12,8 @@ import bpy
 from mathutils import Quaternion, Vector
 from physbooth._engine.camera_tools import _move_with_collision
 from physbooth._engine.lighting_limits import DEFAULT_LIGHT_ENERGY_W, clamp_light_energy
-from physbooth._engine.execution_contract import (
-    ORBIT_CAMERA_MOTION, validate_spot_metering,
-)
+from physbooth._engine.execution_contract import validate_spot_metering
+
 _BODY_PART_MAP: dict[str, str] = {
     "full_body": "mesh_centroid",  # geometric centroid of the whole mesh
     "body_center": "bbox_centroid",  # centre of the bounding box
@@ -37,7 +36,6 @@ class PhotographerAPI:
     def __init__(self, manager):
         self.composed_manager = manager
         self._use_physical_camera = True
-        self._orbit_direction_convention = ORBIT_CAMERA_MOTION
         self._use_auto_focus = True
         self._ae_lock_enabled = False
 
@@ -524,10 +522,8 @@ class PhotographerAPI:
             _BODY_PART_MAP[subject]
         )
         axis, sign = direction_map[direction_key]
-        # The low-level operator uses the historical view-turn signs. Keep it
-        # unchanged for other callers (including spherical-placement fallbacks).
-        if self._orbit_direction_convention == ORBIT_CAMERA_MOTION:
-            sign = -sign
+        # The low-level operator turns the view in the opposite direction.
+        sign = -sign
         self.composed_manager.camera_wrapper.orbit(
             pivot_pos,
             sign * degree,

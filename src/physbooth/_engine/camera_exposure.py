@@ -301,7 +301,7 @@ def capture_boundary(scene, *, meter_reading=None):
                 state = read_state(scene); state['meter_reference'] = deepcopy(reading['meter_reference']); write_state(scene, state)
     from physbooth._engine.camera_sensor import scene_capture_settings
     from physbooth._engine.camera_motion import scene_time, validate_scene_time
-    from physbooth._engine.camera_flash import describe as describe_flash, descriptions_match
+    from physbooth._engine.camera_flash import describe as describe_flash
     flash = describe_flash(scene)
     from physbooth._engine import camera_exposure_motion as exposure_motion
     motion_state = exposure_motion.read_state(scene)
@@ -309,7 +309,7 @@ def capture_boundary(scene, *, meter_reading=None):
     f_stop = float(scene.camera.data.dof.aperture_fstop)
     event = _next("capture")
     if event is not None:
-        if ('camera_flash' in event and not descriptions_match(event['camera_flash'],flash)) or (flash['enabled'] and 'camera_flash' not in event):
+        if event.get('camera_flash') != (flash if flash['available'] else None):
             raise ValueError('Replay camera flash mismatch')
         if event["state"].get("mode") != read_state(scene)["mode"]:
             raise ValueError("Replay camera mode mismatch")
@@ -344,7 +344,9 @@ def capture_boundary(scene, *, meter_reading=None):
     result = dict(state, f_stop=f_stop)
     if motion_request is not None:result['_exposure_motion_request'] = motion_request
     if event is not None and flash['enabled']:
-        result['_flash_meter_replay'] = deepcopy(event.get('flash_metering', {'legacy':True}))
+        if not isinstance(event.get('flash_metering'), dict):
+            raise ValueError('Missing recorded preflash measurement')
+        result['_flash_meter_replay'] = deepcopy(event['flash_metering'])
     return result
 
 
@@ -365,9 +367,8 @@ def finalize_manual_meter(scene, capture_state, meter_reading):
 
 
 def flash_meter_boundary(capture_state, measure, validate):
-    """New traces carry the preflash decision on their capture, without new boundaries."""
+    """Validate and reuse the preflash result recorded for this capture."""
     recorded=capture_state.pop('_flash_meter_replay',None)
-    if recorded=={'legacy':True}:return None
     result=deepcopy(recorded) if recorded is not None else measure()
     validate(result)
     if _events and _events[-1]['kind']=='capture':

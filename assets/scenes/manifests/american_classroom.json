@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "american_classroom",
+  "initial_viewports": {
+    "default": "MainCamera",
+    "near_windows": "AddCamera_1"
+  }
+}

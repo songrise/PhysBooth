@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "bamboo",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

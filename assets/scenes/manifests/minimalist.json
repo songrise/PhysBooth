@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "minimalist",
+  "initial_viewports": {
+    "default": "MainCamera",
+    "facing_sofa": "AddCamera_1"
+  }
+}

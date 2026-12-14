@@ -26,7 +26,6 @@ class MixamoTests(unittest.TestCase):
                     seed=0,
                     width=128,
                     device="cpu",
-                    support_version=3,
                     correction=dict(anatomical=False, collision=False, contact=True),
                 )
                 actor = Manager(config, fresh=True).actor

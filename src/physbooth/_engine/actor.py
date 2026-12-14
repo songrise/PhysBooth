@@ -110,8 +110,23 @@ def _vec(values, n=3):
     return Vector(values)
 
 
-def _allowed(obj, rules):
-    if obj.type != "MESH" or obj.hide_render or camera_surface_kind(obj) == "ignored":
+def _blocks_support(obj, rules):
+    """A non-solid surface such as water must not select the lake bed behind it."""
+    return any(
+        rule.get("blocks_support") and rule.get("enabled", True)
+        and fnmatch.fnmatchcase(obj.name, rule["exclude_pattern"])
+        for rule in rules
+    )
+
+
+def _allowed(obj, rules, *, collision=False):
+    """Support queries skip invisible proxies, body collision can use them."""
+    if obj.type != "MESH":
+        return False
+    if obj.get("a3pose_collision_only", False):
+        if not collision:
+            return False
+    elif obj.hide_render or camera_surface_kind(obj) == "ignored":
         return False
     include = []
     for rule in rules:
@@ -130,7 +145,6 @@ class Actor:
     @_timed("actor.bind")
     def __init__(self, owner, config, *, fresh):
         self.owner = owner
-        self.support_version = config.get("support_version", 3)
         self.foot_vertices = None
         self.correction = config["correction"]
         self.rules = config.get("collision_rules", [])
@@ -197,16 +211,27 @@ class Actor:
         ray.normalize()
         return self._upward_hit(camera.matrix_world.translation.copy(), ray)
 
+    def collision_meshes(self):
+        return [
+            obj
+            for obj in self.scene.objects
+            if obj.name not in self.owner.objects
+            and _allowed(obj, self.rules, collision=True)
+        ]
+
     def _upward_hit(self, origin, ray):
         graph = bpy.context.evaluated_depsgraph_get()
         for _ in range(64):
             hit, point, normal, _, obj, _mat = self.scene.ray_cast(graph, origin, ray)
             if not hit:
                 break
-            if obj.name not in self.owner.objects and _allowed(obj, self.rules):
-                if normal.z >= 0.7:
-                    return point
-                break
+            if obj.name not in self.owner.objects:
+                if _blocks_support(obj, self.rules):
+                    break
+                if _allowed(obj, self.rules):
+                    if normal.z >= 0.7:
+                        return point
+                    break
             origin = point + ray * 0.001
         raise ValueError("No visible upward support along this ray")
 
@@ -343,12 +368,7 @@ class Actor:
         if pose.get("collision"):
             from .utils.collision_solver import CollisionSolver
 
-            meshes = [
-                o
-                for o in self.scene.objects
-                if o.name not in self.owner.objects and _allowed(o, self.rules)
-            ]
-            CollisionSolver(self.rig).resolve(scene_meshes=meshes)
+            CollisionSolver(self.rig).resolve(scene_meshes=self.collision_meshes())
         if pose.get("anatomical"):
             from .utils.anatomical import GeometricElbowResolver
 

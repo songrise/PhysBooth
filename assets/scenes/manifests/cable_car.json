@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "cable_car",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "default_support_xyz": {
+    "MainCamera": [
+      0,
+      0.38,
+      0.018
+    ]
+  }
+}

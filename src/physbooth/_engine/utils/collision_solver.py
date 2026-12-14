@@ -14,6 +14,7 @@ Usage:
 """
 
 import bpy
+import json
 import math
 import logging
 from typing import Optional, Tuple, List, Dict, Set
@@ -169,6 +170,39 @@ def _foot_vertices(armature, feet):
 # ============================================================================
 
 
+@dataclass
+class _RoomBoundary:
+    """Authored world-space box. Its six overlapping exterior slabs form a union."""
+
+    obj: bpy.types.Object
+    lower: Vector
+    upper: Vector
+    outer_lower: Vector
+    outer_upper: Vector
+
+    @classmethod
+    def read(cls, obj):
+        data = json.loads(obj["a3pose_room_boundary_v1"])
+        keys = ("outer_lower", "room_lower", "room_upper", "outer_upper")
+        bounds = [Vector(data[k]) for k in keys]
+        if any(len(v) != 3 or not all(map(math.isfinite, v)) for v in bounds) or any(
+            not a < b < c < d for a, b, c, d in zip(*bounds)
+        ):
+            raise ValueError("Invalid room boundary bounds")
+        return cls(obj, bounds[1], bounds[2], bounds[0], bounds[3])
+
+    def penetration(self, point):
+        if any(not a < p < b for a, p, b in zip(self.outer_lower, point, self.outer_upper)):
+            return None
+        target = Vector(
+            tuple(max(a, min(p, b)) for a, p, b in zip(self.lower, point, self.upper))
+        )
+        escape = target - point
+        if escape.length <= _POINT_EPS:
+            return None
+        return target, escape.normalized(), escape.length, self.obj
+
+
 class _CollisionDetector:
     """Internal class for BVH-based collision detection."""
 
@@ -187,10 +221,15 @@ class _CollisionDetector:
         depsgraph = bpy.context.evaluated_depsgraph_get()
 
         self.bvh_trees.clear()
+        self.rooms: Dict[str, _RoomBoundary] = {}
         for mesh_obj in self.scene_meshes:
             if mesh_obj in self.exclude_meshes or mesh_obj.type != "MESH":
                 continue
 
+            if mesh_obj.get("a3pose_collision_only") and "a3pose_room_boundary_v1" in mesh_obj:
+                # A parity test on overlapping shells cancels even crossings.
+                self.rooms[mesh_obj.name] = _RoomBoundary.read(mesh_obj)
+                continue
             try:
                 bvh = BVHTree.FromObject(mesh_obj, depsgraph)
             except Exception as exc:
@@ -246,6 +285,12 @@ class _CollisionDetector:
     def find_nearest(
         self, point: Vector, support: Optional[_FootSupport] = None
     ) -> Optional[Tuple[Vector, Vector, float, bpy.types.Object]]:
+        # An exterior point must return to the room even when furniture or
+        # window glass is closer than the permitted interior.
+        for room in self.rooms.values():
+            violation = room.penetration(point)
+            if violation is not None:
+                return violation
         closest_result = None
         closest_distance = float("inf")
 
@@ -303,6 +348,8 @@ class _CollisionDetector:
         Multiple directions with a majority vote further reduce false
         positives from edge/vertex hits.
         """
+        if mesh_obj_name in self.rooms:
+            return self.rooms[mesh_obj_name].penetration(point) is not None
         if mesh_obj_name not in self.bvh_trees:
             return False
 

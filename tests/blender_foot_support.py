@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from physbooth import SMPLXPose
 from physbooth._engine import studio
 from physbooth._engine.actor import Actor
-from physbooth._engine.realization import _pelvis, _seat_offset
+from physbooth._engine.realization import _pelvis
 from physbooth._engine.utils.collision_solver import (
     CollisionInfo, CollisionSolver, _filter_nearby_collisions,
 )
@@ -88,7 +88,14 @@ class FootSupportTests(unittest.TestCase):
         body[0] = body[1] = (-math.pi / 2, 0, 0)
         body[3] = body[4] = (math.pi / 2, 0, 0)
         self.stage(translation=(0, 0, 0.54), body_pose=body)
-        self.assertAlmostEqual(_pelvis(self.rig).z - _seat_offset(self.rig), 0.42, delta=1e-3)
+        # Measure the actual skin independently of the seat solver.
+        pelvis = _pelvis(self.rig)
+        mesh = next(o for o in self.rig.children if o.type == "MESH")
+        obj = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        points = (obj.matrix_world @ v.co for v in obj.data.vertices)
+        lowest = min(p.z for p in points if (p - pelvis).xy.length < 0.14
+                     and pelvis.z - 0.25 < p.z < pelvis.z)
+        self.assertAlmostEqual(lowest, 0.42, delta=1e-3)
 
     def sit(self, height=0.42, *, support="auto", shape=0, cross=False, side=False, xy=(0, 0)):
         body = [(0, 0, 0)] * 21

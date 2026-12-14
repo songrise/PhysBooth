@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "violet_car",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

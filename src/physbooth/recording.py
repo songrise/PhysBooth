@@ -15,7 +15,8 @@ from . import __version__
 from .profiling import Profiler
 from .protocol import VERSION
 
-SCHEMA = 1
+SCHEMA = 2
+SUPPORT_VERSION = 3
 LOG = logging.getLogger("physbooth.session")
 PRIVATE = re.compile(
     r"(?i)(?:\b(?:api[_-]?key|token|password|secret|authorization)\s*[:=]\s*.*|\b(?:sk-|Bearer\s+)[\w.-]{8,})"
@@ -122,7 +123,7 @@ def _log(event):
 class EventStream:
     """One stream per reset. State IDs denote revisions, not hashes of Blender data."""
 
-    def __init__(self, listeners, config, *, support_version=3):
+    def __init__(self, listeners, config):
         self.listeners = list(listeners)
         self.profiling = any(
             isinstance(item, Profiler)
@@ -139,7 +140,7 @@ class EventStream:
         self.error = False
         self.index = 0
         self.emit(
-            "session.started", seq=0, config=config, support_version=support_version
+            "session.started", seq=0, config=config, support_version=SUPPORT_VERSION
         )
 
     def emit(self, name, *, image=None, folder=None, **fields):

@@ -2,8 +2,7 @@
 
 from ._engine.utils.configs import RENDER_PRESET_CYCLES_DRAFT, RENDER_PRESET_CYCLES_HQ
 
-# None preserves the original scene-based render path for lightweight sessions
-# and recordings made before preset selection was exposed.
+# Draft uses the scene render settings with a short time limit.
 PRESETS = {
     "draft": None,
     "standard": RENDER_PRESET_CYCLES_DRAFT,

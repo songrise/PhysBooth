@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "beforeshutter_arena",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "default_support_xyz": {
+    "MainCamera": [
+      -0.318,
+      -4.727,
+      -0.0043
+    ]
+  }
+}

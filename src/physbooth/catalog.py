@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 
+from .protocol import number
+
 
 class SceneError(ValueError):
     """A host-side scene selection or metadata error with a stable code."""
@@ -13,6 +15,16 @@ class SceneError(ValueError):
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
+
+
+@dataclass(frozen=True)
+class SceneOptions:
+    """Planner-facing start choices. Only semantic names leave the host."""
+
+    initial_viewports: tuple[str, ...]
+    lighting_conditions: tuple[str, ...]
+    initial_viewport: str | None
+    lighting_condition: str | None
 
 
 @dataclass(frozen=True)
@@ -24,6 +36,11 @@ class SceneInfo:
     lighting_conditions: tuple[str, ...] = ()
     # Without an index, the conventional camera is a hint, not an allowlist.
     cameras_indexed: bool = False
+    initial_viewports: tuple[str, ...] = ("default",)
+
+    @property
+    def default_initial_viewport(self):
+        return "default"
 
 
 @dataclass(frozen=True)
@@ -33,6 +50,14 @@ class _Selection:
     camera: str
     lighting: str | None
     rules: list | None
+    initial_viewport: str | None
+    support_xyz: tuple[float, float, float] | None = None
+
+    @property
+    def options(self):
+        return SceneOptions(
+            self.info.initial_viewports, self.info.lighting_conditions, self.initial_viewport, self.lighting
+        )
 
 
 def _read(path, code):
@@ -51,18 +76,40 @@ def _camera_name(value):
 
 def _manifest(scene, path):
     if not path.exists():
-        return SceneInfo(scene)
+        return SceneInfo(scene), {}, {"default": "MainCamera"}
     code = "INVALID_SCENE_MANIFEST"
     data = _read(path, code)
     if (
         data.get("id") != scene
         or type(data.get("version", 1)) is not int
         or data.get("version", 1) != 1
-        or set(data) - {"version", "id", "default_camera", "cameras", "lighting"}
+        or set(data) - {
+            "version", "id", "default_camera", "cameras", "lighting",
+            "default_support_xyz", "initial_viewports",
+        }
     ):
         raise SceneError(code, f"{scene}: expected a matching v1 scene manifest")
-    camera = data.get("default_camera", "MainCamera")
-    cameras = data.get("cameras", [camera])
+    indexed = "cameras" in data or "initial_viewports" in data
+    if "initial_viewports" in data:
+        bindings = data["initial_viewports"]
+        if (
+            "default_camera" in data or "cameras" in data
+            or not isinstance(bindings, dict)
+            or "default" not in bindings
+            or any(not re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", k) for k in bindings)
+        ):
+            raise SceneError(
+                code, f"{scene}: declare lowercase initial viewport IDs including default, "
+                "without legacy camera fields"
+            )
+        camera = bindings["default"]
+        bindings = {"default": camera, **bindings}
+        cameras = list(bindings.values())
+    else:
+        camera = data.get("default_camera", "MainCamera")
+        cameras = data.get("cameras", [camera])
+        # Legacy camera inventories are for host diagnostics only.
+        bindings = {"default": camera}
     if (
         not isinstance(cameras, list)
         or not all(map(_camera_name, cameras))
@@ -72,6 +119,17 @@ def _manifest(scene, path):
         raise SceneError(
             code, f"{scene}: cameras must be unique and include the default"
         )
+    # Keep scene coordinates out of SceneInfo and planner-facing state.
+    marks = data.get("default_support_xyz", {})
+    if not isinstance(marks, dict) or any(
+        not _camera_name(name)
+        or (indexed and name not in cameras)
+        or not isinstance(xyz, list)
+        or len(xyz) != 3
+        or not all(map(number, xyz))
+        for name, xyz in marks.items()
+    ):
+        raise SceneError(code, f"{scene}: expected a finite xyz support mark per camera")
     lighting = data.get("lighting", {})
     if not isinstance(lighting, dict) or set(lighting) - {"default", "conditions"}:
         raise SceneError(code, f"{scene}: invalid lighting section")
@@ -92,9 +150,10 @@ def _manifest(scene, path):
             "LIGHTING_SWITCH_UNAVAILABLE",
             f"{scene}: this SDK supports one authored condition per scene",
         )
-    return SceneInfo(
-        scene, camera, tuple(cameras), default, tuple(conditions), "cameras" in data
+    info = SceneInfo(
+        scene, camera, tuple(cameras), default, tuple(conditions), indexed, tuple(bindings)
     )
+    return info, marks, bindings
 
 
 def _collision_rules(scene, path):
@@ -110,6 +169,8 @@ def _collision_rules(scene, path):
         or any(
             not isinstance(rule, dict)
             or not isinstance(rule.get("enabled", True), bool)
+            or not isinstance(rule.get("blocks_support", False), bool)
+            or (rule.get("blocks_support") and not rule.get("exclude_pattern"))
             or any(
                 not isinstance(rule.get(k, ""), str)
                 for k in ("pattern", "exclude_pattern")
@@ -144,25 +205,46 @@ class SceneCatalog:
         return [self.get(name) for name in names]
 
     def get(self, scene):
+        return self._metadata(scene)[0]
+
+    def _metadata(self, scene):
         if not isinstance(scene, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", scene):
             raise SceneError(
                 "INVALID_SCENE_ID", "Expected a scene identifier, not a path"
             )
         if scene == "studio":
-            return SceneInfo(scene, cameras_indexed=True)
+            return SceneInfo(scene, cameras_indexed=True), {}, {"default": "MainCamera"}
         if not (self._scenes / f"{scene}.blend").is_file():
             raise SceneError(
                 "SCENE_NOT_FOUND", f"{scene}: no installed scene in {self._scenes}"
             )
         return _manifest(scene, self._scenes / "manifests" / f"{scene}.json")
 
-    def validate(self, scene, *, camera_name=None, lighting_condition=None):
-        """Validate local files and requested choices without loading Blender."""
-        return self._resolve(scene, camera_name, lighting_condition).info
-
-    def _resolve(self, scene, camera_name, lighting_condition):
+    def options(self, scene) -> SceneOptions:
+        """Return safe choices and defaults before allocating a worker."""
         info = self.get(scene)
-        camera = info.default_camera if camera_name is None else camera_name
+        return SceneOptions(
+            info.initial_viewports, info.lighting_conditions, info.default_initial_viewport, info.default_lighting
+        )
+
+    def validate(self, scene, *, initial_viewport=None, lighting_condition=None, camera_name=None):
+        """Validate local files and requested choices without loading Blender."""
+        return self._resolve(scene, camera_name, lighting_condition, initial_viewport).info
+
+    def _resolve(self, scene, camera_name, lighting_condition, initial_viewport=None):
+        info, marks, bindings = self._metadata(scene)
+        if camera_name is not None and initial_viewport is not None:
+            raise SceneError("INVALID_INITIAL_VIEWPORT", "Choose initial_viewport or camera_name, not both")
+        if camera_name is None:
+            initial_viewport = info.default_initial_viewport if initial_viewport is None else initial_viewport
+            if not isinstance(initial_viewport, str) or initial_viewport not in bindings:
+                raise SceneError(
+                    "UNSUPPORTED_INITIAL_VIEWPORT", f"{scene}: choose an initial viewport from {info.initial_viewports}"
+                )
+            camera = bindings[initial_viewport]
+        else:
+            camera = camera_name
+            initial_viewport = next((k for k, v in bindings.items() if v == camera), None)
         if not _camera_name(camera):
             raise SceneError(
                 "INVALID_CAMERA", f"{scene}: expected a nonempty camera name"
@@ -181,7 +263,7 @@ class SceneCatalog:
                 "Omit lighting_condition to use the saved scene.",
             )
         if scene == "studio":
-            return _Selection(info, None, camera, lighting, None)
+            return _Selection(info, None, camera, lighting, None, initial_viewport)
         path = self._scenes / f"{scene}.blend"
         try:
             with path.open("rb") as f:
@@ -190,4 +272,5 @@ class SceneCatalog:
         except OSError as exc:
             raise SceneError("SCENE_UNREADABLE", f"{scene}: {exc}") from exc
         rules = _collision_rules(scene, self._scenes / "collision" / f"{scene}.json")
-        return _Selection(info, path.resolve(strict=True), camera, lighting, rules)
+        mark = tuple(map(float, marks[camera])) if camera in marks else None
+        return _Selection(info, path.resolve(strict=True), camera, lighting, rules, initial_viewport, mark)

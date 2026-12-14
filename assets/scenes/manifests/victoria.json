@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "victoria",
+  "initial_viewports": {
+    "default": "MainCamera",
+    "by_coffee_table": "AddCamera_1"
+  }
+}

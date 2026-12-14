@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "tree_walk",
+  "initial_viewports": {
+    "default": "MainCamera",
+    "foot_of_stairs": "AddCamera_1"
+  }
+}

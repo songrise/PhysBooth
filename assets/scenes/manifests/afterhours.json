@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "afterhours",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

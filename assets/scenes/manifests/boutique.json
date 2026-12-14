@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "boutique",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

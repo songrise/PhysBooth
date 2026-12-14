@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "amusement_park",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "default_support_xyz": {
+    "MainCamera": [
+      -0.9362,
+      -5.8023,
+      0.0143
+    ]
+  }
+}

@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 
 from .protocol import VERSION, validate
-from .recording import SCHEMA, file_hash
+from . import __version__
+from .recording import SCHEMA, SUPPORT_VERSION, file_hash
 from .tasks import Task
 
 OPS = {
@@ -47,19 +48,21 @@ def read_recording(source):
     root = Path(source)
     summary = _read(root / "summary.json")
     manifest = _read(root / "manifest.json")
+    require(
+        manifest.get("schema") == SCHEMA
+        and manifest.get("sdk") == __version__
+        and manifest.get("protocol") == VERSION
+        and manifest.get("support_version") == SUPPORT_VERSION,
+        "Unsupported recording format. Record a new session with the current SDK.",
+    )
     for key, file in (
         ("manifest_sha256", "manifest.json"),
         ("events_sha256", "events.jsonl"),
     ):
-        if manifest["sdk"] not in ("0.1.4", "0.1.5") or key in summary:
-            require(
-                summary.get(key) == file_hash(root / file),
-                f"Checksum mismatch for {file}",
-            )
-    require(
-        manifest["schema"] == SCHEMA and manifest["protocol"] == VERSION,
-        "Unsupported session format",
-    )
+        require(
+            summary.get(key) == file_hash(root / file),
+            f"Checksum mismatch for {file}",
+        )
     require(manifest["session_id"] == summary["session_id"], "Session mismatch")
     with (root / "events.jsonl").open(encoding="utf-8") as f:
         events = [json.loads(line) for line in f]
@@ -195,10 +198,7 @@ def read_recording(source):
             )
             if "image" in e:
                 path = image_path(root, e)
-                if "file_sha256" in e:
-                    require(
-                        file_hash(path) == e["file_sha256"], "Capture checksum mismatch"
-                    )
+                require(file_hash(path) == e.get("file_sha256"), "Capture checksum mismatch")
         ops.append(e)
     require(
         not pending

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "chinese_street",
+  "initial_viewports": {
+    "default": "MainCamera",
+    "by_bicycles": "AddCamera_1"
+  }
+}

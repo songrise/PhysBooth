@@ -1,6 +1,6 @@
 # Scene selection in PhysBooth 0.2.5
 
-The host chooses the environment when it creates a session. A task can still control portable lights and flash through its equipment policy. Changing tasks or restoring a checkpoint preserves the environment. The catalog, lighting selection and inspection results stay outside the planner's capabilities and observations.
+The host chooses the environment when it creates a session. A task can still control portable lights and flash through its equipment policy. Changing tasks or restoring a checkpoint preserves the environment. The planner can read the semantic starting options. The host keeps Blender object names, support coordinates and inspection results private.
 
 ## Asset layout
 
@@ -15,30 +15,61 @@ $PHYSBOOTH_ASSETS/
 Use the [example manifest](../assets/scenes/manifests/example.json) as a template. Its names are illustrative. A library remains usable without these files. The SDK reads manifests only from the selected asset root. It never creates or updates them.
 
 - The ID must match the filename stem. The built-in `studio` is reserved. Use `catalog.list(include_studio=True)` to include it alongside installed scenes.
-- Omit `default_camera` to use `MainCamera`. An explicit `cameras` array lists the allowed cameras and must include the default. Without this array, `info.cameras` gives the conventional starting name and `info.cameras_indexed` is false. Other names can still be tried in Blender.
+- Use `initial_viewports` to bind each lowercase semantic ID to one distinct Blender camera object. Include `default` and omit modeling and inspection cameras. The selected object supplies the initial transform and lens subject to equipment limits. The `camera` argument selects the simulation profile independently.
+- Legacy manifests without `initial_viewports` publish only `default`. It maps to `default_camera` or `MainCamera`. Legacy `cameras` arrays are host-only allowlists. Never combine these legacy fields with `initial_viewports`. The host can still pass `camera_name` for legacy tools, subject to the allowlist. An unmapped legacy selection reports `initial_viewport=None`.
 - Omit `lighting` for an unclassified scene. Its `default_lighting` is `None` and `lighting_conditions` is empty. No name, brightness or clock heuristics are used.
 - Only label a condition when the saved file already realizes it. Declare one entry in `conditions` and the same value in `default`. A dual declaration is rejected with `LIGHTING_SWITCH_UNAVAILABLE` until a backend can apply both variants.
 - Omit `lighting_condition` or pass `None` to keep the saved lighting. The explicit strings `day` and `night` require a corresponding declaration. YAML and JSON use the same top-level field.
 
-```python
-from physbooth import PhysBooth, SceneCatalog, SceneError, SimulationError
+## Choosing an initial viewport
 
-catalog = SceneCatalog()
-for scene in catalog.list():
-    if "day" in scene.lighting_conditions:
-        with PhysBooth(scene.id, lighting_condition="day") as env:
-            try:
-                frame = env.reset()
-            except (SceneError, SimulationError) as exc:
-                print(scene.id, exc.code, str(exc))
+Call `SceneCatalog.options(scene)` before starting Blender. Pass only the returned `SceneOptions` to a planner, or use `dataclasses.asdict` for a JSON payload. Both lists describe the scene. The singular fields contain defaults before selection and resolved choices on a session.
+
+```python
+from physbooth import PhysBooth, SceneCatalog
+
+choices = SceneCatalog().options("american_classroom")
+print(choices.initial_viewports, choices.lighting_conditions)
+start = "near_windows" if "near_windows" in choices.initial_viewports else "default"
+with PhysBooth("american_classroom", initial_viewport=start,
+               lighting_condition=choices.lighting_condition,
+               camera="sony_a7_matrix") as env:
+    frame = env.reset()
+    assert frame.scene_options == env.planner.scene_options
+    print(frame.scene_options.initial_viewport, frame.scene_options.lighting_condition)
 ```
+
+YAML and JSON accept the same `initial_viewport` and `lighting_condition` fields. The initial viewpoint stays recorded as the starting choice even after the photographer moves. Selecting another one requires a new session. No camera-switching action is added. An unknown name raises `UNSUPPORTED_INITIAL_VIEWPORT` before Blender starts. Specifying both `initial_viewport` and `camera_name` raises `INVALID_INITIAL_VIEWPORT`.
+
+## Default actor placement and collision
+
+Install the matching [manifests](../assets/scenes/manifests/) and [collision rules](../assets/scenes/collision/) alongside the corresponding revision of each scene in the selected asset root. Recheck placement after moving a camera or rebuilding a floor.
+
+A v1 manifest may provide a `default_support_xyz` map from exact camera names to world-space floor coordinates in metres. For example, [Fisherman](../assets/scenes/manifests/fisherman.json) marks a pier for `Camera.001` and leaves the main camera unchanged. The selected mark takes precedence over the camera's `pb_default_support_xyz` property in the private session. With neither mark the SDK uses its usual screen rays. The backend casts down from 1.9 m above the mark and rejects a missing support or height error over 5 cm with `DEFAULT_SUPPORT_FAILED`. Marks select a starting position independently of focal length. They do not reframe the shot or override later explicit subject placement. The selected coordinates contribute to the replay digest and stay out of planner observations.
+
+An enabled `exclude_pattern` rule can set `blocks_support` to true for water. Support rays stop there so the submerged floor cannot be selected through the surface. Ordinary exclusions remain transparent to these rays. Restrict patterns to the intended objects since the matcher checks the entire case-sensitive name.
+
+Meshes marked `a3pose_collision_only` participate in body collision resolution even when hidden from renders. They cannot serve as standing or seating surfaces. For Bedroom's six overlapping exterior slabs, `a3pose_room_boundary_v1` stores nested world-space boxes (`outer_lower`, `room_lower`, `room_upper`, `outer_upper`). The solver considers points outside the room and inside the outer box to be in collision. Update those bounds if the room moves.
+
+### Naming new collision objects
+
+Use these names when authoring new assets. Existing scenes can keep their names. The SDK reads the collision rules and object properties. A prefix alone has no effect.
+
+| Role | Blender object name | Authoring rule |
+| --- | --- | --- |
+| Ordinary solid | `Bench_Seat` | Keep the descriptive name. Include it in the scene's collision rules. |
+| Collision-only proxy | `PB_Collider_Bench_Frame` | Set `a3pose_collision_only=true`, hide from renders and include in collision rules. Keep a separate visible support surface for feet or seated poses. |
+| Visual detail | `PB_NoCollide_Bench_Trim` | Exclude with `PB_NoCollide_*`. Support rays may pass through. |
+| Surface that stops support rays | `PB_BlockSupport_Lake` | Exclude with `PB_BlockSupport_*` and set `blocks_support` to true. |
+
+Use the exact case and trailing underscore on **object** names. A prefix pattern covers Blender duplicates such as `PB_NoCollide_Bench_Trim.001`. Avoid substring rules such as `*herb*`, which also match `weatherboard`. When using an allowlist, explicitly include the ordinary solids and `PB_Collider_*`. Before publishing, inspect which objects match each rule and verify support at the intended staging locations.
 
 ## Validation and diagnostics
 
 | Call | Checked |
 | --- | --- |
 | `catalog.get(id)` | Installed scene and optional manifest |
-| `catalog.validate(id, camera_name=..., lighting_condition=...)` | Readable nonempty file, declared choices and collision rules |
+| `catalog.validate(id, initial_viewport=..., lighting_condition=...)` | Readable nonempty file, declared choices and collision rules |
 | `env.validate()` | Same static checks and presence of a named custom character file |
 | `env.validate(blender=True)` | Also opens a private copy, checks selected camera and device, binds the chosen actor and checks default placement. Returns declared cameras after checking them, or discovers usable perspective cameras when unindexed. |
 | `env.reset()` | Repeats static resolution, starts the normal worker, applies the initial actions and task, and returns a metered preview |
@@ -47,7 +78,7 @@ Run optional binding checks before reset or after close. They skip initial actio
 
 `SceneError.code` identifies host errors such as `SCENE_NOT_FOUND`, `SCENE_UNREADABLE`, `INVALID_SCENE_MANIFEST`, `INVALID_COLLISION_RULES` and `UNSUPPORTED_LIGHTING`. An undeclared camera in an indexed scene fails with `CAMERA_NOT_FOUND`. Blender startup errors use `SimulationError.code`, including `SCENE_LOAD_FAILED`, `CAMERA_NOT_FOUND`, `INVALID_CAMERA`, `DEVICE_UNAVAILABLE`, `ACTOR_BIND_FAILED`, `DEFAULT_SUPPORT_FAILED` and `INVALID_INITIAL_STATE`. A missing local executable or custom character file can raise `FileNotFoundError`. For detailed Blender traces attach a Recorder before reset.
 
-The recorder stores the resolved camera name, condition and a digest of the parsed scene metadata and selection. Replay verifies the digest alongside the blend and rule hashes. Legacy recordings retain their original input checks. A manifest is an asset author's declaration. The SDK cannot verify that a label describes the light visually.
+The recorder stores the starting choice, lighting condition and a digest covering the resolved camera and scene metadata. Changes to the published bindings can invalidate older recordings. Keep the original manifests with the corresponding assets for replay. Replay verifies the digest alongside the blend and rule hashes. Replay rejects incompatible recording formats and missing scene selection hashes before starting Blender. A manifest is an asset author's declaration. The SDK cannot verify that a label describes the light visually.
 
 ## Reserved Blender layout for future dual lighting
 

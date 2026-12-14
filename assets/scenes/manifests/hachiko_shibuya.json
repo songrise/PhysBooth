@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "hachiko_shibuya",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

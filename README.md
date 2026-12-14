@@ -56,7 +56,7 @@ with PhysBooth(device="gpu", width=1152, samples=48) as env:
     photo = env.shoot()
 ```
 
-Set `samples` and `final_samples` independently (1–4096). Omitting either uses its preset limit. These four options also work in experiment JSON or YAML. Recordings store both preset names and resolved sample limits. Older recordings without preset names or with the former `fast` name replay via `draft` with their saved sample limits. The 10 s cap can affect pixel matching on these recordings.
+Set `samples` and `final_samples` independently (1–4096). Omitting either uses its preset limit. These four options also work in experiment JSON or YAML. Recordings store both preset names and resolved sample limits. Replay requires both preset names and rejects unknown presets.
 
 ### Viewing camera status
 
@@ -137,19 +137,18 @@ Starting with 0.1.3, remove `Budget` imports and move any `budget` entries from 
 ```python
 from physbooth import PhysBooth, SceneCatalog
 
-catalog = SceneCatalog()  # same PHYSBOOTH_ASSETS as PhysBooth
-for info in catalog.list():
-    print(info.id, info.cameras, info.default_lighting, info.lighting_conditions)
-
-# Works with an existing library without manifests.
-info = catalog.validate("record_shop")
-with PhysBooth(scene=info.id, lighting_condition=info.default_lighting) as env:
-    print(env.validate(blender=True).cameras)  # optional private binding, no capture
+catalog = SceneCatalog()
+choices = catalog.options("american_classroom")
+print(choices.initial_viewports, choices.lighting_conditions)
+start = "near_windows" if "near_windows" in choices.initial_viewports else "default"
+with PhysBooth("american_classroom", initial_viewport=start,
+               lighting_condition=choices.lighting_condition,
+               camera="sony_a7_matrix") as env:
     first = env.reset()
-    print(env.lighting_condition)
+    print(first.scene_options)  # also available as env.planner.scene_options
 ```
 
-The catalog and `env.validate()` run on the host. Only `validate(blender=True)` starts a disposable worker. The optional [scene manifest](docs/scene-catalog.md) declares camera names and a single authored `day` or `night` condition. Unlabeled scenes report `None` and retain their authored lighting. Explicit unsupported choices fail before Blender starts. This version reserves the selection API for future lighting variants. The SDK never changes the scene's light rig to approximate another condition.
+Use `initial_viewport` for the starting position and `camera` for the simulated camera profile. Supply the planner with `catalog.options(scene)` to let it choose a starting viewpoint and lighting condition before launch. The [scene manifest](docs/scene-catalog.md) binds each semantic ID to a camera in the asset. Unlabeled scenes report an empty lighting list and keep the saved lighting. Unsupported choices fail before Blender starts. Use `env.validate(blender=True)` for optional host-side binding checks.
 
 ### Local assets
 
@@ -161,7 +160,7 @@ export PHYSBOOTH_ASSETS="$PWD/assets-local"
 python examples/afterhours.py
 ```
 
-The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the local Ariel character. It writes `initial.jpg`, `view.jpg` and `portrait.jpg` in the working directory. Custom scenes use `scenes/<id>.blend`, an unparented perspective camera called `MainCamera` by default and optional `scenes/collision/<id>.json`. Choose a different camera with `camera_name=`. The inventory records available assets. Compatibility varies by scene and rig.
+The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the local Ariel character. It writes `initial.jpg`, `view.jpg` and `portrait.jpg` in the working directory. Custom scenes use `scenes/<id>.blend`, an unparented perspective camera called `MainCamera` by default and optional `scenes/collision/<id>.json`. Publish additional starting positions in the scene manifest and select one with `initial_viewport=`. The inventory records available assets. Compatibility varies by scene and rig.
 
 - To place the initial subject behind foreground furniture or on a narrow walkway, set the camera object's `pb_default_support_xyz` custom property to three world coordinates in metres at foot level. The simulator traces down from 1.9 m above that mark and requires an upward surface within 5 cm of the marked height. A blocked or missing support fails initialization. Cameras without a mark retain the viewfinder search. Explicit `target_uv` actions remain independent.
 - Choose `actor=None` for an empty scene or keep the default `"mannequin"` for dependency-free debugging. For local character assets use `"XBot"`, `"YBot"` (case-sensitive Mixamo file stems), a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`.
@@ -221,7 +220,7 @@ The counters include launch preparation, tracked actions, capture, rollback and 
 
 Use `exclusive_ms` for additive breakdowns. `inclusive_ms` includes nested work, so a preflash includes the Cycles renders it invokes. `sdk.ipc_wait` is the exchange time outside the measured worker transaction, including Blender startup on initialization, transport and diagnostic export. `sdk.processing` includes validation and request logging. A lost request has no confirmed worker timing.
 
-Version 0.2.1 adds [staging events and profiling](docs/staging.md#staging-logs-and-profiling-021). One attempt covers preflight, reference views, generation, lifting and pose application. For a compatible lifting service, the profile includes request-scoped PyTorch CUDA peaks and multiview consistency. Recordings from 0.2.0 remain readable.
+Version 0.2.1 adds [staging events and profiling](docs/staging.md#staging-logs-and-profiling-021). One attempt covers preflight, reference views, generation, lifting and pose application. For a compatible lifting service, the profile includes request-scoped PyTorch CUDA peaks and multiview consistency.
 
 ## Replay and offline comparison
 
@@ -247,7 +246,7 @@ For an optional two-light portrait with local assets, use `python examples/branc
 
 ### What replay checks
 
-Use trusted recordings, including the asset library. SHA-256 checks detect accidental edits. They do not authenticate a session. Version 0.2.0 adds sealed file digests for the manifest, event stream and retained images. Sessions from 0.1.4 and 0.1.5 can lack these file digests. The reader verifies event pairs, revision links and live checkpoint references. An incomplete or ambiguous transaction stops replay. Pre-execution rejections and confirmed rollbacks are listed as skipped requests.
+Use trusted recordings, including the asset library. SHA-256 checks detect accidental edits. They do not authenticate a session. Replay and the offline viewer require the current SDK, recording schema, protocol and contact algorithm. Each recording must contain digests for the manifest, event stream and any retained images. Record a new session after a format change. The reader verifies event pairs, revision links and live checkpoint references. An incomplete or ambiguous transaction stops replay. Pre-execution rejections and confirmed rollbacks are listed as skipped requests.
 
 Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes and, for 0.2.5 recordings, resolved scene metadata before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.
 

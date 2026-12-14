@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .catalog import SceneCatalog, SceneError, SceneInfo
+from .catalog import SceneCatalog, SceneError, SceneInfo, SceneOptions
 from .controls import Actor, Camera, Lighting
 from .equipment import PROFILES, Equipment
 from .profiling import request_stats
@@ -39,6 +39,7 @@ class Observation:
     image: Image.Image
     camera: dict
     results: list
+    scene_options: SceneOptions | None = None
 
     @property
     def viewfinder(self):
@@ -93,6 +94,7 @@ class PhysBooth:
         final_preset="high",
         samples=None,
         final_samples=None,
+        initial_viewport=None,
         camera_name=None,
         lighting_condition=None,
         assets=None,
@@ -178,6 +180,7 @@ class PhysBooth:
         )
         self._catalog = SceneCatalog(assets)
         self._assets = self._catalog.assets
+        self._requested_initial_viewport = initial_viewport
         self._requested_camera = camera_name
         self._requested_lighting = lighting_condition
         self._selection = None
@@ -198,7 +201,6 @@ class PhysBooth:
         self._camera = camera
         self._listeners = []
         self._expected_hashes = None
-        self._support_version = 3
         self._events = None
         self._seq = 0
         self.capabilities = {}
@@ -217,6 +219,7 @@ class PhysBooth:
             "camera",
             "actor",
             "camera_name",
+            "initial_viewport",
             "lighting_condition",
             "equipment",
             "simulation",
@@ -255,13 +258,23 @@ class PhysBooth:
 
     def _resolve_scene(self):
         return self._catalog._resolve(
-            self._scene, self._requested_camera, self._requested_lighting
+            self._scene, self._requested_camera, self._requested_lighting,
+            initial_viewport=self._requested_initial_viewport,
         )
 
     @property
     def scene_info(self) -> SceneInfo:
         """Host metadata, pinned for the life of an active worker."""
         return (self._selection or self._resolve_scene()).info
+
+    @property
+    def scene_options(self) -> SceneOptions:
+        """Semantic initial choices, pinned until the session closes."""
+        return (self._selection or self._resolve_scene()).options
+
+    @property
+    def initial_viewport(self):
+        return self.scene_options.initial_viewport
 
     @property
     def lighting_condition(self):
@@ -280,9 +293,7 @@ class PhysBooth:
             self._selection = selection
             try:
                 self._seq = 0
-                self._events = EventStream(
-                    [], self._description(), support_version=self._support_version
-                )
+                self._events = EventStream([], self._description())
                 self._start()
                 cameras = self._call("inspect_scene")
                 if selection.info.cameras_indexed:
@@ -308,6 +319,11 @@ class PhysBooth:
                 camera=eq.camera, lens=eq.lens, flash=eq.flash, lights=eq.inventory()
             )
         )
+        # Only explicit host camera overrides use a raw Blender name.
+        if self._requested_camera is not None:
+            start = {"camera_name": self._requested_camera}
+        else:
+            start = {"initial_viewport": self._requested_initial_viewport or "default"}
         return dict(
             scene=self._scene,
             actor=self._actor,
@@ -320,9 +336,7 @@ class PhysBooth:
                 for k, v in self._config.items()
                 if k not in ("equipment", "camera_name")
             },
-            camera_name=self._selection.camera
-            if self._selection
-            else self._config["camera_name"],
+            **start,
             lighting_condition=self._selection.lighting
             if self._selection
             else self._requested_lighting,
@@ -344,7 +358,6 @@ class PhysBooth:
             isinstance(x, Recorder) and x.diagnostics and x.images == "all"
             for x in self._events.listeners
         )
-        config["support_version"] = self._support_version
         config["profiling"] = self._events.profiling
         hashes = (
             {} if self._events.listeners or self._expected_hashes is not None else None
@@ -356,6 +369,8 @@ class PhysBooth:
             config["scene_origin"] = str(selected.path.parent)
             if selected.rules is not None:
                 config["collision_rules"] = selected.rules
+        if selected.support_xyz is not None:
+            config["default_support_xyz"] = selected.support_xyz
         config["actor"] = self._actor
         config["allow_staging_views"] = self._staging is not None
         if self._actor not in (None, "mannequin", "smplx"):
@@ -366,18 +381,15 @@ class PhysBooth:
         if hashes is not None:
             hashes["equipment"] = digest(config["equipment"])
             hashes["collision_rules"] = digest(config.get("collision_rules"))
-            hashes["scene_selection"] = digest(
-                dict(
-                    info=asdict(selected.info),
-                    camera=selected.camera,
-                    lighting=selected.lighting,
-                )
+            selection = dict(
+                info=asdict(selected.info),
+                camera=selected.camera,
+                lighting=selected.lighting,
             )
-            # Replays of pre-0.2.5 sessions still produce complete new recordings.
-            expected = self._expected_hashes
-            if expected is not None and "scene_selection" not in expected:
-                expected = dict(expected, scene_selection=hashes["scene_selection"])
-            if expected is not None and hashes != expected:
+            if selected.support_xyz is not None:
+                selection["default_support_xyz"] = selected.support_xyz
+            hashes["scene_selection"] = digest(selection)
+            if self._expected_hashes is not None and hashes != self._expected_hashes:
                 raise ValueError(
                     "Asset, scene selection, collision rules or equipment checksum mismatch"
                 )
@@ -609,7 +621,9 @@ class PhysBooth:
                 if op == "release":
                     events.handles.pop(fields["handle"], None)
             if image is not None:
-                return Observation(image, message["camera"], message.get("results", []))
+                return Observation(
+                    image, message["camera"], message.get("results", []), self.scene_options
+                )
             return message.get("result")
 
     def reset(self):
@@ -619,11 +633,7 @@ class PhysBooth:
             try:
                 start = time.monotonic()
                 self._selection = self._resolve_scene()
-                self._events = EventStream(
-                    self._listeners,
-                    self._description(),
-                    support_version=self._support_version,
-                )
+                self._events = EventStream(self._listeners, self._description())
                 self._start()
                 if self._events.profiling:
                     ms = 1000 * (time.monotonic() - start)
@@ -637,11 +647,7 @@ class PhysBooth:
                 return self.observe()
             except BaseException as exc:
                 if isinstance(exc, SceneError) and not self._events and self._listeners:
-                    self._events = EventStream(
-                        self._listeners,
-                        self._description(),
-                        support_version=self._support_version,
-                    )
+                    self._events = EventStream(self._listeners, self._description())
                 if self._events and not self._events.error:
                     self._events.error = True
                     self._events.emit(
@@ -749,6 +755,7 @@ class PlannerView:
     def __getattr__(self, key):
         if key in {
             "capabilities",
+            "scene_options",
             "observe",
             "shoot",
             "apply",

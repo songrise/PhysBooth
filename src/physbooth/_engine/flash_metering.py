@@ -82,18 +82,18 @@ def stationary_signature(scene):
                 shift_y=float(camera.data.shift_y), frame=int(scene.frame_current), subframe=float(scene.frame_subframe))
 
 
-def capture_signature(scene, state, settings, saved_flash, *, legacy=False):
+def capture_signature(scene, state, settings, saved_flash):
     from physbooth._engine.camera_meter_target import camera_meter_selection
     result = dict(nominal_camera=stationary_signature(scene),
                 exposure={key:state[key] for key in ('mode','iso','shutter_seconds','f_stop','exposure_compensation_ev')},
                 metering_method=settings['auto_exposure_metering'],
                 requested_flash=deepcopy(saved_flash), profile=deepcopy(settings['flash']))
-    if not legacy: result['metering_selection'] = camera_meter_selection(scene, state, settings)
+    result['metering_selection'] = camera_meter_selection(scene, state, settings)
     return result
 
 
-def validate_receipt(receipt, signature, legacy_signature=None):
-    if not isinstance(receipt, dict) or receipt.get('version') not in {1, 2} or type(receipt.get('available')) is not bool:
+def validate_receipt(receipt, signature):
+    if not isinstance(receipt, dict) or receipt.get('version') != 2 or type(receipt.get('available')) is not bool:
         raise ValueError('Invalid recorded flash preflash measurement')
     def match(a,b):
         if isinstance(a,dict) and isinstance(b,dict):
@@ -102,11 +102,10 @@ def validate_receipt(receipt, signature, legacy_signature=None):
         if isinstance(a,(int,float)) and not isinstance(a,bool) and isinstance(b,(int,float)) and not isinstance(b,bool):
             return math.isfinite(a) and math.isfinite(b) and math.isclose(a,b,rel_tol=1e-6,abs_tol=1e-5)
         return a==b
-    if receipt['version'] == 1 and legacy_signature is not None: signature = legacy_signature
     if not match(receipt.get('signature'), signature):
         raise ValueError('Replay flash preflash signature mismatch')
     if not receipt['available']:
-        if (receipt['version'] != 2 or not receipt.get('fallback_reason')
+        if (not receipt.get('fallback_reason')
                 or receipt.get('effective_output_level') != signature['requested_flash']['output_level']
                 or signature.get('metering_selection', {}).get('available') is not False):
             raise ValueError('Invalid unavailable preflash fallback')

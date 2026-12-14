@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "hong_kong",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

@@ -10,14 +10,13 @@ import bpy
 from mathutils import Vector
 
 from ..profiling import span
-from .actor import _allowed
+from .actor import _allowed, _blocks_support
 from .utils.collision_solver import _foot_vertices, _lowest_vertex
 
 UP = Vector((0, 0, 1))
 SIDES = ("left", "right")
 LEG = ("hip", "knee", "ankle")
 LIMITS = (5, 10, 12)
-SEAT_TRAVEL = 0.15
 FOOT_TRAVEL = 0.05
 CONTACT = 0.002
 
@@ -54,6 +53,8 @@ def _below(actor, point, above, depth):
     for _ in range(64):
         hit, p, n, _, obj, _ = actor.scene.ray_cast(graph, origin, -UP)
         if not hit or point.z - p.z > depth:
+            return None
+        if obj.name not in actor.owner.objects and _blocks_support(obj, actor.rules):
             return None
         if obj.name not in actor.owner.objects and _allowed(obj, actor.rules):
             return Surface(obj, p, n) if n.z >= 0.7 else None
@@ -118,49 +119,6 @@ class Seat:
         return min(
             s.gap(obj.matrix_world @ obj.data.vertices[i].co) for i, s in self.samples
         )
-
-
-@span("actor.seat_fit")
-def _fit_seat(actor, rig, anchor, info):
-    if actor.support_version >= 3:
-        from .seat_search import fit
-
-        return fit(actor, rig, anchor, info)
-
-    # v0.2.3 replay uses the original vertical-only fit.
-    mesh = next(o for o in rig.children if o.type == "MESH")
-    pelvis = _head(rig, "pelvis")
-    hits = []
-    for index, p in _underside(rig, mesh):
-        surface = _below(actor, p, SEAT_TRAVEL + 0.01, SEAT_TRAVEL + 0.01)
-        if not surface or abs(pelvis.z - surface.point.z) >= 0.35:
-            continue
-        if anchor is not None and abs(surface.point.z - anchor.z) > 0.04:
-            continue
-        hits.append((index, surface, surface.gap(p)))
-    # Group coherent patches, so a lone edge or point cannot act as a chair.
-    for _, ref, _ in sorted(hits, key=lambda item: item[2]):
-        patch = [
-            (i, s, g)
-            for i, s, g in hits
-            if s.obj == ref.obj
-            and s.normal.dot(ref.normal) > 0.94
-            and abs(ref.gap(s.point)) <= 0.015
-        ]
-        if len(patch) < 3:
-            continue
-        gaps = sorted(g for _, _, g in patch)
-        # Low quantile with a firm cap on residual penetration.
-        # Leave sub-millimetre clearance for skin deformation when lowering
-        # the knees. Never offset the root after fitting the feet.
-        dz = 0.001 - min(gaps[len(gaps) // 10], gaps[0] + 0.0002)
-        if abs(dz) > SEAT_TRAVEL:
-            continue
-        actor.mount.location.z += dz
-        actor.mount["support_z"] = ref.point.z
-        _update()
-        return Seat(mesh, [(i, s) for i, s, _ in patch])
-    return None
 
 
 def _snapshot(bones):
@@ -361,7 +319,10 @@ def place(actor, rig, target, anchor, requested):
         else ("bent_leg" if seated else "foot_default")
     )
     if seated:
-        seat = _fit_seat(actor, rig, anchor, info)
+        from .seat_search import fit
+
+        with span("actor.seat_fit"):
+            seat = fit(actor, rig, anchor, info)
         if seat:
             info.update(
                 mode="seated",
@@ -382,7 +343,7 @@ def place(actor, rig, target, anchor, requested):
     if anchor is None:
         hit = _below(actor, target, 0.18, 1.6)
         anchor = hit.point if hit else None
-    if seated and actor.support_version >= 3:
+    if seated:
         # Only fall back to grounding a crouch if the same floor extends to
         # the feet. Otherwise this would plant the feet on the rejected chair.
         from .seat_search import Z_LIMIT

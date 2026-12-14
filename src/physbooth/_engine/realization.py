@@ -1,6 +1,5 @@
 """Apply a canonical, already lifted pose without any proposal/model service."""
 
-from contextlib import nullcontext
 import json
 import math
 import os
@@ -13,7 +12,8 @@ from mathutils import Quaternion, Vector
 from ..profiling import span
 from ..pose import SMPLXPose, BODY, FINGERS
 from ..protocol import SUPPORT_MODES
-from .actor import _allowed, _import_rig
+from .actor import _import_rig
+from .support_contact import place
 
 HANDS = tuple(side + finger for side in ("left_", "right_") for finger in FINGERS)
 JOINTS = ("pelvis", *BODY, "jaw", "left_eye_smplhf", "right_eye_smplhf", *HANDS)
@@ -70,53 +70,6 @@ def _pelvis(rig):
     return rig.matrix_world @ rig.pose.bones["pelvis"].head
 
 
-def _support_below(actor, point):
-    origin = point + Vector((0, 0, 0.18))
-    graph = bpy.context.evaluated_depsgraph_get()
-    down = Vector((0, 0, -1))
-    for _ in range(64):
-        hit, p, n, _, obj, _m = actor.scene.ray_cast(graph, origin, down)
-        if not hit or point.z - p.z > 1.6:
-            return None
-        if obj.name not in actor.owner.objects and _allowed(obj, actor.rules):
-            return p if n.z >= 0.7 else None
-        origin = p + down * 0.002
-    return None
-
-
-def _seat_offset(rig):
-    # Rest the underside of the pelvis on an elevated support for seated poses.
-    pelvis = _pelvis(rig)
-    knees = [
-        rig.matrix_world @ rig.pose.bones[s + "_knee"].head for s in ("left", "right")
-    ]
-    if not all(abs(k.z - pelvis.z) < 0.21 for k in knees):
-        return None
-    mesh = next(o for o in rig.children if o.type == "MESH")
-    obj = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    points = [(obj.matrix_world @ v.co) - pelvis for v in obj.data.vertices]
-    lows = [p.z for p in points if p.x * p.x + p.y * p.y < 0.14**2 and -0.25 < p.z < 0]
-    return -min(lows) if lows else None
-
-
-def _legacy_contact(actor, rig, target, anchor, options):
-    with span("actor.support_contact") if options["contact"] else nullcontext():
-        if anchor is None and options["contact"]:
-            anchor = _support_below(actor, target)
-        if anchor is not None:
-            actor.mount.location.x += anchor.x - target.x
-            actor.mount.location.y += anchor.y - target.y
-            actor.mount["support_z"] = anchor.z
-            if options["contact"]:
-                # A ground plane below the knees is a foot support, not a seat.
-                offset = _seat_offset(rig) if abs(target.z - anchor.z) < 0.35 else None
-                if offset is None:
-                    actor._ground(anchor.z, rig=rig)
-                else:
-                    actor.mount.location.z += anchor.z + offset - _pelvis(rig).z
-        bpy.context.view_layer.update()
-
-
 @span("actor.realize")
 def realize(actor, payload):
     if set(payload) - {"smplx", "target_uv", "support"}:
@@ -160,26 +113,13 @@ def realize(actor, payload):
     target = Vector(pose.translation) if pose.translation is not None else previous
     actor.mount.location += target - _pelvis(rig)
     bpy.context.view_layer.update()
-    contacts = None
-    seated = None
-    if actor.support_version == 1:
-        _legacy_contact(actor, rig, target, anchor, options)
-    else:
-        from .support_contact import place
-
-        contacts, seated = place(
-            actor, rig, target, anchor, payload.get("support", "auto")
-        )
+    contacts, seated = place(actor, rig, target, anchor, payload.get("support", "auto"))
     results = {}
     if options["collision"]:
         with span("actor.collision_resolution"):
             from .utils.collision_solver import CollisionSolver
 
-            meshes = [
-                o
-                for o in actor.scene.objects
-                if o.name not in actor.owner.objects and _allowed(o, actor.rules)
-            ]
+            meshes = actor.collision_meshes()
             if meshes:
                 results = CollisionSolver(rig).resolve(
                     scene_meshes=meshes, seated=seated
@@ -195,7 +135,6 @@ def realize(actor, payload):
             transfer(rig, actor.rig, actor.joints)
             if (
                 actor.kind == "mixamo"
-                and contacts
                 and contacts["mode"] == "standing"
                 and contacts["status"] == "fitted"
             ):
@@ -205,4 +144,4 @@ def realize(actor, payload):
                 actor.rig.location.z += shift
                 contacts["retarget_offset_mm"] = round(shift * 1000, 3)
     bpy.context.view_layer.update()
-    return {"applied": True, "contact": contacts} if contacts else {"applied": True}
+    return {"applied": True, "contact": contacts}

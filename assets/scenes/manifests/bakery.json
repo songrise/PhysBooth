@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "id": "bakery",
+  "initial_viewports": {
+    "default": "MainCamera",
+    "facing_counter": "AddCamera_1"
+  }
+}

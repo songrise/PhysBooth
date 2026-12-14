@@ -1,6 +1,6 @@
 """PhysBooth. Importing this package never loads Blender."""
 
-from .catalog import SceneCatalog, SceneInfo, SceneError
+from .catalog import SceneCatalog, SceneInfo, SceneOptions, SceneError
 from .pose import SMPLXPose, PoseCorrection, Rokoko
 from .equipment import Equipment
 from .profiling import Profiler
@@ -13,6 +13,7 @@ __all__ = [
     "PhysBooth",
     "SceneCatalog",
     "SceneInfo",
+    "SceneOptions",
     "SceneError",
     "Recorder",
     "Profiler",
