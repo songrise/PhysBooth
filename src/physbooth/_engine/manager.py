@@ -1,5 +1,6 @@
 """Bind the optics, subject anchors and portable lighting to one active scene."""
 
+from physbooth.catalog import SceneError
 from physbooth.profiling import span as _timed
 from pathlib import Path
 
@@ -14,13 +15,24 @@ from .lighting_tools import LightGroupManager, serialize_light_group_spec
 from .scene_tools import SceneManager
 
 
+def usable_camera(obj):
+    return (
+        obj.type == "CAMERA"
+        and obj.data.type == "PERSP"
+        and not obj.parent
+        and not obj.constraints
+    )
+
+
 @_timed("scene.load")
 def load_scene(config):
     if config.get("scene_file"):
         if "FINISHED" not in bpy.ops.wm.open_mainfile(
             filepath=config["scene_file"], use_scripts=False
         ):
-            raise RuntimeError("Could not open the private scene copy")
+            raise SceneError(
+                "SCENE_LOAD_FAILED", "Could not open the private scene copy"
+            )
         scene = bpy.context.scene
         # Recover relative images when the scene copy is outside the asset tree.
         for image in bpy.data.images:
@@ -34,10 +46,14 @@ def load_scene(config):
         scene = studio.build()
         scene["pb_studio"] = True
     cam = scene.objects.get(config["camera_name"])
-    if not cam or cam.type != "CAMERA" or cam.data.type != "PERSP":
-        raise ValueError("Requested perspective camera not found")
-    if cam.parent or cam.constraints:
-        raise ValueError("Select an unparented and unconstrained camera")
+    if not cam or cam.type != "CAMERA":
+        raise SceneError(
+            "CAMERA_NOT_FOUND", "Requested camera not found in the active scene"
+        )
+    if not usable_camera(cam):
+        raise SceneError(
+            "INVALID_CAMERA", "Select an unparented, unconstrained perspective camera"
+        )
     scene.camera = cam
     props = dict(config["equipment"]["settings"])
     props["seed"] = config["seed"]
@@ -74,10 +90,20 @@ class Manager:
         if fresh:
             self.scene_manager.load_standard_camera_config()
             if scene.cycles.device != config["device"].upper():
-                raise RuntimeError("Requested Cycles device unavailable")
+                raise SceneError(
+                    "DEVICE_UNAVAILABLE", "Requested Cycles device unavailable"
+                )
         bpy.context.view_layer.update()
         owner = self._get_current_collection()
-        self.actor = Actor(owner, config, fresh=fresh) if config["actor"] else None
+        try:
+            self.actor = Actor(owner, config, fresh=fresh) if config["actor"] else None
+        except SceneError:
+            raise
+        except (ValueError, RuntimeError, KeyError, OSError) as exc:
+            raise SceneError(
+                "ACTOR_BIND_FAILED",
+                "Check the character asset, rig and local dependencies",
+            ) from exc
         self._light_manager = LightGroupManager(collection_name=owner.name)
         self._refresh_collection_context(owner.name)
         self._update_smpl_joint_cache()

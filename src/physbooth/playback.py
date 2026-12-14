@@ -34,7 +34,8 @@ CONFIG_FIELDS = {
 def _check_config(manifest):
     cfg = manifest["config"].copy()
     require(
-        manifest["sdk"] in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", "0.2.2", "0.2.3", __version__),
+        manifest["sdk"]
+        in ("0.1.4", "0.1.5", "0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.2.4", __version__),
         "Unsupported recorder version",
     )
     if "correction" in cfg or "retargeter" in cfg:
@@ -53,11 +54,23 @@ def _check_config(manifest):
             "Invalid correction flags",
         )
         cfg["retargeter"] = Rokoko() if cfg["retargeter"] else None
-    if set(cfg) - {"correction", "retargeter"} == CONFIG_FIELDS:
+    if manifest["sdk"] == __version__:
+        require(
+            "lighting_condition" in cfg
+            and isinstance(manifest.get("hashes"), dict)
+            and "scene_selection" in manifest["hashes"],
+            "Missing recorded scene selection",
+        )
+    require(
+        cfg.get("lighting_condition") in (None, "day", "night"),
+        "Invalid lighting condition",
+    )
+    fields = set(cfg) - {"correction", "retargeter", "lighting_condition"}
+    if fields == CONFIG_FIELDS and manifest["sdk"] != __version__:
         # Legacy captures used only the sample override, even at high SPP.
         cfg = dict(cfg, preview_preset="draft", final_preset="draft")
     require(
-        set(cfg) - {"correction", "retargeter"}
+        set(cfg) - {"correction", "retargeter", "lighting_condition"}
         == CONFIG_FIELDS | {"preview_preset", "final_preset"},
         "Invalid recorded configuration",
     )
@@ -184,7 +197,9 @@ def replay(
     ) as env:
         env._expected_hashes = manifest["hashes"]
         version = manifest.get("support_version", 1)
-        require(type(version) is int and version in (1, 2, 3), "Unknown contact algorithm")
+        require(
+            type(version) is int and version in (1, 2, 3), "Unknown contact algorithm"
+        )
         env._support_version = version
         rec = env.attach(Recorder(dest, images="all", profiling=True))
         env.reset()

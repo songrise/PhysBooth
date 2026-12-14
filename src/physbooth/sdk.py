@@ -10,11 +10,12 @@ import subprocess
 import tempfile
 import threading
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from PIL import Image
 
+from .catalog import SceneCatalog, SceneError, SceneInfo
 from .controls import Actor, Camera, Lighting
 from .equipment import PROFILES, Equipment
 from .profiling import request_stats
@@ -92,7 +93,8 @@ class PhysBooth:
         final_preset="high",
         samples=None,
         final_samples=None,
-        camera_name="MainCamera",
+        camera_name=None,
+        lighting_condition=None,
         assets=None,
         blender=None,
         work_root=None,
@@ -164,7 +166,7 @@ class PhysBooth:
             equipment=kit,
             observation=obs.value,
             initial_state=json.loads(json.dumps(initial_state, allow_nan=False)),
-            camera_name=camera_name,
+            camera_name="MainCamera" if camera_name is None else camera_name,
             seed=seed,
             width=width,
             preview_preset=preview_preset,
@@ -174,9 +176,11 @@ class PhysBooth:
             device="cpu" if device == "cpu" else "gpu",
             threads=threads,
         )
-        self._assets = Path(
-            assets or os.environ.get("PHYSBOOTH_ASSETS", "assets-local")
-        ).absolute()
+        self._catalog = SceneCatalog(assets)
+        self._assets = self._catalog.assets
+        self._requested_camera = camera_name
+        self._requested_lighting = lighting_condition
+        self._selection = None
         self._scene, self._actor = scene, actor
         self._blender = blender or os.environ.get("PHYSBOOTH_BLENDER", "blender")
         self._root = Path(
@@ -213,6 +217,7 @@ class PhysBooth:
             "camera",
             "actor",
             "camera_name",
+            "lighting_condition",
             "equipment",
             "simulation",
             "task",
@@ -248,6 +253,52 @@ class PhysBooth:
             self._listeners.append(listener)
             return listener
 
+    def _resolve_scene(self):
+        return self._catalog._resolve(
+            self._scene, self._requested_camera, self._requested_lighting
+        )
+
+    @property
+    def scene_info(self) -> SceneInfo:
+        """Host metadata, pinned for the life of an active worker."""
+        return (self._selection or self._resolve_scene()).info
+
+    @property
+    def lighting_condition(self):
+        return (self._selection or self._resolve_scene()).lighting
+
+    def validate(self, *, blender=False) -> SceneInfo:
+        """Check scene selection and assets. Optionally bind a private scene without a capture."""
+        with self._lock:
+            if self._process is not None:
+                raise RuntimeError("Validate before reset() or after close()")
+            selection = self._resolve_scene()
+            if self._actor not in (None, "mannequin", "smplx"):
+                _asset(self._assets, "human", self._actor)
+            if not blender:
+                return selection.info
+            self._selection = selection
+            try:
+                self._seq = 0
+                self._events = EventStream(
+                    [], self._description(), support_version=self._support_version
+                )
+                self._start()
+                cameras = self._call("inspect_scene")
+                if selection.info.cameras_indexed:
+                    missing = set(selection.info.cameras) - set(cameras)
+                    if missing:
+                        raise SceneError(
+                            "CAMERA_NOT_FOUND",
+                            f"Unusable declared cameras: {sorted(missing)}",
+                        )
+                    return selection.info
+                return replace(
+                    selection.info, cameras=tuple(cameras), cameras_indexed=True
+                )
+            finally:
+                self.close()
+
     def _description(self):
         eq = self.equipment
         equipment = (
@@ -264,31 +315,47 @@ class PhysBooth:
             task=self._task.to_dict(),
             simulation=asdict(self.simulation),
             equipment=equipment,
-            **{k: v for k, v in self._config.items() if k != "equipment"},
+            **{
+                k: v
+                for k, v in self._config.items()
+                if k not in ("equipment", "camera_name")
+            },
+            camera_name=self._selection.camera
+            if self._selection
+            else self._config["camera_name"],
+            lighting_condition=self._selection.lighting
+            if self._selection
+            else self._requested_lighting,
         )
 
     def _prepare(self, folder):
-        config = dict(self._config, task=self._task.to_dict())
+        selected = self._selection
+        config = dict(
+            self._config,
+            task=self._task.to_dict(),
+            camera_name=selected.camera,
+            lighting_condition=selected.lighting,
+        )
         config["diagnostics"] = any(
-            isinstance(x, Recorder) and x.diagnostics for x in self._listeners
+            isinstance(x, Recorder) and x.diagnostics for x in self._events.listeners
         )
         self._stage_diagnostics = config["diagnostics"]
         self._stage_images = any(
             isinstance(x, Recorder) and x.diagnostics and x.images == "all"
-            for x in self._listeners
+            for x in self._events.listeners
         )
         config["support_version"] = self._support_version
         config["profiling"] = self._events.profiling
-        hashes = {} if self._listeners else None
-        if self._scene != "studio":
-            scene = _asset(self._assets, "scenes", self._scene)
-            config["scene_file"] = _snapshot_asset(scene, folder, "input.blend", hashes)
-            config["scene_origin"] = str(scene.parent)
-            rules = self._assets / "scenes/collision" / (self._scene + ".json")
-            if rules.is_file():
-                config["collision_rules"] = json.loads(rules.read_text())[
-                    "collision_rules"
-                ]
+        hashes = (
+            {} if self._events.listeners or self._expected_hashes is not None else None
+        )
+        if selected.path is not None:
+            config["scene_file"] = _snapshot_asset(
+                selected.path, folder, "input.blend", hashes
+            )
+            config["scene_origin"] = str(selected.path.parent)
+            if selected.rules is not None:
+                config["collision_rules"] = selected.rules
         config["actor"] = self._actor
         config["allow_staging_views"] = self._staging is not None
         if self._actor not in (None, "mannequin", "smplx"):
@@ -299,9 +366,20 @@ class PhysBooth:
         if hashes is not None:
             hashes["equipment"] = digest(config["equipment"])
             hashes["collision_rules"] = digest(config.get("collision_rules"))
-            if self._expected_hashes is not None and hashes != self._expected_hashes:
+            hashes["scene_selection"] = digest(
+                dict(
+                    info=asdict(selected.info),
+                    camera=selected.camera,
+                    lighting=selected.lighting,
+                )
+            )
+            # Replays of pre-0.2.5 sessions still produce complete new recordings.
+            expected = self._expected_hashes
+            if expected is not None and "scene_selection" not in expected:
+                expected = dict(expected, scene_selection=hashes["scene_selection"])
+            if expected is not None and hashes != expected:
                 raise ValueError(
-                    "Asset, collision rules or equipment checksum mismatch"
+                    "Asset, scene selection, collision rules or equipment checksum mismatch"
                 )
             self._events.emit("session.prepared", seq=0, hashes=hashes)
         (folder / "session.json").write_text(json.dumps(config, allow_nan=False))
@@ -384,7 +462,7 @@ class PhysBooth:
             self._seq += 1
             seq = self._seq
             stage = events.stage if op in ("staging_views", "apply") else None
-            tracked = op not in ("schemas", "status", "staging_views")
+            tracked = op not in ("schemas", "status", "staging_views", "inspect_scene")
             started = time.monotonic()
 
             exchange = image_ms = 0.0
@@ -446,8 +524,12 @@ class PhysBooth:
                     details["new_task"] = fields["task"]
                 if "handle" in fields:
                     handle = fields["handle"]
-                    if type(handle) is not str or not re.fullmatch("[0-9a-f]{32}", handle):
-                        raise ValueError("Expected a checkpoint handle from save_state()")
+                    if type(handle) is not str or not re.fullmatch(
+                        "[0-9a-f]{32}", handle
+                    ):
+                        raise ValueError(
+                            "Expected a checkpoint handle from save_state()"
+                        )
                     cp, target = events.handles.get(handle, (None, None))
                     details.update(checkpoint=cp, target_state=target)
                 packet = encode(dict(version=VERSION, seq=seq, op=op, **fields))
@@ -491,6 +573,8 @@ class PhysBooth:
                     if code == "INVALID_ACTION"
                     else "Simulation execution failed"
                 )
+                if op in ("initialize", "inspect_scene"):
+                    why = f"{self._scene} ({self._selection.camera}): {message.get('diagnostic', why)}"
                 raise SimulationError(
                     f"{why} ({op} #{seq})", code=code, seq=seq, rolled_back=rollback
                 )
@@ -532,13 +616,14 @@ class PhysBooth:
         with self._lock:
             self.close()
             self._seq = 0
-            self._events = EventStream(
-                self._listeners,
-                self._description(),
-                support_version=self._support_version,
-            )
             try:
                 start = time.monotonic()
+                self._selection = self._resolve_scene()
+                self._events = EventStream(
+                    self._listeners,
+                    self._description(),
+                    support_version=self._support_version,
+                )
                 self._start()
                 if self._events.profiling:
                     ms = 1000 * (time.monotonic() - start)
@@ -550,13 +635,19 @@ class PhysBooth:
                     )
                 self.capabilities = self._call("initialize")
                 return self.observe()
-            except BaseException:
+            except BaseException as exc:
+                if isinstance(exc, SceneError) and not self._events and self._listeners:
+                    self._events = EventStream(
+                        self._listeners,
+                        self._description(),
+                        support_version=self._support_version,
+                    )
                 if self._events and not self._events.error:
                     self._events.error = True
                     self._events.emit(
                         "session.failed",
                         seq=self._seq,
-                        code="STARTUP_FAILED",
+                        code=getattr(exc, "code", "STARTUP_FAILED"),
                         fatal=True,
                     )
                 self.close()
@@ -645,6 +736,7 @@ class PhysBooth:
                 self._temp.cleanup()
                 self._temp = None
             self.capabilities = {}
+            self._selection = None
 
 
 class PlannerView:

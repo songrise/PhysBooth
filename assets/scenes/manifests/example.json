@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "example",
+  "default_camera": "MainCamera",
+  "cameras": ["MainCamera", "SideCamera"],
+  "lighting": {
+    "default": "night",
+    "conditions": ["night"]
+  }
+}

@@ -1,4 +1,4 @@
-# PhysBooth 0.2.4
+# PhysBooth 0.2.5
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 
@@ -132,6 +132,27 @@ Starting with 0.1.3, remove `Budget` imports and move any `budget` entries from 
 
 ## Scenes and subjects
 
+### Discover and validate a scene (0.2.5)
+
+```python
+from physbooth import PhysBooth, SceneCatalog
+
+catalog = SceneCatalog()  # same PHYSBOOTH_ASSETS as PhysBooth
+for info in catalog.list():
+    print(info.id, info.cameras, info.default_lighting, info.lighting_conditions)
+
+# Works with an existing library without manifests.
+info = catalog.validate("record_shop")
+with PhysBooth(scene=info.id, lighting_condition=info.default_lighting) as env:
+    print(env.validate(blender=True).cameras)  # optional private binding, no capture
+    first = env.reset()
+    print(env.lighting_condition)
+```
+
+The catalog and `env.validate()` run on the host. Only `validate(blender=True)` starts a disposable worker. The optional [scene manifest](docs/scene-catalog.md) declares camera names and a single authored `day` or `night` condition. Unlabeled scenes report `None` and retain their authored lighting. Explicit unsupported choices fail before Blender starts. This version reserves the selection API for future lighting variants. The SDK never changes the scene's light rig to approximate another condition.
+
+### Local assets
+
 For the existing local asset library, link individual files into the ignored `assets-local/` directory. The helper refuses to overwrite unrelated files. The SDK reads scene and G9 input files into private working copies before loading them. Keep the source library mounted for external textures. The package contains no third-party blends.
 
 ```sh
@@ -143,7 +164,8 @@ python examples/afterhours.py
 The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the local Ariel character. It writes `initial.jpg`, `view.jpg` and `portrait.jpg` in the working directory. Custom scenes use `scenes/<id>.blend`, an unparented perspective camera called `MainCamera` by default and optional `scenes/collision/<id>.json`. Choose a different camera with `camera_name=`. The inventory records available assets. Compatibility varies by scene and rig.
 
 - To place the initial subject behind foreground furniture or on a narrow walkway, set the camera object's `pb_default_support_xyz` custom property to three world coordinates in metres at foot level. The simulator traces down from 1.9 m above that mark and requires an upward surface within 5 cm of the marked height. A blocked or missing support fails initialization. Cameras without a mark retain the viewfinder search. Explicit `target_uv` actions remain independent.
-- Choose `actor=None`, `"mannequin"`, a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`. The asset helper also links older character files. Mixamo rigs are currently unsupported.
+- Choose `actor=None` for an empty scene or keep the default `"mannequin"` for dependency-free debugging. For local character assets use `"XBot"`, `"YBot"` (case-sensitive Mixamo file stems), a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`.
+- Place the licensed Bot files in `$PHYSBOOTH_ASSETS/human/`. Direct placement and rig-local joint control work without Rokoko. For example, call `env.actor.set_pose({"yaw_deg": 15, "joints": {"left_elbow": [0, 20, 0]}})` after resetting `PhysBooth(actor="XBot")`. Both Bots report `mixamo` and 52 joint names. Use `retargeter=Rokoko()` with the SMPL-X data for [canonical poses and language staging](docs/staging.md).
 - `env.actor.set_pose({"joints": {"right_elbow": [-40, 0, 0]}})` assigns rig-local XYZ Euler angles in degrees. A pose may also specify camera-relative `yaw_deg` or a `target_uv` for placement on a visible upward surface. The lowest evaluated mesh point sets ground height. This does not guarantee balance or seated support. G9 also supports `env.actor.look_at_camera()` on compatible eye rigs.
 - For SMPL-X set `PHYSBOOTH_SMPLX_DATA` to a licensed add-on data directory containing `smplx_model_20230302.blend`. Supply `body_pose` as 21 axis-angle vectors in radians in SMPL-X body order. The optional `anatomical` and `collision` corrections are specific to this adapter.
 - Use `env.actor.set_pose(SMPLXPose(...), support="auto")` for complete canonical poses. Both direct poses and language staging support [visual contact fitting](docs/staging.md#visual-support-fitting) with `auto`, `standing`, `seated` or `none`. Configure `PoseCorrection` and optional `Rokoko()` on the host, independently of language staging.
@@ -227,6 +249,6 @@ For an optional two-light portrait with local assets, use `python examples/branc
 
 Use trusted recordings, including the asset library. SHA-256 checks detect accidental edits. They do not authenticate a session. Version 0.2.0 adds sealed file digests for the manifest, event stream and retained images. Sessions from 0.1.4 and 0.1.5 can lack these file digests. The reader verifies event pairs, revision links and live checkpoint references. An incomplete or ambiguous transaction stops replay. Pre-execution rejections and confirmed rollbacks are listed as skipped requests.
 
-Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.
+Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes and, for 0.2.5 recordings, resolved scene metadata before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.
 
 `replay.json` compares action batches, task transitions, counters, public receipts and camera values using a numeric tolerance of 1e-5 (absolute and relative). Pixel verification uses the SHA-256 of the original uncompressed RGB bytes, including when images were omitted. Retain PNGs to also measure mean and maximum absolute channel differences on the 8-bit scale. GPU and denoiser variability can change pixels. Use `--strict-pixels` to fail after writing the report on any RGB mismatch. The HTML reports pre-JPEG differences. Source recordings remain untouched.

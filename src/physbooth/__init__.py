@@ -1,5 +1,6 @@
 """PhysBooth. Importing this package never loads Blender."""
 
+from .catalog import SceneCatalog, SceneInfo, SceneError
 from .pose import SMPLXPose, PoseCorrection, Rokoko
 from .equipment import Equipment
 from .profiling import Profiler
@@ -7,9 +8,12 @@ from .protocol import action_schemas
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task
 
-__version__ = "0.2.4"
+__version__ = "0.2.5"
 __all__ = [
     "PhysBooth",
+    "SceneCatalog",
+    "SceneInfo",
+    "SceneError",
     "Recorder",
     "Profiler",
     "replay",

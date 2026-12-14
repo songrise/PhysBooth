@@ -13,7 +13,7 @@ def prepare(session, count, uv):
     if type(count) is not int or not 1 <= count <= 3:
         raise ValueError("Invalid staging view count")
     actor = session.manager.actor
-    if actor.kind == "genesis9":
+    if actor.kind in ("genesis9", "mixamo"):
         # Validate the local rig and add-on before any external proposal requests.
         from .rokoko import _register
         from .realization import _source

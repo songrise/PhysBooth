@@ -84,6 +84,11 @@ def transfer(source, target, joints):
     src, dst = _copy(source), _copy(target)
     keys = ("pelvis", *BODY, *HANDS)
     try:
+        if target.get("pb_kind") == "mixamo":
+            # _copy strips object transforms. Bake the FBX axis conversion and
+            # centimetre scale into the scratch rest rig, excluding placement.
+            dst.data.transform(target.matrix_local.to_3x3().to_4x4())
+            layer.update()
         for key in keys:
             bone = src.pose.bones[key]
             q = bone.matrix_basis.to_quaternion()

@@ -12,13 +12,14 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bpy
+from physbooth.catalog import SceneError
 from physbooth.profiling import profile_request, span
 from physbooth.rendering import render_capture
 from physbooth.tasks import Task
 from physbooth._engine.task_runtime import TaskRuntime
 from physbooth.protocol import VERSION, encode, receive, validate
 from physbooth._engine import camera_exposure
-from physbooth._engine.manager import Manager
+from physbooth._engine.manager import Manager, usable_camera
 from physbooth._engine.execution_contract import camera_action_segments
 from physbooth._engine.photographer_api import PhotographerAPI
 
@@ -194,10 +195,21 @@ class Session:
         camera_exposure.start_trace(None, enabled=False)
         self.contacts = []
         op = request["op"]
-        if op == "initialize":
+        if op in ("initialize", "inspect_scene"):
             self.bind(True)
+            if op == "inspect_scene":
+                return {
+                    "result": sorted(
+                        o.name for o in bpy.context.scene.objects if usable_camera(o)
+                    )
+                }
             self.runtime = TaskRuntime(self)
-            self.runtime.initialize()
+            try:
+                self.runtime.initialize()
+            except (ValueError, TypeError) as exc:
+                raise SceneError(
+                    "INVALID_INITIAL_STATE", "Check task, equipment and initial actions"
+                ) from exc
             return {"result": self.capabilities()}
         rt = self.runtime
         if op == "staging_views":
@@ -323,7 +335,7 @@ def main():
                     and request["op"] not in ("schemas", "status"),
                 ):
                     reply = session.transaction(request)
-                if request["op"] not in ("schemas", "status"):
+                if request["op"] not in ("schemas", "status", "inspect_scene"):
                     reply["usage"] = session.runtime.usage
                     if session.config.get("diagnostics"):
                         try:
@@ -336,13 +348,25 @@ def main():
                 packet = encode(dict(**response, ok=True, **reply))
             except Exception as exc:
                 traceback.print_exc()
+                error = (
+                    "INVALID_ACTION"
+                    if isinstance(exc, (ValueError, TypeError))
+                    else "EXECUTION_FAILED"
+                )
+                if request["op"] in ("initialize", "inspect_scene"):
+                    if isinstance(exc, SceneError):
+                        error = exc.code
+                        response["diagnostic"] = str(exc)
+                    else:
+                        error = "SCENE_LOAD_FAILED"
+                        response["diagnostic"] = (
+                            "Could not initialize scene. Check Blender's worker log."
+                        )
                 packet = encode(
                     dict(
                         **response,
                         ok=False,
-                        error="INVALID_ACTION"
-                        if isinstance(exc, (ValueError, TypeError))
-                        else "EXECUTION_FAILED",
+                        error=error,
                         rolled_back=session.rolled_back,
                         fatal=session.fatal,
                     )

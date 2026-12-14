@@ -193,5 +193,16 @@ def realize(actor, payload):
             from .rokoko import transfer
 
             transfer(rig, actor.rig, actor.joints)
+            if (
+                actor.kind == "mixamo"
+                and contacts
+                and contacts["mode"] == "standing"
+                and contacts["status"] == "fitted"
+            ):
+                # The Bot's leg length differs from the canonical source. Move
+                # only the visible rig, keeping the fitted proxy on its support.
+                shift = actor.mount["support_z"] - actor._lowest_z()
+                actor.rig.location.z += shift
+                contacts["retarget_offset_mm"] = round(shift * 1000, 3)
     bpy.context.view_layer.update()
     return {"applied": True, "contact": contacts} if contacts else {"applied": True}

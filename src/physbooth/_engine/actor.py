@@ -8,12 +8,13 @@ import os
 from pathlib import Path
 
 import bpy
-from mathutils import Euler, Quaternion, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 import numpy as np
 
+from ..catalog import SceneError
 from ..protocol import number
 from ..pose import BODY
-from .rig_profiles import genesis9_components, rig_kind
+from .rig_profiles import MIXAMO_BONES, rig_components, rig_kind
 from .scene_visibility import camera_surface_kind
 from .studio import mannequin
 
@@ -26,6 +27,29 @@ for side in ("left_", "right_"):
         ("foot", "ankle"),
     ):
         ANCHORS[side + key] = side + joint
+
+
+def _blue_ybot(components):
+    # Match XBot's darker joint tint and polished finish on the private copy.
+    colors = {"Alpha_Surface": (0.32, 0.68, 0.95), "Alpha_Joints": (0.128, 0.272, 0.38)}
+    for obj in components:
+        part = obj.name.split(".")[0]
+        if obj.type != "MESH" or part not in colors:
+            continue
+        for material in obj.data.materials:
+            if not material or not material.use_nodes:
+                continue
+            for node in material.node_tree.nodes:
+                if node.type != "BSDF_PRINCIPLED":
+                    continue
+                base = node.inputs["Base Color"]
+                if not base.is_linked:
+                    color = (*colors[part], base.default_value[3])
+                    base.default_value = color
+                    material.diffuse_color = color
+                if part == "Alpha_Joints":
+                    node.inputs["Metallic"].default_value = 0.6
+                    node.inputs["Roughness"].default_value = 0.2
 
 
 @_timed("actor.load")
@@ -47,14 +71,23 @@ def _import_rig(owner, config):
     rigs = [
         obj
         for obj in objects
-        if obj.type == "ARMATURE" and (smpl or rig_kind(obj) == "genesis9")
+        if obj.type == "ARMATURE" and (smpl or rig_kind(obj) in ("genesis9", "mixamo"))
     ]
     if len(rigs) != 1:
         raise ValueError(
-            "Expected one supported rig (native Genesis 9 or canonical SMPL-X)"
+            "Expected one supported rig (Genesis 9, Mixamo or canonical SMPL-X)"
         )
     rig = rigs[0]
-    components = objects if smpl else genesis9_components(objects, rig)
+    kind = "smplx" if smpl else rig_kind(rig)
+    components = objects if smpl else rig_components(objects, rig)
+    if kind == "mixamo":
+        # The Bot assets ship with a keyed Mixamo clip. Disconnect it only on
+        # the appended armature so frame changes cannot overwrite SDK poses.
+        rig.animation_data_clear()
+        if config["actor"] == "YBot":
+            _blue_ybot(components)
+        for bone in rig.pose.bones:
+            bone.matrix_basis = Matrix.Identity(4)
     for obj in components:
         if obj.type in {"MESH", "ARMATURE", "CURVES", "EMPTY", "CURVE"}:
             owner.objects.link(obj)
@@ -63,7 +96,7 @@ def _import_rig(owner, config):
         and (rig.animation_data.action or rig.animation_data.nla_tracks)
     ):
         raise ValueError("Expected an unparented static armature")
-    rig["pb_kind"] = "smplx" if smpl else "genesis9"
+    rig["pb_kind"] = kind
     return rig
 
 
@@ -124,6 +157,8 @@ class Actor:
                 mapping = json.loads(
                     (Path(__file__).parents[1] / "profiles/genesis9.json").read_text()
                 )["bone_map"]
+            elif self.kind == "mixamo":
+                mapping = MIXAMO_BONES
             self.joints = {
                 key: self.rig.pose.bones[bone]
                 for key, bone in mapping.items()
@@ -131,18 +166,25 @@ class Actor:
             }
         if fresh:
             bpy.context.view_layer.update()
-            if self.kind == "genesis9":
-                # Move out of the native T pose using each arm's own rest basis.
+            if self.kind in ("genesis9", "mixamo"):
+                # Rotate about the mount's Y axis, even for Y-up imported rigs.
+                upstage = self.rig.matrix_local.to_quaternion().inverted() @ Vector(
+                    (0, 1, 0)
+                )
                 for side, sign in (("left_", 1), ("right_", -1)):
                     joint = self.joints[side + "shoulder"]
-                    axis = joint.bone.matrix_local.to_quaternion().inverted() @ Vector(
-                        (0, 1, 0)
-                    )
+                    axis = joint.bone.matrix_local.to_quaternion().inverted() @ upstage
                     joint.rotation_mode = "QUATERNION"
                     joint.rotation_quaternion = Quaternion(
                         axis, sign * math.radians(76)
                     )
-            self.place_default()
+            try:
+                self.place_default()
+            except (TypeError, ValueError) as exc:
+                raise SceneError(
+                    "DEFAULT_SUPPORT_FAILED",
+                    "Check the camera's support mark and visible floor, or select another camera",
+                ) from exc
 
     @_timed("actor.support")
     def _support(self, uv):
@@ -179,7 +221,9 @@ class Actor:
             mark = _vec(tuple(anchor))
             point = self._upward_hit(mark + Vector((0, 0, 1.9)), Vector((0, 0, -1)))
             if abs(point.z - mark.z) > 0.05:
-                raise ValueError("Default support is obstructed or no longer at its marked height")
+                raise ValueError(
+                    "Default support is obstructed or no longer at its marked height"
+                )
         else:
             for uv in [
                 (0.5, 0.06),
@@ -203,8 +247,7 @@ class Actor:
         self.mount.rotation_euler.z = math.atan2(delta.x, -delta.y)
         self._ground(point.z)
 
-    @_timed("actor.ground")
-    def _ground(self, z, *, rig=None, max_shift=None):
+    def _lowest_z(self, rig=None):
         # Evaluated vertices, including shoes, with curve/hair helpers excluded.
         bpy.context.view_layer.update()
         graph = bpy.context.evaluated_depsgraph_get()
@@ -224,6 +267,11 @@ class Actor:
                 low = min(low, float((coords @ axis[:3]).min() + axis[3]))
         if not math.isfinite(low):
             raise ValueError("Actor has no visible evaluated mesh")
+        return low
+
+    @_timed("actor.ground")
+    def _ground(self, z, *, rig=None, max_shift=None):
+        low = self._lowest_z(rig)
         if max_shift is not None and abs(z - low) > max_shift:
             return False
         self.mount.location.z += z - low

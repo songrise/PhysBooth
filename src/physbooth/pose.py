@@ -81,4 +81,4 @@ class PoseCorrection:
 
 @dataclass(frozen=True)
 class Rokoko:
-    """Opt in to the installed Blender add-on for mapped Genesis 9 rigs."""
+    """Opt in to the installed Blender add-on for mapped Genesis 9 and Mixamo rigs."""
