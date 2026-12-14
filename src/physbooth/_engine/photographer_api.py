@@ -10,7 +10,6 @@ import math
 
 import bpy
 from mathutils import Quaternion, Vector
-from physbooth._engine.camera_tools import _move_with_collision
 from physbooth._engine.lighting_limits import DEFAULT_LIGHT_ENERGY_W, clamp_light_energy
 from physbooth._engine.execution_contract import validate_spot_metering
 
@@ -590,7 +589,7 @@ class PhotographerAPI:
         start_location = camera_wrapper._location.copy()
         camera_up = Vector((0.0, 0.0, 1.0))
         if self._use_physical_camera:
-            camera_wrapper._location = _move_with_collision(
+            camera_wrapper._location = camera_wrapper._resolve_movement(
                 start_location,
                 target_location,
             )

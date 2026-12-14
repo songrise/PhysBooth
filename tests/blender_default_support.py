@@ -45,6 +45,64 @@ class DefaultSupportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "upward support"):
             actor._upward_hit(Vector((1.6, 0, 1.9)), Vector((0, 0, -1)))
 
+    def test_camera_obstacles(self):
+        os.environ["PHYSBOOTH_BLENDER_DEVICE"] = "cpu"
+        config = dict(
+            camera_name="MainCamera", equipment={"settings": {}}, seed=0,
+            width=160, device="cpu", actor="mannequin", correction={},
+            collision_rules=[{"exclude_pattern": "Grass*"}, {"exclude_pattern": "Sphere*"}],
+        )
+        manager = Manager(config, fresh=True)
+        camera = manager.camera_wrapper
+        start = camera.location
+
+        def plane(name, distance):
+            bpy.ops.mesh.primitive_plane_add(
+                size=1, location=start + Vector((distance, 0, 0)), rotation=(0, 1.5707963, 0)
+            )
+            obj = bpy.context.object
+            obj.name = name
+            return obj
+
+        plane("Grass tuft", 0.2)
+        fog = plane("Medium", 0.4)
+        mat = bpy.data.materials.new("Volume only")
+        mat.use_nodes = True
+        tree = mat.node_tree
+        out = tree.nodes.get("Material Output")
+        tree.links.remove(out.inputs["Surface"].links[0])
+        volume = tree.nodes.new("ShaderNodeVolumeScatter")
+        tree.links.new(volume.outputs[0], out.inputs["Volume"])
+        fog.data.materials.append(mat)
+        proxy = plane("Proxy", 0.8)
+        proxy.hide_render = True
+        bpy.context.view_layer.update()
+        camera.truck(1, physical=True)
+        self.assertFalse(camera.last_movement["movement_limited"])
+        camera.location = start
+        proxy["a3pose_collision_only"] = True
+        camera.truck(1, physical=True)
+        self.assertAlmostEqual(camera.last_movement["actual_distance_m"], 0.7, places=5)
+        camera.location = start
+        camera.dolly(5, physical=True)
+        # Session subject remains solid despite the scene's Sphere* exclusion.
+        self.assertTrue(camera.last_movement["movement_limited"])
+        self.assertGreater(camera.last_movement["actual_distance_m"], 3.5)
+
+        bpy.ops.mesh.primitive_cube_add()
+        room = bpy.context.object
+        room.hide_viewport = room.hide_render = True
+        room["a3pose_collision_only"] = True
+        room["a3pose_room_boundary_v1"] = json.dumps(dict(
+            room_lower=[-2, -5, 0], room_upper=[2, 2, 3],
+            outer_lower=[-20] * 3, outer_upper=[20] * 3,
+        ))
+        camera = Manager(config, fresh=False).camera_wrapper
+        camera.truck(-3, physical=True)
+        self.assertAlmostEqual(camera.location.x, -1.9, places=5)
+        camera.truck(4, physical=True)
+        self.assertAlmostEqual(camera.location.x, 0.7, places=5)
+
     def test_camera_mark_and_explicit_placement(self):
         os.environ["PHYSBOOTH_BLENDER_DEVICE"] = "cpu"
         manager = Manager(dict(

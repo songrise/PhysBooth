@@ -114,6 +114,8 @@ The host owns task switching, equipment, reset and startup actions. Give a coope
 
 Choose `observation="photographic"` for images, camera readings and receipts or `"rgb_only"` for just RGB. The latter hides explicit metering tools and returns empty camera and result fields. Failure signals, tool descriptions and resource counters remain available.
 
+Camera motion follows the scene collision rules used for the subject. A pure volume boundary lets the camera pass. Solid obstacles can stop or redirect it. If the endpoint misses the target by at least 0.1 mm, the photographic receipt adds `"movement_limited": true`. Only host counters (`env.usage` and `env.task_usage`) include `camera_travel_m`. The `physbooth.camera` logger and recorder events (`camera_movements`) report each move's requested distance, actual displacement and endpoint error in metres. Distances are straight-line displacements even for orbits and slides.
+
 ### Experiment limits
 
 The external planner or benchmark runner decides when to stop and which checkpoints to keep. Read `planner.usage` for session totals and `planner.task_usage` for the current task. Both report the number of live checkpoints across the session. A successful nonempty action batch counts as one step, even if the planner made several model calls. Count planner rounds separately when needed.

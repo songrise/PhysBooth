@@ -169,7 +169,17 @@ class Session:
             with self.api._camera_action_batch() if batch else nullcontext():
                 for record in group:
                     with span("action." + record["action"]):
-                        results.append(self.action(record, setup=setup))
+                        camera = self.manager.camera_wrapper
+                        camera.last_movement = None
+                        result = self.action(record, setup=setup)
+                        movement = camera.last_movement
+                        if movement is not None:
+                            self.camera_movements.append(dict(
+                                action_index=len(results), action=record["action"], **movement
+                            ))
+                            if movement["movement_limited"]:
+                                result["movement_limited"] = True
+                        results.append(result)
                     before = self.runtime.verify(before, travel=not setup)
             if batch:
                 self.runtime.verify(before)
@@ -194,6 +204,7 @@ class Session:
         self.rolled_back = False
         camera_exposure.start_trace(None, enabled=False)
         self.contacts = []
+        self.camera_movements = []
         op = request["op"]
         if op in ("initialize", "inspect_scene"):
             self.bind(True)
@@ -310,6 +321,8 @@ class Session:
             reply = self.dispatch(request)
             if self.contacts:
                 reply["contacts"] = self.contacts
+            if self.camera_movements:
+                reply["camera_movements"] = self.camera_movements
             return reply
         except Exception:
             if rt:

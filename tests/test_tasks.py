@@ -213,3 +213,5 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(env.usage["captures"], 3)
             env.release_state(cp)
             self.assertEqual(env.usage["checkpoints"], 0)
+            self.assertIsNone(env.planner.camera.pedestal(-2))
+            self.assertNotIn("camera_travel_m", env.planner.usage)

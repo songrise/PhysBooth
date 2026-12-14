@@ -753,6 +753,10 @@ class PlannerView:
         self.camera, self.lighting, self.actor = env.camera, env.lighting, env.actor
 
     def __getattr__(self, key):
+        if key in ("usage", "task_usage"):
+            # Differencing host travel counters would disclose individual moves.
+            counts = getattr(self._env, key)
+            return {k: v for k, v in counts.items() if k != "camera_travel_m"}
         if key in {
             "capabilities",
             "scene_options",
@@ -762,8 +766,6 @@ class PlannerView:
             "step",
             "available_actions",
             "action_schemas",
-            "usage",
-            "task_usage",
             "deployed_devices",
             "save_state",
             "restore_state",

@@ -117,7 +117,9 @@ def _compare(source, out, original, repeated):
             == new["state_after"],
             "Divergent restore",
         )
-        for k in ("task", "usage", "actions", "receipts", "new_task", "contacts"):
+        for k in (
+            "task", "usage", "actions", "receipts", "new_task", "contacts", "camera_movements"
+        ):
             if not _matches(old.get(k), new.get(k)):
                 differences.append(dict(seq=old["seq"], field=k))
         if op not in CAPTURES:

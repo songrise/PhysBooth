@@ -105,6 +105,13 @@ def _log(event):
             logger = logging.getLogger("physbooth." + area)
             logger.info("#%d %s", event["seq"], key)
             logger.debug("Arguments %s", action["params"])
+        for move in event.get("camera_movements", ()):
+            logging.getLogger("physbooth.camera").info(
+                "#%d [%d] %s requested=%.6f m actual=%.6f m target_error=%.6f m limited=%s",
+                event["seq"], move["action_index"], move["action"],
+                move["requested_distance_m"], move["actual_distance_m"],
+                move["target_error_m"], move["movement_limited"],
+            )
         if "capture_id" in event:
             logging.getLogger("physbooth.capture").info(
                 "%s %s · %.1f ms · %s",
@@ -192,6 +199,8 @@ class EventStream:
             self.state = f"S{seq:06d}"
         if reply.get("contacts"):
             details["contacts"] = reply["contacts"]
+        if reply.get("camera_movements"):
+            details["camera_movements"] = reply["camera_movements"]
         if reply.get("trace_error"):
             details["trace_error"] = True
         if image is not None:

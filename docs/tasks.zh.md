@@ -107,7 +107,10 @@ with PhysBooth(simulation=SimulationConfig(isp=False)) as host:
 | `captures` | 包含 `reset` 返回的首张观察、`observe`、`step` 的预览与 `shoot` |
 | `metering_queries` | 每个显式测光动作计一次，自动测光不计 |
 | `checkpoints` | 同时持有的快照数，释放后减一 |
-| `camera_travel_m` | 按每个动作前后相机位置的直线距离累计，单位为米 |
+
+相机移动沿用人物的场景碰撞规则。纯体积光的边界和被排除的装饰物不会阻挡相机，人物、实体墙和指定的房间边界仍会限制移动。发生碰撞后，如果实际终点偏离目标至少 0.1 mm，`photographic` 在对应动作的回执中加上 `"movement_limited": true`。正常移动省略该字段。`rgb_only` 不返回动作回执。
+
+仅宿主端的 `env.usage` 和 `env.task_usage` 包含 `camera_travel_m`，按每个动作前后机位的直线距离累计。宿主的 `physbooth.camera` 日志和 Recorder 成功事件的 `camera_movements` 记录每次移动的请求距离、实际位移和终点偏差（米）。环绕和沿墙滑移也按起终点直线距离计算。批内动作索引从 0 开始。
 
 恢复快照保留累计用量。切换任务后旧快照仅可释放，避免通过旧快照改变本任务已固定的状态。启动新会话时重置计数。若某次执行失败，检查 `SimulationError.rolled_back` 确认是否已回退。
 

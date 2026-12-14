@@ -15,6 +15,7 @@ def _move_with_collision(
     scene=None,
     depsgraph=None,
     collision_filter=None,
+    room_boundaries=(),
 ):
     """
     Move from start_pos to end_pos with collision detection and sliding.
@@ -62,6 +63,15 @@ def _move_with_collision(
         else:
             raise RuntimeError("Too many excluded surfaces along camera movement")
         
+        # A hidden room envelope is absent from scene.ray_cast. Resolve the
+        # nearest real obstacle and envelope together on every slide segment.
+        for room in room_boundaries:
+            limit = (location - current_pos).length if hit else move_length + radius
+            boundary = room.exit_hit(current_pos, direction, limit)
+            if boundary is not None:
+                hit = True
+                location, normal = boundary
+
         if not hit:
             # No collision - complete the movement
             current_pos += remaining_movement
@@ -110,14 +120,7 @@ def _translate_local(camera_wrapper, local_axis, distance, *, apply=False, physi
     desired_pos = start_pos + axis_vec * distance
 
     if physical:
-        scene = get_scene()
-        depsgraph = get_depsgraph()
-        camera_wrapper._location = _move_with_collision(
-            start_pos,
-            desired_pos,
-            scene=scene,
-            depsgraph=depsgraph,
-        )
+        camera_wrapper._location = camera_wrapper._resolve_movement(start_pos, desired_pos)
     else:
         camera_wrapper._location = desired_pos
 
@@ -265,7 +268,7 @@ class CameraOperators:
         desired_pos = start_pos - forward_vec * distance_change
 
         if physical:
-            camera_wrapper._location = _move_with_collision(start_pos, desired_pos)
+            camera_wrapper._location = camera_wrapper._resolve_movement(start_pos, desired_pos)
         else:
             camera_wrapper._location = desired_pos
 
@@ -471,7 +474,9 @@ class CameraOperators:
         desired_pos = pivot + new_arm_vector
         
         if physical:
-            camera_wrapper._location = _move_with_collision(start_pos, desired_pos, collision_filter=collision_filter)
+            camera_wrapper._location = camera_wrapper._resolve_movement(
+                start_pos, desired_pos, collision_filter
+            )
         else:
             camera_wrapper._location = desired_pos
 
@@ -506,6 +511,9 @@ class CameraWrapper:
         4. collection_name only (find first camera in collection)
         """
         self.camera_obj = None
+        self.collision_filter = None
+        self.room_boundaries = ()
+        self.last_movement = None
 
         if camera_obj:
             self.camera_obj = camera_obj
@@ -621,6 +629,25 @@ class CameraWrapper:
         # dof
         self.camera_data.dof.focus_distance = self._focus_distance
         return self
+
+    def _resolve_movement(self, start, target, extra_filter=None):
+        def blocks(obj):
+            return (self.collision_filter is None or self.collision_filter(obj)) and (
+                extra_filter is None or extra_filter(obj)
+            )
+
+        end = _move_with_collision(
+            start, target, collision_filter=blocks, room_boundaries=self.room_boundaries
+        )
+        # Measure endpoint error too: a slide may preserve most of the distance.
+        error = math.dist(target, end)
+        self.last_movement = {
+            "requested_distance_m": math.dist(start, target),
+            "actual_distance_m": math.dist(start, end),
+            "target_error_m": error,
+            "movement_limited": error >= 0.0001,
+        }
+        return end
 
     def _get_matrix_from_state(self):
         """Construct world matrix from current internal state."""

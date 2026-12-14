@@ -9,7 +9,8 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 from . import camera_exposure, studio
-from .actor import Actor
+from .actor import Actor, _allowed
+from .utils.collision_solver import _RoomBoundary
 from .camera_capture import configure_current_scene
 from .lighting_tools import LightGroupManager, serialize_light_group_spec
 from .scene_tools import SceneManager
@@ -55,7 +56,7 @@ def load_scene(config):
             "INVALID_CAMERA", "Select an unparented, unconstrained perspective camera"
         )
     # A room envelope can be exactly coplanar with the real floor. Keep it
-    # out of viewport rays while the body solver reads its world bounds.
+    # out of viewport rays. Body and camera collision use its world bounds.
     for obj in scene.objects:
         if obj.hide_render and obj.get("a3pose_collision_only") and "a3pose_room_boundary_v1" in obj:
             obj.hide_viewport = True
@@ -103,6 +104,17 @@ class Manager:
                 )
         bpy.context.view_layer.update()
         owner = self._get_current_collection()
+        rules = config.get("collision_rules", ())
+
+        def camera_obstacle(obj):
+            # Scene name rules must not remove a session's subject or equipment.
+            return _allowed(obj, () if obj.name in owner.objects else rules, collision=True)
+
+        self.camera_wrapper.collision_filter = camera_obstacle
+        self.camera_wrapper.room_boundaries = tuple(
+            _RoomBoundary.read(obj) for obj in scene.objects
+            if "a3pose_room_boundary_v1" in obj and camera_obstacle(obj)
+        )
         try:
             self.actor = Actor(owner, config, fresh=fresh) if config["actor"] else None
         except SceneError:
