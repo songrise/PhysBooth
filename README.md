@@ -152,6 +152,8 @@ with PhysBooth("american_classroom", initial_viewport=start,
 
 Use `initial_viewport` for the starting position and `camera` for the simulated camera profile. Supply the planner with `catalog.options(scene)` to let it choose a starting viewpoint and lighting condition before launch. The [scene manifest](docs/scene-catalog.md) binds each semantic ID to a camera in the asset. Unlabeled scenes report an empty lighting list and keep the saved lighting. Unsupported choices fail before Blender starts. Use `env.validate(blender=True)` for optional host-side binding checks.
 
+Six paired assets support `lighting_condition="day"` or `"night"` at session creation. American Classroom, Bakery and Japanese default to day. Record Shop, Boutique and Hong Kong default to night. Use the [matching manifests and Blender assets](docs/scene-catalog.md#paired-day-and-night-lighting). Omitting the option preserves the authored default.
+
 ### Local assets
 
 For the existing local asset library, link individual files into the ignored `assets-local/` directory. The helper refuses to overwrite unrelated files. The SDK reads scene and G9 input files into private working copies before loading them. Keep the source library mounted for external textures. The package contains no third-party blends.

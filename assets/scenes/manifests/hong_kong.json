@@ -3,5 +3,13 @@
   "id": "hong_kong",
   "initial_viewports": {
     "default": "MainCamera"
+  },
+  "lighting": {
+    "default": "night",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
   }
 }

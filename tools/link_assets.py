@@ -23,7 +23,7 @@ def main():
     base = parser.parse_args().library.resolve(strict=True)
     repo = Path(__file__).resolve().parents[1]
     target = repo / "assets-local"
-    for subdir in ("", "scenes", "scenes/collision", "human"):
+    for subdir in ("", "scenes", "scenes/collision", "scenes/manifests", "human"):
         path = target / subdir
         if path.is_symlink():
             raise ValueError(f"Refusing a directory symlink: {path}")
@@ -35,6 +35,9 @@ def main():
                 base / "scenes" / row["blend_filename"],
                 target / "scenes" / (scene + ".blend"),
             )
+            manifest = base / "scenes" / "manifests" / (scene + ".json")
+            if manifest.is_file():
+                link(manifest, target / "scenes" / "manifests" / manifest.name)
             rules = row["same_name_collision_json"]
             if rules:
                 link(

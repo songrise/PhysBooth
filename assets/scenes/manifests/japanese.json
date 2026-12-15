@@ -3,5 +3,13 @@
   "id": "japanese",
   "initial_viewports": {
     "default": "MainCamera"
+  },
+  "lighting": {
+    "default": "day",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
   }
 }

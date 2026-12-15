@@ -4,5 +4,13 @@
   "initial_viewports": {
     "default": "MainCamera",
     "near_windows": "AddCamera_1"
+  },
+  "lighting": {
+    "default": "day",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
   }
 }

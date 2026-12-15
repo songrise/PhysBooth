@@ -53,6 +53,19 @@ class TestCatalog(unittest.TestCase):
                 self.catalog.get(key)
             self.assertEqual(failure.exception.code, code)
 
+    def test_paired_lighting(self):
+        lighting = dict(default="night", conditions=["day", "night"], binding="pb_collections_v1")
+        self.declare(lighting=lighting)
+        self.assertEqual(self.catalog.options("shop").lighting_conditions, ("day", "night"))
+        with PhysBooth("shop", assets=self.root) as env:
+            self.assertEqual(env.lighting_condition, "night")
+        with PhysBooth("shop", assets=self.root, lighting_condition="day") as env:
+            self.assertEqual(env.planner.scene_options.lighting_condition, "day")
+        for invalid in (dict(binding="unknown"), dict(conditions=["night"])):
+            self.declare(lighting={**lighting, **invalid})
+            with self.assertRaises(SceneError):
+                self.catalog.get("shop")
+
     def test_declarative_host_selection(self):
         for condition in ("day", "night"):
             self.declare(

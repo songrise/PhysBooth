@@ -11,5 +11,13 @@
       2.68,
       0.0518
     ]
+  },
+  "lighting": {
+    "default": "night",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
   }
 }

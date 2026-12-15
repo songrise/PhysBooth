@@ -47,6 +47,10 @@ def load_scene(config):
     else:
         scene = studio.build()
         scene["pb_studio"] = True
+    if config.get("dual_lighting_default"):
+        from .environment_lighting import bind_lighting
+
+        bind_lighting(scene, config["lighting_condition"], config["dual_lighting_default"])
     cam = scene.objects.get(config["camera_name"])
     if not cam or cam.type != "CAMERA":
         raise SceneError(

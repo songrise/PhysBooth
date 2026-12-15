@@ -349,6 +349,9 @@ class PhysBooth:
             task=self._task.to_dict(),
             camera_name=selected.camera,
             lighting_condition=selected.lighting,
+            dual_lighting_default=(
+                selected.info.default_lighting if len(selected.info.lighting_conditions) == 2 else None
+            ),
         )
         config["diagnostics"] = any(
             isinstance(x, Recorder) and x.diagnostics for x in self._events.listeners

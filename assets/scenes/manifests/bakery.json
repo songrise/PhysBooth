@@ -4,5 +4,13 @@
   "initial_viewports": {
     "default": "MainCamera",
     "facing_counter": "AddCamera_1"
+  },
+  "lighting": {
+    "default": "day",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
   }
 }

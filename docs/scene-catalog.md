@@ -18,7 +18,7 @@ Use the [example manifest](../assets/scenes/manifests/example.json) as a templat
 - Use `initial_viewports` to bind each lowercase semantic ID to one distinct Blender camera object. Include `default` and omit modeling and inspection cameras. The selected object supplies the initial transform and lens subject to equipment limits. The `camera` argument selects the simulation profile independently.
 - Legacy manifests without `initial_viewports` publish only `default`. It maps to `default_camera` or `MainCamera`. Legacy `cameras` arrays are host-only allowlists. Never combine these legacy fields with `initial_viewports`. The host can still pass `camera_name` for legacy tools, subject to the allowlist. An unmapped legacy selection reports `initial_viewport=None`.
 - Omit `lighting` for an unclassified scene. Its `default_lighting` is `None` and `lighting_conditions` is empty. No name, brightness or clock heuristics are used.
-- Only label a condition when the saved file already realizes it. Declare one entry in `conditions` and the same value in `default`. A dual declaration is rejected with `LIGHTING_SWITCH_UNAVAILABLE` until a backend can apply both variants.
+- For one authored condition, declare one entry in `conditions` and the same value in `default`. A pair requires [a Blender binding](#paired-day-and-night-lighting). Without that binding the catalog raises `LIGHTING_SWITCH_UNAVAILABLE`.
 - Omit `lighting_condition` or pass `None` to keep the saved lighting. The explicit strings `day` and `night` require a corresponding declaration. YAML and JSON use the same top-level field.
 
 ## Choosing an initial viewport
@@ -98,15 +98,40 @@ Run optional binding checks before reset or after close. They skip initial actio
 
 The recorder stores the starting choice, lighting condition and a digest covering the resolved camera and scene metadata. Changes to the published bindings can invalidate older recordings. Keep the original manifests with the corresponding assets for replay. Replay verifies the digest alongside the blend and rule hashes. Replay rejects incompatible recording formats and missing scene selection hashes before starting Blender. A manifest is an asset author's declaration. The SDK cannot verify that a label describes the light visually.
 
-## Reserved Blender layout for future dual lighting
+## Paired day and night lighting
 
-Keep shared geometry, support surfaces, collision proxies and cameras outside variant collections. Organize shared fixtures separately from condition-specific emitters. The proposed Blender collection layout is:
+Select a condition once per session. For example, `PhysBooth("record_shop", lighting_condition="day", initial_viewport="piano_corner")` opens the piano view by daylight. Omit the condition to retain the saved variant. The host can query `SceneCatalog().options(scene)` before allocating a worker. There is no planner action for changing the time of day.
 
-```text
-PB_Lighting
-  PB_Common
-  PB_Day
-  PB_Night
+| Default | Paired scene IDs |
+| --- | --- |
+| Day | `american_classroom`, `bakery`, `japanese` |
+| Night | `record_shop`, `boutique`, `hong_kong` |
+
+Install each updated blend together with its matching manifest. Older files without the binding can still use their original manifests. For example, the Record Shop manifest includes this field.
+
+```json
+"lighting": {"default": "night", "conditions": ["day", "night"], "binding": "pb_collections_v1"}
 ```
 
-A future binding will also need to select the matching World and any condition-specific emissive material settings on shared objects. It should apply that selection once on a fresh private copy before metering, preserve it in checkpoints, and keep session-owned equipment separate. These names are reserved for authoring guidance only. Version 0.2.5 neither requires nor looks up these collections, swaps Worlds, changes emission, or adjusts exposure to mimic time of day.
+### Blender authoring contract
+
+```text
+Scene Collection
+  Architecture
+  Furniture
+  Props
+  Cameras
+  Collision
+  PB_Lighting
+    PB_Common
+    PB_Day
+    PB_Night
+```
+
+Keep shared geometry, fixtures, collision proxies and cameras outside the variant collections. Put shared light sources in `PB_Common` and condition-specific emitters in the respective branch. Keep all three branches included in the view layer. Disable both viewport and render visibility on the inactive branch. Use Blender ID references so World and shader names can change without breaking the binding.
+
+- Set `PB_Lighting["pb_binding"]` to `pb_collections_v1` and `["pb_default"]` to the saved condition.
+- Set `PB_Day["pb_world"]` and `PB_Night["pb_world"]` to their World datablocks. Save with the default World active.
+- Set `PB_Lighting["pb_shader"]` to a shared shader node group containing a Value node named `PB_DayFactor`. Use its output to drive condition-specific emission or color on shared surfaces. Save 1 for day or 0 for night.
+
+The worker binds collection visibility, World and the day factor on the fresh private copy before metering. Session lights, flash and camera exposure stay independent. Checkpoint restore loads the saved environment directly. Replay verifies the scene and selection hashes. A malformed binding raises `INVALID_LIGHTING_BINDING` during Blender initialization. Use `env.validate(blender=True)` to check a new pairing and inspect both renders for unintended light leaks.

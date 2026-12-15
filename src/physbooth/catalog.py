@@ -131,7 +131,7 @@ def _manifest(scene, path):
     ):
         raise SceneError(code, f"{scene}: expected a finite xyz support mark per camera")
     lighting = data.get("lighting", {})
-    if not isinstance(lighting, dict) or set(lighting) - {"default", "conditions"}:
+    if not isinstance(lighting, dict) or set(lighting) - {"default", "conditions", "binding"}:
         raise SceneError(code, f"{scene}: invalid lighting section")
     default = lighting.get("default")
     conditions = lighting.get("conditions", [])
@@ -144,12 +144,14 @@ def _manifest(scene, path):
         raise SceneError(
             code, f"{scene}: declare day or night and its matching default"
         )
-    # Only the light rig already saved in the blend is executable in 0.2.5.
-    if len(conditions) > 1:
-        raise SceneError(
-            "LIGHTING_SWITCH_UNAVAILABLE",
-            f"{scene}: this SDK supports one authored condition per scene",
-        )
+    if len(conditions) == 2:
+        if lighting.get("binding") != "pb_collections_v1":
+            raise SceneError(
+                "LIGHTING_SWITCH_UNAVAILABLE",
+                f"{scene}: dual lighting requires the pb_collections_v1 binding",
+            )
+    elif "binding" in lighting:
+        raise SceneError(code, f"{scene}: a lighting binding requires both day and night")
     info = SceneInfo(
         scene, camera, tuple(cameras), default, tuple(conditions), indexed, tuple(bindings)
     )
