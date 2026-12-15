@@ -119,7 +119,7 @@ def realize(actor, payload):
         with span("actor.collision_resolution"):
             from .utils.collision_solver import CollisionSolver
 
-            meshes = actor.collision_meshes()
+            meshes = actor.collision_meshes(rig)
             if meshes:
                 results = CollisionSolver(rig).resolve(
                     scene_meshes=meshes, seated=seated

@@ -10,7 +10,6 @@ import bpy
 from mathutils import Vector
 
 from ..profiling import span
-from .actor import _allowed, _blocks_support
 from .utils.collision_solver import _foot_vertices, _lowest_vertex
 
 UP = Vector((0, 0, 1))
@@ -34,6 +33,7 @@ class Surface:
     obj: object
     point: Vector
     normal: Vector
+    matrix: object = None
 
     def gap(self, point):
         return (point - self.point).dot(self.normal) / self.normal.z
@@ -42,25 +42,15 @@ class Surface:
         return (
             other is not None
             and self.obj == other.obj
+            and self.matrix == other.matrix
             and self.normal.dot(other.normal) > 0.98
             and abs(self.gap(other.point)) < CONTACT
         )
 
 
 def _below(actor, point, above, depth):
-    origin = point + above * UP
-    graph = bpy.context.evaluated_depsgraph_get()
-    for _ in range(64):
-        hit, p, n, _, obj, _ = actor.scene.ray_cast(graph, origin, -UP)
-        if not hit or point.z - p.z > depth:
-            return None
-        if obj.name not in actor.owner.objects and _blocks_support(obj, actor.rules):
-            return None
-        if obj.name not in actor.owner.objects and _allowed(obj, actor.rules):
-            return Surface(obj, p, n) if n.z >= 0.7 else None
-        # Do not skip a floor immediately behind a nearly planted sole.
-        origin = p - 0.00001 * UP
-    return None
+    hit = actor.geometry.support_hit(point + above * UP, -UP, max_distance=above + depth)
+    return Surface(*hit) if hit else None
 
 
 def _leg(rig, side):

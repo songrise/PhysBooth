@@ -45,11 +45,29 @@ YAML and JSON accept the same `initial_viewport` and `lighting_condition` fields
 
 Install the matching [manifests](../assets/scenes/manifests/) and [collision rules](../assets/scenes/collision/) alongside the corresponding revision of each scene in the selected asset root. Recheck placement after moving a camera or rebuilding a floor.
 
+[Yearbook](../assets/scenes/manifests/yearbook.json) keeps the blue muslin and posing platform as `default`. Select `library`, `alpine_lake`, `conservatory` or `terracotta` with `initial_viewport` to start facing a different physical backdrop. Each auxiliary view has its own standing mark. All five share the same studio lighting.
+
 A v1 manifest may provide a `default_support_xyz` map from exact camera names to world-space floor coordinates in metres. For example, [Fisherman](../assets/scenes/manifests/fisherman.json) marks a pier for `Camera.001` and leaves the main camera unchanged. The selected mark takes precedence over the camera's `pb_default_support_xyz` property in the private session. With neither mark the SDK uses its usual screen rays. The backend casts down from 1.9 m above the mark and rejects a missing support or height error over 5 cm with `DEFAULT_SUPPORT_FAILED`. Marks select a starting position independently of focal length. They do not reframe the shot or override later explicit subject placement. The selected coordinates contribute to the replay digest and stay out of planner observations.
 
 An enabled `exclude_pattern` rule can set `blocks_support` to true for water. Support rays stop there so the submerged floor cannot be selected through the surface. Ordinary exclusions remain transparent to these rays. Restrict patterns to the intended objects since the matcher checks the entire case-sensitive name.
 
-Meshes marked `a3pose_collision_only` participate in body collision resolution even when hidden from renders. They cannot serve as standing or seating surfaces. For Bedroom's six overlapping exterior slabs, `a3pose_room_boundary_v1` stores nested world-space boxes (`outer_lower`, `room_lower`, `room_upper`, `outer_upper`). The solver considers points outside the room and inside the outer box to be in collision. Update those bounds if the room moves.
+### Physical roles and instances
+
+The backend uses `SceneGeometry` for body collisions, camera movement, default placement, foot contact and seat search. Set the Blender mesh object's custom property `pb_physical_role` when a mesh needs special treatment.
+
+| Source role | Body and camera obstacle | Eligible for support |
+| --- | --- | --- |
+| `solid` (default) | Yes, on a visible collection path | Yes, subject to contact checks |
+| `nonphysical` | No | No |
+| `collision_only` | Yes, even when hidden from renders | No |
+
+For ordinary meshes the backend checks object render visibility, the surface material and collection ancestors. A mesh linked along several paths remains eligible when at least one path is visible. Leave proxies available to the viewport dependency graph. Hide them from renders with `hide_render`. Only the dedicated room envelope has a separate analytic test when hidden from viewport rays.
+
+The backend reads existing `a3pose_physical_role` tags when the new property is absent and treats `a3pose_collision_only` as a proxy flag. An enabled rule such as `{"pattern": "*weatherboard*", "role": "solid"}` overrides a stale source tag. The last matching role rule wins. Role rules do not expand the allowlist. Explicit exclusions still take priority, including an exclusion on the instancer that generates a group of copies.
+
+Instances inherit their source role and carry individual world transforms. Within a single body solve, copies of the same evaluated mesh share a local BVH. Each copy keeps its own inverse transform, surface normals and containment test. The solver considers objects whose world bounds overlap the posed skeleton bounds extended by 1.25 m on each side. A fresh solve reads the evaluated scene again. The camera and support rays also use the current scene. The camera can collide with the session's visible actor, while the actor's own meshes are excluded from body and support queries.
+
+For Bedroom's six overlapping exterior slabs, `a3pose_room_boundary_v1` stores nested world-space boxes (`outer_lower`, `room_lower`, `room_upper`, `outer_upper`). The solver considers points outside the room and inside the outer box to be in collision. Update those bounds if the room moves.
 
 ### Naming new collision objects
 
@@ -58,8 +76,8 @@ Use these names when authoring new assets. Existing scenes can keep their names.
 | Role | Blender object name | Authoring rule |
 | --- | --- | --- |
 | Ordinary solid | `Bench_Seat` | Keep the descriptive name. Include it in the scene's collision rules. |
-| Collision-only proxy | `PB_Collider_Bench_Frame` | Set `a3pose_collision_only=true`, hide from renders and include in collision rules. Keep a separate visible support surface for feet or seated poses. |
-| Visual detail | `PB_NoCollide_Bench_Trim` | Exclude with `PB_NoCollide_*`. Support rays may pass through. |
+| Collision-only proxy | `PB_Collider_Bench_Frame` | Set `pb_physical_role="collision_only"`, hide from renders and include in collision rules. Keep a separate visible support surface for feet or seated poses. |
+| Visual detail | `PB_NoCollide_Bench_Trim` | Set `pb_physical_role="nonphysical"` or exclude with `PB_NoCollide_*`. Support rays may pass through. |
 | Surface that stops support rays | `PB_BlockSupport_Lake` | Exclude with `PB_BlockSupport_*` and set `blocks_support` to true. |
 
 Use the exact case and trailing underscore on **object** names. A prefix pattern covers Blender duplicates such as `PB_NoCollide_Bench_Trim.001`. Avoid substring rules such as `*herb*`, which also match `weatherboard`. When using an allowlist, explicitly include the ordinary solids and `PB_Collider_*`. Before publishing, inspect which objects match each rule and verify support at the intended staging locations.

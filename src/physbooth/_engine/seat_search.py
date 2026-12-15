@@ -10,7 +10,6 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from .actor import _allowed
 from .support_contact import Seat, Surface, UP, _head, _mm, _underside, _update
 
 XY_LIMIT = 0.20
@@ -59,38 +58,19 @@ class _Mesh:
             local, ray, distance=ray.length, depsgraph=self.graph
         )
         if hit:
-            return Surface(self.obj, self.world @ p, (self.normal @ n).normalized())
+            return Surface(self.obj, self.world @ p, (self.normal @ n).normalized(), self.world)
         return None
 
 
 def _nearby(actor, pelvis, bottom):
     graph = bpy.context.evaluated_depsgraph_get()
-    for instance in graph.object_instances:
-        obj = instance.object
-        if (
-            obj.type != "MESH"
-            or obj.name in actor.owner.objects
-            or not instance.show_self
-        ):
-            continue
-        world = instance.matrix_world.copy()
-        if world.to_3x3().determinant() == 0:
-            continue
-        corners = [world @ Vector(v) for v in obj.bound_box]
-        # Include room for a translated shin and torso clearance tests.
-        if any(
-            min(p[i] for p in corners) > pelvis[i] + 1.1
-            or max(p[i] for p in corners) < pelvis[i] - 1.1
-            for i in (0, 1)
-        ):
-            continue
-        if (
-            max(p.z for p in corners) < bottom - Z_LIMIT - 0.01
-            or min(p.z for p in corners) > pelvis.z + Z_LIMIT + 0.6
-        ):
-            continue
-        if _allowed(obj, actor.rules):
-            yield _Mesh(obj, world, corners, graph)
+    bounds = [
+        (pelvis.x - 1.1, pelvis.x + 1.1),
+        (pelvis.y - 1.1, pelvis.y + 1.1),
+        (bottom - Z_LIMIT - 0.01, pelvis.z + Z_LIMIT + 0.6),
+    ]
+    for item in actor.geometry.support_surfaces(graph, bounds):
+        yield _Mesh(item.source, item.matrix_world, item.corners, graph)
 
 
 def _clearance(rig, mesh):

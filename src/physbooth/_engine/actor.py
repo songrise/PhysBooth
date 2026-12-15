@@ -1,7 +1,6 @@
 """Session-owned subject. No model loading or prompting outside declared assets."""
 
 from physbooth.profiling import span as _timed
-import fnmatch
 import json
 import math
 import os
@@ -15,7 +14,7 @@ from ..catalog import SceneError
 from ..protocol import number
 from ..pose import BODY
 from .rig_profiles import MIXAMO_BONES, rig_components, rig_kind
-from .scene_visibility import camera_surface_kind
+from .scene_geometry import SceneGeometry
 from .studio import mannequin
 
 ANCHORS = dict(head="head", chest="spine3", waist="pelvis")
@@ -110,45 +109,14 @@ def _vec(values, n=3):
     return Vector(values)
 
 
-def _blocks_support(obj, rules):
-    """A non-solid surface such as water must not select the lake bed behind it."""
-    return any(
-        rule.get("blocks_support") and rule.get("enabled", True)
-        and fnmatch.fnmatchcase(obj.name, rule["exclude_pattern"])
-        for rule in rules
-    )
-
-
-def _allowed(obj, rules, *, collision=False):
-    """Support queries skip invisible proxies, body collision can use them."""
-    if obj.type != "MESH":
-        return False
-    if obj.get("a3pose_collision_only", False):
-        if not collision:
-            return False
-    elif obj.hide_render or camera_surface_kind(obj) == "ignored":
-        return False
-    include = []
-    for rule in rules:
-        if not rule.get("enabled", True):
-            continue
-        if rule.get("exclude_pattern") and fnmatch.fnmatchcase(
-            obj.name, rule["exclude_pattern"]
-        ):
-            return False
-        if rule.get("pattern"):
-            include.append(rule["pattern"])
-    return not include or any(fnmatch.fnmatchcase(obj.name, pat) for pat in include)
-
-
 class Actor:
     @_timed("actor.bind")
-    def __init__(self, owner, config, *, fresh):
+    def __init__(self, owner, config, *, fresh, geometry=None):
         self.owner = owner
         self.foot_vertices = None
         self.correction = config["correction"]
-        self.rules = config.get("collision_rules", [])
         self.scene = bpy.context.scene
+        self.geometry = geometry or SceneGeometry(self.scene, owner, config.get("collision_rules", []))
         if fresh:
             if config["actor"] == "mannequin":
                 self.rig = mannequin(owner)
@@ -211,29 +179,14 @@ class Actor:
         ray.normalize()
         return self._upward_hit(camera.matrix_world.translation.copy(), ray)
 
-    def collision_meshes(self):
-        return [
-            obj
-            for obj in self.scene.objects
-            if obj.name not in self.owner.objects
-            and _allowed(obj, self.rules, collision=True)
-        ]
+    def collision_meshes(self, rig=None):
+        return self.geometry.obstacles(rig if rig is not None else self.rig)
 
     def _upward_hit(self, origin, ray):
-        graph = bpy.context.evaluated_depsgraph_get()
-        for _ in range(64):
-            hit, point, normal, _, obj, _mat = self.scene.ray_cast(graph, origin, ray)
-            if not hit:
-                break
-            if obj.name not in self.owner.objects:
-                if _blocks_support(obj, self.rules):
-                    break
-                if _allowed(obj, self.rules):
-                    if normal.z >= 0.7:
-                        return point
-                    break
-            origin = point + ray * 0.001
-        raise ValueError("No visible upward support along this ray")
+        hit = self.geometry.support_hit(origin, ray, epsilon=0.001)
+        if hit is None:
+            raise ValueError("No visible upward support along this ray")
+        return hit[1]
 
     def place_default(self):
         anchor = self.scene.camera.get("pb_default_support_xyz")

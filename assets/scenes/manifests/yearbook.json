@@ -2,6 +2,32 @@
   "version": 1,
   "id": "yearbook",
   "initial_viewports": {
-    "default": "MainCamera"
+    "default": "MainCamera",
+    "library": "AuxCamera_1",
+    "alpine_lake": "AuxCamera_2",
+    "conservatory": "AuxCamera_3",
+    "terracotta": "AuxCamera_4"
+  },
+  "default_support_xyz": {
+    "AuxCamera_1": [
+      -1.19,
+      -6.1,
+      0.008
+    ],
+    "AuxCamera_2": [
+      -1.19,
+      6.1,
+      0.008
+    ],
+    "AuxCamera_3": [
+      3.35,
+      7.26,
+      0.008
+    ],
+    "AuxCamera_4": [
+      3.35,
+      -7.26,
+      0.008
+    ]
   }
 }

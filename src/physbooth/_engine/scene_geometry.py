@@ -1,0 +1,209 @@
+"""Physical scene roles and evaluated placements for a single Blender session."""
+
+from dataclasses import dataclass
+from fnmatch import fnmatchcase
+
+import bpy
+from mathutils import Vector
+
+from .scene_visibility import camera_surface_kind
+
+
+def _excluded(obj, rules):
+    return any(
+        r.get("enabled", True) and r.get("exclude_pattern")
+        and fnmatchcase(obj.name, r["exclude_pattern"])
+        for r in rules
+    )
+
+
+def role(obj, rules):
+    """Resolve a source role before testing its particular collection path."""
+    if obj.type != "MESH" or _excluded(obj, rules):
+        return "nonphysical"
+    value = obj.get("pb_physical_role", obj.get("a3pose_physical_role", "solid"))
+    if obj.get("a3pose_collision_only"):
+        value = "collision_only"
+    includes = []
+    for rule in rules:
+        if not rule.get("enabled", True):
+            continue
+        if "role" in rule:
+            if fnmatchcase(obj.name, rule["pattern"]):
+                value = rule["role"]
+        elif rule.get("pattern"):
+            includes.append(rule["pattern"])
+    if includes and not any(fnmatchcase(obj.name, pattern) for pattern in includes):
+        return "nonphysical"
+    if value == "collision_only":
+        return value
+    if value == "nonphysical" or obj.hide_render or camera_surface_kind(obj) == "ignored":
+        return "nonphysical"
+    return "solid"
+
+
+def _collections(root):
+    """Follow every renderable path, including objects linked more than once."""
+    visited = set()
+    todo = [root]
+    while todo:
+        collection = todo.pop()
+        if collection.hide_render or collection in visited:
+            continue
+        visited.add(collection)
+        yield collection
+        todo.extend(collection.children)
+
+
+def _members(root):
+    return {obj for collection in _collections(root) for obj in collection.objects}
+
+
+@dataclass(eq=False)
+class Placement:
+    """Persistent source and copied transform, never an iterator-owned Blender ID."""
+
+    source: object
+    matrix_world: object
+    name: str
+    corners: tuple
+    collision_only: bool
+
+
+class _Visibility:
+    def __init__(self, scene, rules):
+        self.direct = _members(scene.collection)
+        self.groups = {}
+        self.rules = rules
+        self.generators = {}
+
+    def allows(self, instance):
+        source = instance.object.original
+        if not instance.is_instance:
+            return source in self.direct
+        parent = instance.parent
+        if not parent:
+            return False
+        generator = parent.original
+        if generator not in self.generators:
+            # An explicit exclusion can target a whole particle/geometry system.
+            # A helper without a surface can still generate solid instances.
+            self.generators[generator] = (
+                generator in self.direct and not parent.hide_render
+                and not _excluded(generator, self.rules)
+            )
+        if not self.generators[generator]:
+            return False
+        # A collection can be hidden at its storage location and instanced
+        # from a visible location. Follow the instancer's own collection path.
+        root = parent.instance_collection
+        if root is None:
+            return True
+        root = root.original
+        if root not in self.groups:
+            self.groups[root] = _members(root)
+        return source in self.groups[root]
+
+
+class SceneGeometry:
+    """Filter scene geometry independently of the selected actor and camera."""
+
+    def __init__(self, scene, owner, rules):
+        self.scene = scene
+        self.owner = owner
+        self.rules = rules
+
+    def _owned(self, obj):
+        return self.owner.objects.get(obj.name) == obj
+
+    def _visible_hit(self, obj, matrix, graph):
+        # Blender's scene ray gives the original object and the hit transform,
+        # but no instancer. Resolve ambiguous copies against the evaluated graph.
+        if matrix == obj.matrix_world and self.scene.objects.get(obj.name) == obj:
+            return any(
+                collection.objects.get(obj.name) == obj
+                for collection in _collections(self.scene.collection)
+            )
+        visibility = _Visibility(self.scene, self.rules)
+        return any(
+            item.show_self and item.object.original == obj
+            and item.matrix_world == matrix and visibility.allows(item)
+            for item in graph.object_instances
+        )
+
+    def camera_obstacle(self, obj, matrix, graph):
+        kind = role(obj, () if self._owned(obj) else self.rules)
+        return kind == "collision_only" or (
+            kind == "solid" and self._visible_hit(obj, matrix, graph)
+        )
+
+    def support_hit(self, origin, ray, *, max_distance=None, epsilon=1e-5):
+        graph = bpy.context.evaluated_depsgraph_get()
+        start = origin
+        for _ in range(64):
+            hit, point, normal, _, obj, matrix = self.scene.ray_cast(graph, origin, ray)
+            if not hit or (max_distance is not None and (point - start).length > max_distance):
+                return None
+            if not self._owned(obj):
+                blocks = any(
+                    r.get("blocks_support") and r.get("enabled", True)
+                    and fnmatchcase(obj.name, r["exclude_pattern"]) for r in self.rules
+                )
+                if (blocks or role(obj, self.rules) == "solid") and self._visible_hit(obj, matrix, graph):
+                    if blocks or normal.z < 0.7:
+                        return None
+                    return obj, point, normal, matrix
+            origin = point + ray * epsilon
+        return None
+
+    def room_proxies(self):
+        return (
+            obj for obj in self.scene.objects
+            if "a3pose_room_boundary_v1" in obj and role(obj, self.rules) == "collision_only"
+        )
+
+    def _placements(self, graph, bounds, *, support):
+        visibility = _Visibility(self.scene, self.rules)
+        kinds = {}
+        for index, item in enumerate(graph.object_instances):
+            obj = item.object
+            if not item.show_self or obj.type != "MESH":
+                continue
+            source = obj.original
+            if source not in kinds:
+                kinds[source] = "nonphysical" if self._owned(source) else role(source, self.rules)
+            kind = kinds[source]
+            if kind == "nonphysical" or "a3pose_room_boundary_v1" in source:
+                continue
+            if kind == "collision_only":
+                if support:
+                    continue
+            elif not visibility.allows(item):
+                continue
+            world = item.matrix_world.copy()
+            if world.to_3x3().determinant() == 0:
+                continue
+            corners = tuple(world @ Vector(c) for c in obj.bound_box)
+            if bounds and any(
+                max(values) < lo or min(values) > hi
+                for values, (lo, hi) in zip(zip(*corners), bounds)
+            ):
+                continue
+            name = source.name_full
+            if item.is_instance:
+                name = f"{name}#{index}"
+            yield Placement(source, world, name, corners, kind == "collision_only")
+
+    def support_surfaces(self, graph, bounds):
+        return self._placements(graph, bounds, support=True)
+
+    def obstacles(self, rig):
+        graph = bpy.context.evaluated_depsgraph_get()
+        # The solver only rotates limbs. Include their full reach around each
+        # joint, culling distant scenery before allocating inverses and BVHs.
+        bounds = None
+        if rig and rig.type == "ARMATURE":
+            points = [rig.matrix_world @ p for b in rig.pose.bones for p in (b.head, b.tail)]
+            if points:
+                bounds = [(min(axis) - 1.25, max(axis) + 1.25) for axis in zip(*points)]
+        return [*self.room_proxies(), *self._placements(graph, bounds, support=False)]

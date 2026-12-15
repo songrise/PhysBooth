@@ -2,6 +2,14 @@
   "version": 1,
   "id": "record_shop",
   "initial_viewports": {
-    "default": "MainCamera"
+    "default": "MainCamera",
+    "piano_corner": "AuxCamera_1"
+  },
+  "default_support_xyz": {
+    "AuxCamera_1": [
+      -3.21,
+      2.68,
+      0.0518
+    ]
   }
 }

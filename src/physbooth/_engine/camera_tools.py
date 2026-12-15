@@ -52,7 +52,7 @@ def _move_with_collision(
             hit, location, normal, index, obj, matrix = resolved_scene.ray_cast(
                 resolved_depsgraph, ray_origin, direction, distance=ray_distance
             )
-            if not hit or collision_filter is None or collision_filter(obj):
+            if not hit or collision_filter is None or collision_filter(obj, matrix, resolved_depsgraph):
                 break
             travel = (location-ray_origin).length + 1e-5
             ray_distance -= travel
@@ -631,10 +631,10 @@ class CameraWrapper:
         return self
 
     def _resolve_movement(self, start, target, extra_filter=None):
-        def blocks(obj):
-            return (self.collision_filter is None or self.collision_filter(obj)) and (
-                extra_filter is None or extra_filter(obj)
-            )
+        def blocks(obj, matrix, graph):
+            if self.collision_filter and not self.collision_filter(obj, matrix, graph):
+                return False
+            return extra_filter is None or extra_filter(obj)
 
         end = _move_with_collision(
             start, target, collision_filter=blocks, room_boundaries=self.room_boundaries

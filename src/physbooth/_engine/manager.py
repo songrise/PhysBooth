@@ -9,7 +9,8 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 from . import camera_exposure, studio
-from .actor import Actor, _allowed
+from .actor import Actor
+from .scene_geometry import SceneGeometry
 from .utils.collision_solver import _RoomBoundary
 from .camera_capture import configure_current_scene
 from .lighting_tools import LightGroupManager, serialize_light_group_spec
@@ -104,19 +105,16 @@ class Manager:
                 )
         bpy.context.view_layer.update()
         owner = self._get_current_collection()
-        rules = config.get("collision_rules", ())
-
-        def camera_obstacle(obj):
-            # Scene name rules must not remove a session's subject or equipment.
-            return _allowed(obj, () if obj.name in owner.objects else rules, collision=True)
-
-        self.camera_wrapper.collision_filter = camera_obstacle
+        self.geometry = SceneGeometry(scene, owner, config.get("collision_rules", ()))
+        self.camera_wrapper.collision_filter = self.geometry.camera_obstacle
         self.camera_wrapper.room_boundaries = tuple(
-            _RoomBoundary.read(obj) for obj in scene.objects
-            if "a3pose_room_boundary_v1" in obj and camera_obstacle(obj)
+            _RoomBoundary.read(obj) for obj in self.geometry.room_proxies()
         )
         try:
-            self.actor = Actor(owner, config, fresh=fresh) if config["actor"] else None
+            self.actor = (
+                Actor(owner, config, fresh=fresh, geometry=self.geometry)
+                if config["actor"] else None
+            )
         except SceneError:
             raise
         except (ValueError, RuntimeError, KeyError, OSError) as exc:

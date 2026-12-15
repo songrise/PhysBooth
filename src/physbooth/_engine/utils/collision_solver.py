@@ -21,6 +21,7 @@ from typing import Optional, Tuple, List, Dict, Set
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 from dataclasses import dataclass, field
+from ..scene_geometry import Placement
 from .configs import _DEFAULT_LIMB_CONFIGS, _BONE_NAME_ALTERNATIVES, LimbConfig
 
 
@@ -239,28 +240,25 @@ class _CollisionDetector:
 
         self.bvh_trees.clear()
         self.rooms: Dict[str, _RoomBoundary] = {}
+        # Evaluated local geometry is shared, placement and parity keys are not.
+        # Keep BVHs within one solver pass: the next pose can be at another time.
+        local_trees = {}
         for mesh_obj in self.scene_meshes:
-            if mesh_obj in self.exclude_meshes or mesh_obj.type != "MESH":
+            source = mesh_obj.source if isinstance(mesh_obj, Placement) else mesh_obj
+            if source in self.exclude_meshes or source.type != "MESH":
                 continue
-
-            if mesh_obj.get("a3pose_collision_only") and "a3pose_room_boundary_v1" in mesh_obj:
-                # A parity test on overlapping shells cancels even crossings.
-                self.rooms[mesh_obj.name] = _RoomBoundary.read(mesh_obj)
+            if "a3pose_room_boundary_v1" in source:
+                self.rooms[mesh_obj.name] = _RoomBoundary.read(source)
                 continue
-            try:
-                bvh = BVHTree.FromObject(mesh_obj, depsgraph)
-            except Exception as exc:
-                logger.warning(
-                    "Skipping collision mesh %r: failed to build BVH (%s)",
-                    mesh_obj.name,
-                    exc,
-                )
-                continue
+            key = source.evaluated_get(depsgraph).data.as_pointer()
+            if key not in local_trees:
+                try:
+                    local_trees[key] = BVHTree.FromObject(source, depsgraph)
+                except Exception as exc:
+                    logger.warning("Cannot build collision BVH for %r: %s", source.name, exc)
+                    local_trees[key] = None
+            bvh = local_trees[key]
             if bvh is None:
-                logger.warning(
-                    "Skipping collision mesh %r: BVHTree.FromObject returned None",
-                    mesh_obj.name,
-                )
                 continue
             matrix_world = mesh_obj.matrix_world.copy()
             matrix_world_inv = matrix_world.inverted()
@@ -281,7 +279,10 @@ class _CollisionDetector:
         Call this between resolution iterations when scene geometry may
         have changed (e.g. deforming meshes driven by the armature).
         """
-        self._build_bvh_trees()
+        # Only the rig moves during a solve. SDK scene placements are a frozen
+        # snapshot. Raw Blender inputs still support externally driven geometry.
+        if not any(isinstance(obj, Placement) for obj in self.scene_meshes):
+            self._build_bvh_trees()
 
     def bind_supports(self, armature, feet, vertices=None):
         if not feet:
@@ -294,6 +295,8 @@ class _CollisionDetector:
             if hit is None:
                 continue
             point, normal, distance, obj = hit
+            if isinstance(obj, Placement) and obj.collision_only:
+                continue
             if normal.z >= 0.7 and distance <= _CONTACT_TOL:
                 support = _FootSupport(obj, point, normal, mesh, indices)
                 if support.gap(self) == 0.0:

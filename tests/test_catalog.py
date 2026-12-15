@@ -183,6 +183,17 @@ class TestCatalog(unittest.TestCase):
             else:
                 self.catalog.validate("shop")
 
+    def test_source_role_override(self):
+        path = self.scenes / "collision/shop.json"
+        path.parent.mkdir()
+        for rule in ({"role": "solid"}, {"pattern": "*", "role": "typo"},
+                     {"role": "solid", "pattern": "*", "exclude_pattern": "chair"}):
+            path.write_text(json.dumps(dict(collision_rules=[rule])))
+            with self.assertRaises(SceneError):
+                self.catalog.validate("shop")
+        path.write_text(json.dumps(dict(collision_rules=[dict(pattern="wall*", role="solid")])))
+        self.catalog.validate("shop")
+
     def test_support_blocker_requires_an_exclusion(self):
         path = self.scenes / "collision/shop.json"
         path.parent.mkdir()

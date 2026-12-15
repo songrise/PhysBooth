@@ -3,6 +3,11 @@
   "scene_name": "windmills",
   "collision_rules": [
     {
+      "name": "Restore solid mill siding misclassified by the old vegetation rule",
+      "pattern": "*weatherboard*",
+      "role": "solid"
+    },
+    {
       "name": "physical scene geometry",
       "pattern": "*",
       "recursive": true,

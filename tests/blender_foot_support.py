@@ -112,6 +112,23 @@ class FootSupportTests(unittest.TestCase):
             "contact"
         ]
 
+    def test_instanced_seat(self):
+        seat = cube((0, 0.1, 0.21), (0.48, 0.27, 0.21))
+        group = bpy.data.collections.new("Bench")
+        group.objects.link(seat)
+        self.actor.scene.collection.objects.unlink(seat)
+        copy = bpy.data.objects.new("Nearby bench", None)
+        copy.instance_type = "COLLECTION"
+        copy.instance_collection = group
+        copy.location.x = 0.8
+        self.actor.scene.collection.objects.link(copy)
+        bpy.context.view_layer.update()
+        info = self.sit(xy=(0.8, 0), support="seated")
+        self.assertLessEqual(abs(info["seat_gap_mm"]), 2)
+        seat["pb_physical_role"] = "nonphysical"
+        info = self.sit(xy=(0.8, 0), support="seated")
+        self.assertEqual(info["status"], "support_not_found")
+
     def test_bench_ik_and_repeated_pose(self):
         cube((0, 0.1, 0.21), (0.48, 0.27, 0.21))
         info = self.sit()
@@ -244,7 +261,7 @@ class FootSupportTests(unittest.TestCase):
         )
         self.assertEqual(result["contact"]["status"], "disabled")
         self.assertLess((_pelvis(self.rig) - Vector((0.08, 0.01, 0.54))).length, 1e-4)
-        self.actor.rules = [dict(exclude_pattern=seat.name)]
+        self.actor.geometry.rules = [dict(exclude_pattern=seat.name)]
         info = self.sit(support="seated")
         self.assertEqual(info["status"], "support_not_found")
         self.assertAlmostEqual(_pelvis(self.rig).z, 0.54, delta=1e-5)

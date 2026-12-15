@@ -171,6 +171,10 @@ def _collision_rules(scene, path):
             or not isinstance(rule.get("enabled", True), bool)
             or not isinstance(rule.get("blocks_support", False), bool)
             or (rule.get("blocks_support") and not rule.get("exclude_pattern"))
+            or ("role" in rule and (
+                rule["role"] not in ("solid", "nonphysical", "collision_only")
+                or not rule.get("pattern") or rule.get("exclude_pattern")
+            ))
             or any(
                 not isinstance(rule.get(k, ""), str)
                 for k in ("pattern", "exclude_pattern")

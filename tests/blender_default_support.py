@@ -11,7 +11,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from physbooth._engine.manager import Manager
-from physbooth._engine.actor import _allowed
+from physbooth._engine.scene_geometry import role
 from physbooth._engine.utils.collision_solver import _CollisionDetector, _is_point_inside_mesh
 
 
@@ -32,7 +32,7 @@ class DefaultSupportTests(unittest.TestCase):
             room_lower=[-2, -2, 0], room_upper=[2, 2, 3],
             outer_lower=[-20] * 3, outer_upper=[20] * 3,
         ))
-        self.assertFalse(_allowed(room, actor.rules))
+        self.assertEqual(role(room, actor.geometry.rules), "collision_only")
         self.assertIn(room, actor.collision_meshes())
         detector = _CollisionDetector([room])
         for location in ((0, 0, 1), (2, 0, 1), (0, 0, 0), (21, 0, 1)):
