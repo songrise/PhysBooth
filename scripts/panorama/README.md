@@ -1,0 +1,112 @@
+# Offline scene tours
+
+Use Blender 4.5 with Cycles and a host Python 3.10+ with NumPy and OpenCV.
+The builder reads the same semantic camera names and lighting conditions as
+the SDK from `assets-local/scenes/manifests/<scene>.json`. Provide a custom scene
+directory containing manifests and blend files via `--assets` if needed.
+
+Run from the PhysBooth repository root. Set BLENDER_BIN to the executable
+and choose a writable private cache outside the website. The default device is
+OPTIX. Use `--device CPU` for CPU rendering.
+
+```sh
+export BLENDER_BIN=/path/to/blender
+work=/path/to/private/panorama-cache
+python scripts/panorama/build.py --work "$work" record_shop
+python scripts/panorama/build.py --work "$work" --width 5120 --samples 48 hong_kong
+python scripts/panorama/build.py --work "$work" --width 4096 --samples 48 yearbook
+```
+
+Build all remaining scenes with the same settings as the expanded website
+catalog. This command selects scene IDs absent from the website index. It
+can be repeated after interruption. For a changed scene that is already in
+the index, specify its ID explicitly to refresh the whole scene.
+
+```sh
+python scripts/panorama/build.py --work "$work" --width 4096 --samples 48 --missing --jobs 2
+```
+
+One process writes the shared index, even with concurrent scene jobs.
+Each completed entry becomes visible on the next page load. Check
+`<work>/<scene>/<condition>/render.log` for Blender output. Failures leave
+other jobs running and produce a nonzero exit code after the queue drains.
+Use the default single worker for GPUs with less memory.
+
+For another scene, pass its SDK ID. The default render is 6144 × 3072 with
+up to 64 samples. For an exposure and coverage check, put a low-resolution
+run in its own directory and inspect the PNGs before publishing.
+
+```sh
+python scripts/panorama/build.py --work "$work/test" --output "$work/test-site" \
+    --width 1152 --samples 12 --ev 2 record_shop
+python scripts/panorama/build.py --work "$work" --tiles-only record_shop
+```
+
+The worker opens the original file without saving. It uses a level panoramic
+camera at each published viewpoint, with no actor, motion blur, depth of field
+or viewfinder overlay. The viewer starts with the authored yaw and pitch,
+clamping the initial long-axis field of view to 45–100 degrees. A ray test
+between camera centers determines potential navigation markers. All published
+viewpoints remain available in the bottom selector.
+
+## Exposure presets
+
+Edit [exposures.json](exposures.json) to set the AgX display exposure in
+stops for each scene and lighting condition. Use `authored` for the saved
+lighting of a scene without a day/night selector. The same value applies
+to every viewpoint of the condition. The whole sphere keeps a constant
+exposure when panning. Only the web previews use this table. The scene,
+photographic camera simulation and SDK stills are independent.
+
+For example, the two keys for Amusement Park specify independent settings.
+
+```json
+{
+  "amusement_park": {
+    "day": -2.6,
+    "night": 1.95
+  }
+}
+```
+
+Positive values brighten the display. Adding 1.0 doubles the linear signal
+before the tone curve. The command-line option `--ev` overrides all selected
+conditions. Use `--presets FILE` for an alternate table. An absent or null
+entry enables automatic metering of the starting view and a wide horizontal
+band of each panorama. Pick fixed values after reviewing a new location.
+
+Each render stores a linear EXR, the applied exposure in an adjacent `.ev`
+file, a display PNG and camera metadata under the private work directory.
+After editing the table, apply the new exposure and rebuild JPEGs without
+tracing rays or opening the blend file.
+
+```sh
+python scripts/panorama/build.py --work "$work" --develop-only afterhours amusement_park
+```
+
+Use `--tiles-only` to keep existing PNG colors and just regenerate tiles.
+Changes to camera positions, geometry or lighting require a new render.
+
+## Output
+
+For the Record Shop tour, the 9K preset gives 3,072 px cube faces with a
+6 × 6 top tier. To render directly at 9K or reuse a larger render, choose
+one of the following commands.
+
+```sh
+python scripts/panorama/build.py --work "$work/9k" --width 9216 --samples 48 record_shop
+python scripts/panorama/build.py --work "$work/hd" --tiles-only --tile-width 9216 record_shop
+```
+
+The second command downsamples the cached panorama in memory. It preserves the
+original PNG and EXR. Use an empty staging directory with `--output` when
+changing tiers. The builder leaves older tile files on disk. To keep an existing
+preview and standard levels, copy just the new top-level tiles, update
+`maxTiles` for each matching viewpoint, then move retired tiles out of the site.
+
+Only the JPEGs and index under `website/panoramas` are public. Each panorama
+has a thumbnail, six 256 px preview faces and three standard levels of
+512 px tiles (1, 2 or 4 per face edge). Widths from 8,192 to 10,238 px add a
+6 × 6 tier. Widths of 10,240 px and above add an 8 × 8 tier instead.
+The viewer loads visible high-resolution tiles only for close views with
+sufficient display density. Data saver mode skips these tiers.

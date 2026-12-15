@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e1316">
+  <meta name="description" content="PhysBooth is a Python environment for agentic photography. Direct a subject, frame a photograph, and control the light through a simulated camera.">
+  <title>PhysBooth — Agentic Photography Simulator</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="preload" href="fonts/source-serif-4.woff2" as="font" crossorigin>
+  <link rel="preload" href="fonts/inter.woff2" as="font" crossorigin>
+  <script>if (location.hash === '#scene') document.documentElement.classList.add('start-tour')</script>
+  <style>.start-tour #home{display:none}</style>
+  <link rel="stylesheet" href="site.css?v=pills1">
+  <link rel="stylesheet" href="panorama.css?v=catalog">
+  <script defer src="readings.js"></script>
+  <script defer src="panorama.js?v=detail9k"></script>
+  <link rel="stylesheet" href="docs.css?v=3">
+  <script defer src="docs.js?v=4"></script>
+  <script defer src="site.js?v=tour3"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
+  <symbol id="github" viewBox="0 0 24 24">
+    <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.16c-3.24.7-3.92-1.38-3.92-1.38-.53-1.34-1.29-1.69-1.29-1.69-1.06-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.72 1.27 3.39.97.1-.75.41-1.27.74-1.56-2.59-.29-5.31-1.29-5.31-5.75 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19a11.22 11.22 0 0 1 5.84 0c2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.2 3.12c0 4.47-2.73 5.45-5.33 5.74.42.37.79 1.08.79 2.18v3.16c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="layers" viewBox="0 0 32 32"><path d="m1.5 9 14.5-7 14.5 7L16 16zM2 16l14 7 14-7M2 23l14 7 14-7"/></symbol>
+  <symbol id="task" viewBox="0 0 32 32"><path d="M22 5H5a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V15M10 15l6 6L30 4"/></symbol>
+  <symbol id="code" viewBox="0 0 32 32"><path d="m8 8-7 8 7 8M24 8l7 8-7 8M12 28l8-24"/></symbol>
+  <symbol id="cube" viewBox="0 0 32 32"><path d="M16 1 30 8v16l-14 7-14-7V8zM2 8l14 7 14-7M16 15v16"/></symbol>
+</svg>
+<header>
+  <a class="brand" href="#home">PhysBooth</a>
+  <span class="descriptor">Agentic Photography Simulator</span>
+  <nav id="nav" aria-label="Main">
+    <a href="#home" aria-current="page">Home</a>
+    <a href="#scene">Scene</a>
+    <a href="#guides">Guides</a>
+    <a href="#ref-session">Docs</a>
+  </nav>
+  <div class="repo">
+    <a href="https://github.com/songrise/PhysBooth" aria-label="PhysBooth on GitHub" target="_blank" rel="noopener"><svg><use href="#github"/></svg></a>
+    <a class="star" href="https://github.com/songrise/PhysBooth" target="_blank" rel="noopener" aria-label="Star PhysBooth on GitHub"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.6 7.3 1-5.3 5.1 1.3 7.3-6.4-3.5L5.6 22l1.3-7.3-5.3-5.1 7.3-1z"/></svg>Star</a>
+  </div>
+  <button id="menu" aria-controls="nav" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+</header>
+<main>
+  <section id="home" aria-label="Home">
+    <div class="hero">
+      <div class="art" aria-hidden="true">
+        <img loading="lazy" src="assets/studio.webp" alt="" fetchpriority="high">
+      </div>
+      <div class="finder" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+      <div class="readout" title="Illustrative camera settings" aria-label="Example camera settings">
+        <span>f/2.8</span><span>1/125 s</span><span>ISO 200</span><span>EV +0.7</span>
+      </div>
+      <div class="intro">
+        <div class="kicker">Research infrastructure</div>
+        <h1>PhysBooth</h1>
+        <p class="tagline">A simulation environment for<br><em>agentic photography.</em></p>
+        <p class="lead">Your planner directs the shoot. PhysBooth simulates the light, the camera and the resulting photograph.</p>
+        <div class="actions">
+          <a class="cta" href="#docs">Get Started <svg><use href="#arrow"/></svg></a>
+          <a class="secondary" href="https://github.com/songrise/PhysBooth" target="_blank" rel="noopener"><svg><use href="#github"/></svg>GitHub</a>
+        </div>
+      </div>
+      <div class="facts">
+        <a href="#scene"><svg><use href="#layers"/></svg><span><strong>34</strong>3D Scenes</span></a>
+        <a href="#tasks"><svg><use href="#task"/></svg><span><strong>10</strong>Task Presets</span></a>
+        <a href="#ref-session"><svg><use href="#code"/></svg><span><b>Python SDK</b>Camera &amp; lights</span></a>
+        <a href="#docs"><svg><use href="#cube"/></svg><span><b>Extensible</b>Scenes &amp; tasks</span></a>
+      </div>
+    </div>
+    <div class="manual">
+      <aside class="contents" aria-label="Page contents">
+        <p>On this page</p>
+        <a href="#environment"><span>01</span>How it works</a>
+        <a href="#controls"><span>02</span>Task explorer</a>
+        <a href="#illuminance"><span>03</span>Light &amp; exposure</a>
+        <a href="#camera"><span>04</span>Camera model</a>
+        <a href="#scenes"><span>05</span>Scenes</a>
+        <a href="#session"><span>06</span>Python SDK</a>
+      </aside>
+      <div class="chapters">
+        <section id="environment">
+          <div data-reveal>
+            <h2><small>01</small>Bring your own planner</h2>
+            <p>You set the task and choose which controls the planner can use. Your planner reads the viewfinder and decides what to try. PhysBooth checks the action against the scene and simulates the next photograph.</p>
+          </div>
+          <div class="exchange" data-reveal>
+            <div class="policy">
+              <span class="eyebrow">External algorithm</span>
+              <h3>Your planner</h3>
+              <p>Pick the next action or decide to take the shot.</p>
+              <span class="methods">Vision-language model<br>Learned policy<br>Search algorithm</span>
+            </div>
+            <div class="signals">
+              <div>Actions<i aria-hidden="true"></i><span>Move closer, add a light</span></div>
+              <div>Observations<i aria-hidden="true"></i><span>Viewfinder, meter, feedback</span></div>
+            </div>
+            <div class="simulator">
+              <span class="eyebrow">Simulation environment</span>
+              <h3>PhysBooth</h3>
+              <img loading="lazy" src="assets/plan.svg" width="380" height="216" alt="A camera and key light aimed at the pianist in the Record Shop.">
+            </div>
+          </div>
+          <p class="example-note" data-reveal><span><strong>BeforeTheShutter</strong> is an external planner that uses the <a href="#controls" id="joint-link">joint task</a> to coordinate subject staging, camera control and lighting.</span></p>
+        </section>
+        <section id="controls">
+          <div data-reveal>
+            <h2><small>02</small>Task explorer</h2>
+            <p>Choose a task preset, then adjust what your planner can control.</p>
+          </div>
+          <div data-reveal>
+            <div id="studies" class="segments" role="group" aria-label="Photography tasks"></div>
+            <p id="brief" aria-live="polite"></p>
+          </div>
+          <div class="workbench" data-reveal>
+            <div class="toggles" role="group" aria-label="Photographic controls">
+              <h4>Planner controls</h4>
+              <button role="switch" aria-checked="true" data-field="actor">Subject staging</button>
+              <button role="switch" aria-checked="true" data-field="camera">Composition</button>
+              <button role="switch" aria-checked="true" data-field="lighting">Lighting</button>
+              <button role="switch" aria-checked="true" data-field="exposure">Exposure</button>
+              <div><button id="reset-controls">Reset</button><button id="enable-controls">Select all</button></div>
+            </div>
+            <figure class="pair">
+              <h4>Example captures</h4>
+              <div><img loading="lazy" src="assets/record/0.jpg?v=stand" alt="XBot standing on the rug beside the piano bench" width="720" height="540"><span>Initial view</span></div>
+              <div><img loading="lazy" id="variant" src="assets/record/15.jpg" alt="XBot leaning toward the score and playing the piano" width="720" height="540"><span id="variant-label" role="status">Example result</span></div>
+              <figcaption id="changes" aria-live="polite"></figcaption>
+            </figure>
+          </div>
+          <details class="settings" data-reveal>
+            <summary>Python task configuration</summary>
+            <p>These pre-rendered examples illustrate possible actions. The code sets permissions for your planner. Install the Record Shop and XBot assets to try it.</p>
+            <pre><code id="permissions"></code></pre>
+          </details>
+          <a class="inline" href="#tasks">Explore all 10 task presets <svg><use href="#arrow"/></svg></a>
+        </section>
+        <section id="illuminance">
+          <div data-reveal>
+            <h2><small>03</small>Light &amp; exposure</h2>
+            <p>Two ways to brighten a photograph have different physical effects. A key light changes how much light reaches each surface. A one-stop exposure adjustment changes the image while the scene illumination stays fixed.</p>
+          </div>
+          <div class="lab" data-reveal>
+            <figure>
+              <div id="probe-photo">
+                <img src="assets/record/13.jpg" loading="lazy" width="720" height="540" alt="XBot at the piano under a key light">
+              </div>
+              <figcaption>Record Shop · Fixed pose and 32 mm viewpoint</figcaption>
+            </figure>
+            <div class="measurements">
+              <div class="lab-inputs">
+                <div role="group" aria-label="Key light"><span>Key light</span><button aria-pressed="false">Off</button><button aria-pressed="true">On</button></div>
+                <div role="group" aria-label="Exposure change"><span>Exposure</span><button aria-pressed="false">0 EV</button><button aria-pressed="true">+1 EV</button></div>
+              </div>
+              <div class="axis"><span>Illuminance</span><span>0 – 300 lx</span></div>
+              <div id="probes" role="group" aria-label="Surface illuminance"></div>
+              <p id="reading" role="status"></p>
+            </div>
+          </div>
+        </section>
+        <section id="camera">
+          <div data-reveal>
+            <h2><small>04</small>Camera model</h2>
+            <p>PhysBooth models how light becomes a photograph. Follow one exposure from the scene to the image your planner sees.</p>
+          </div>
+          <div class="capture-demo">
+            <ol class="capture-flow" aria-label="From photons to a photograph">
+              <li>
+                <h3>Photons</h3>
+                <div class="capture-stage"><svg class="capture-art" viewBox="0 0 224 168" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="optical-glass" x2=".9" y2=".36">
+                      <stop stop-color="#d7f6ff"/><stop offset=".16" stop-color="#88d0e7" stop-opacity=".7"/>
+                      <stop offset=".53" stop-color="#215274" stop-opacity=".42"/><stop offset=".88" stop-color="#6aacc6" stop-opacity=".48"/>
+                      <stop offset="1" stop-color="#c8eaff"/>
+                    </linearGradient>
+                    <linearGradient id="beam" x2="1" y2="0">
+                      <stop stop-color="#ffad3c" stop-opacity="0"/><stop offset=".62" stop-color="#ffad3c" stop-opacity=".08"/>
+                      <stop offset="1" stop-color="#ffb951" stop-opacity=".4"/>
+                    </linearGradient>
+                    <radialGradient id="quantum">
+                      <stop stop-color="#fffbe5"/><stop offset=".2" stop-color="#ffdc7a"/><stop offset=".33" stop-color="#ffad35"/>
+                      <stop offset=".45" stop-color="#ff9500" stop-opacity=".35"/><stop offset="1" stop-color="#ff8500" stop-opacity="0"/>
+                    </radialGradient>
+                    <circle id="photon" r="10" fill="url(#quantum)"/>
+                  </defs>
+                  <path d="M6 40H96L195 84 96 128H6Z" fill="url(#beam)"/>
+                  <path d="M196 43V125" stroke="#73858e" stroke-width="5"/>
+                  <path d="M193 43V125" stroke="#d9ebf0" stroke-width="2"/>
+                  <path d="M7 40H96L194 84 96 128H7M7 62H96L194 84 96 106H7M7 84H194" stroke="#ffb05c" stroke-width="1.1" opacity=".64"/>
+                  <ellipse cx="96" cy="84" rx="21" ry="64" fill="url(#optical-glass)" stroke="#a0dbeb"/>
+                  <path d="M91 26Q69 84 91 142M106 36Q122 84 106 132" stroke="#d6f6ff" opacity=".77"/>
+                  <g class="rays">
+                    <use href="#photon" x="34" y="40"/><use href="#photon" x="64" y="62"/>
+                    <use href="#photon" x="19" y="84"/><use href="#photon" x="49" y="106"/>
+                    <use href="#photon" x="30" y="128"/>
+                  </g>
+                  <use href="#photon" class="focal-spot" x="194" y="84"/>
+                </svg></div>
+                The lens focuses light. Aperture and shutter time control how much gets through.
+              </li>
+              <li>
+                <h3>Sensor</h3>
+                <div class="capture-stage"><svg class="capture-art" viewBox="0 0 224 168" aria-hidden="true">
+                  <defs>
+                    <pattern id="bayer" width="44" height="44" patternUnits="userSpaceOnUse">
+                      <rect width="21" height="21" rx="2" fill="#f37f72"/>
+                      <rect x="22" width="21" height="21" rx="2" fill="#88d49c"/>
+                      <rect y="22" width="21" height="21" rx="2" fill="#88d49c"/>
+                      <rect x="22" y="22" width="21" height="21" rx="2" fill="#74a6ef"/>
+                    </pattern>
+                    <linearGradient id="silicon" x2="0" y2="1">
+                      <stop stop-color="#9eacaf"/><stop offset=".18" stop-color="#586670"/><stop offset="1" stop-color="#37434d"/>
+                    </linearGradient>
+                    <radialGradient id="charge" cx=".35" cy=".3" r=".72">
+                      <stop stop-color="#eafaff"/><stop offset=".52" stop-color="#80d3fc"/><stop offset="1" stop-color="#397bae"/>
+                    </radialGradient>
+                    <g id="well">
+                      <path d="M0 0H22V24Q22 31 15 31H7Q0 31 0 24Z" fill="#192934" stroke="#9eb6bf" stroke-width=".9"/>
+                    </g>
+                  </defs>
+                  <path d="M28 83L152 96 196 62V111L152 146 28 133Z" fill="url(#silicon)" stroke="#98a7ae" stroke-width=".8"/>
+                  <path d="M152 96L196 62V111L152 146Z" fill="#26343d"/>
+                  <path d="M29 126L152 139 196 104M152 96V146" stroke="#91a8b5" opacity=".53"/>
+                  <g transform="matrix(1 .105 0 1 34 87)">
+                    <use href="#well"/><use href="#well" x="30"/><use href="#well" x="60"/><use href="#well" x="90"/>
+                    <g fill="url(#charge)">
+                      <circle cx="7" cy="25" r="3.5"/>
+                      <circle cx="37" cy="25" r="3.5"/><circle cx="45" cy="25" r="3.5"/><circle cx="41" cy="18" r="3.5"/>
+                      <circle cx="97" cy="25" r="3.5"/><circle cx="105" cy="25" r="3.5"/>
+                      <g class="electrons">
+                        <circle cx="15" cy="25" r="3.5" data-delay="310"/>
+                        <circle cx="37" cy="11" r="3.5" data-delay="0"/>
+                        <circle cx="45" cy="11" r="3.5" data-delay="510"/>
+                        <circle cx="41" cy="5" r="3.5" data-delay="1080"/>
+                        <circle cx="71" cy="25" r="3.5" data-delay="820"/>
+                        <circle cx="101" cy="18" r="3.5" data-delay="145"/>
+                        <circle cx="97" cy="11" r="3.5" data-delay="690"/>
+                      </g>
+                    </g>
+                  </g>
+                  <path d="M28 81L72 47 196 60 152 94Z" fill="#132027" stroke="#90a6b2"/>
+                  <g transform="matrix(1.4 .148 -.50 .386 72 47)">
+                    <rect width="88" height="88" fill="url(#bayer)"/>
+                  </g>
+                  <g class="arrivals">
+                    <use href="#photon" x="49" y="36"/><use href="#photon" x="79" y="55"/>
+                    <use href="#photon" x="109" y="25"/><use href="#photon" x="139" y="46"/>
+                  </g>
+                </svg></div>
+                Each Bayer site collects charge. Light levels and shot noise vary across the sensor.
+              </li>
+              <li>
+                <h3>ISP</h3>
+                <div class="capture-stage"><svg class="capture-art" viewBox="0 0 224 168" aria-hidden="true">
+                  <defs>
+                    <pattern id="pixel-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+                      <path d="M0 12V0H12" stroke="#fff" stroke-width="1" opacity=".42"/>
+                    </pattern>
+                    <g id="channel">
+                      <rect width="120" height="96" rx="4" fill="currentColor" fill-opacity=".42" stroke="currentColor" stroke-width="1.6"/>
+                      <rect width="120" height="96" rx="4" fill="url(#pixel-grid)"/>
+                    </g>
+                  </defs>
+                  <g transform="matrix(.87 .23 0 1 26 21)">
+                    <use class="rgb-plane" href="#channel" color="#ff7971"/>
+                    <use class="rgb-plane" href="#channel" x="39" y="-9" color="#77e59f"/>
+                    <use class="rgb-plane" href="#channel" x="78" y="-18" color="#79b5ff"/>
+                    <g class="rgb-result" transform="translate(39 -9)" opacity="0">
+                      <image href="assets/camera/flow-isp.jpg" width="120" height="96" preserveAspectRatio="xMidYMid slice"/>
+                      <rect width="120" height="96" fill="url(#pixel-grid)" stroke="#b6ced9"/>
+                    </g>
+                  </g>
+                </svg></div>
+                The image signal processor reconstructs RGB at each pixel and reduces noise.
+              </li>
+              <li>
+                <h3>Image</h3>
+                <div class="capture-stage"><svg class="capture-art" viewBox="0 0 224 168" aria-hidden="true">
+                  <defs>
+                    <clipPath id="developed"><rect class="image-wipe" x="14" y="27" width="196" height="114"/></clipPath>
+                  </defs>
+                  <image href="assets/camera/flow-isp.jpg" x="14" y="27" width="196" height="114"/>
+                  <image href="assets/camera/flow-image.jpg" x="14" y="27" width="196" height="114" clip-path="url(#developed)"/>
+                  <path class="scan-line" d="M14 27V141" opacity="0" stroke="#fff" stroke-width="1.25"/>
+                  <path d="M8 38V21H25M199 21H216V38M216 130V147H199M25 147H8V130" stroke="#f9f4e9" stroke-width="1.5"/>
+                </svg></div>
+                Your planner sees the finished photograph and can choose its next action.
+              </li>
+            </ol>
+          </div>
+          <div class="camera-heading" data-reveal>
+            <h3>Camera controls</h3>
+            <p>Drag the divider to compare settings. Click either side to enlarge.</p>
+          </div>
+          <div class="camera-studies">
+            <figure data-reveal>
+              <h3>Optics <span>Record Shop</span></h3>
+              <div class="comparison">
+                <img loading="lazy" width="840" height="630" src="assets/record/17.jpg" alt="More keys and sheet music in focus">
+                <img loading="lazy" width="840" height="630" src="assets/record/16.jpg" alt="Piano keys with a narrow band of sharp focus">
+                <span class="divider" aria-hidden="true"></span>
+                <button class="enlarge" type="button" aria-label="Enlarge Optics comparison" aria-haspopup="dialog"></button>
+                <input type="range" min="0" max="100" value="50" aria-label="Optics. Left image share, f/1.4 on the left and f/11 on the right">
+              </div>
+              <div class="values"><span>f/1.4</span><span>f/11</span></div>
+              <figcaption>A smaller aperture brings more keys into focus.</figcaption>
+            </figure>
+            <figure data-reveal>
+              <h3>Shutter speed <span>Hong Kong</span></h3>
+              <div class="comparison">
+                <img loading="lazy" width="720" height="540" src="assets/camera/traffic-100.jpg" alt="Red taillight trails on a Hong Kong street">
+                <img loading="lazy" width="720" height="540" src="assets/camera/traffic-3200.jpg" alt="A passing taxi with distinct taillights">
+                <span class="divider" aria-hidden="true"></span>
+                <button class="enlarge" type="button" aria-label="Enlarge Shutter speed comparison" aria-haspopup="dialog"></button>
+                <input type="range" min="0" max="100" value="50" aria-label="Shutter speed. Left image share, 1/125 s · ISO 3200 on the left and 1/4 s · ISO 100 on the right">
+              </div>
+              <div class="values"><span data-full="1/125 s · ISO 3200">1/125 s</span><span data-full="1/4 s · ISO 100">1/4 s</span></div>
+              <figcaption>At 1/4 s, the taxi leaves a red trail.</figcaption>
+            </figure>
+            <figure data-reveal>
+              <h3>Sensor &amp; ISP <span>Amusement Park</span></h3>
+              <div class="comparison">
+                <img loading="lazy" width="360" height="270" src="assets/camera/noise-12800.jpg" alt="Visible noise in the red ticket booth sign">
+                <img loading="lazy" width="360" height="270" src="assets/camera/noise-100.jpg" alt="Smooth red shadows under the ticket booth lettering">
+                <span class="divider" aria-hidden="true"></span>
+                <button class="enlarge" type="button" aria-label="Enlarge Sensor &amp; ISP comparison" aria-haspopup="dialog"></button>
+                <input type="range" min="0" max="100" value="50" aria-label="Sensor &amp; ISP. Left image share, ISO 100 · 1/4 s on the left and ISO 12800 · 1/500 s on the right">
+              </div>
+              <div class="values"><span data-full="ISO 100 · 1/4 s">ISO 100</span><span data-full="ISO 12800 · 1/500 s">ISO 12800</span></div>
+              <figcaption>Look for noise in the shadows below the lettering.</figcaption>
+            </figure>
+            <figure data-reveal>
+              <h3>Creative exposure <span>Boutique</span></h3>
+              <div class="comparison">
+                <img loading="lazy" width="424" height="318" src="assets/camera/burst-flash.jpg" alt="Rear-curtain flash lights XBot amid streaks of lantern light">
+                <img loading="lazy" width="424" height="318" src="assets/camera/burst-clean.jpg" alt="XBot under rows of round lanterns at a fixed focal length">
+                <span class="divider" aria-hidden="true"></span>
+                <button class="enlarge" type="button" aria-label="Enlarge Creative exposure comparison" aria-haspopup="dialog"></button>
+                <input type="range" min="0" max="100" value="32" aria-label="Creative exposure. Left image share, Fixed · 35 mm on the left and Zoom + rear sync on the right">
+              </div>
+              <div class="values"><span data-full="Fixed · 35 mm">Fixed</span><span data-full="26–35 mm · Rear sync">Zoom + rear sync</span></div>
+              <figcaption>Zoom stretches the lights into rays. Rear sync lights the subject at the end.</figcaption>
+            </figure>
+          </div>
+          <dialog id="camera-detail" aria-labelledby="detail-title">
+            <div>
+              <h3 id="detail-title"></h3>
+              <button type="button" aria-label="Close enlarged comparison" autofocus>×</button>
+            </div>
+            <figure></figure>
+          </dialog>
+        </section>
+        <section id="scenes">
+          <div data-reveal>
+            <h2><small>05</small>Scenes</h2>
+            <p>The library spans 34 interiors and outdoor locations. Start from a named viewpoint, then move the camera. Eight scenes offer paired day and night lighting.</p>
+          </div>
+          <div data-reveal>
+            <div class="contact-head">
+              <span>Scene samples</span>
+              <div class="segments" role="group" aria-label="Time of day">
+                <button type="button" aria-pressed="true" aria-label="Day" title="Day">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.6"/>
+                    <path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>
+                  </svg>
+                </button>
+                <button type="button" aria-pressed="false" aria-label="Night" title="Night">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 14.2A9.3 9.3 0 0 1 9.8 3a9.2 9.2 0 1 0 11.2 11.2Z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="contact" aria-label="Gallery links"></div>
+            <a class="inline" href="#gallery">View SDK captures and settings <svg><use href="#arrow"/></svg></a>
+          </div>
+        </section>
+        <section id="session">
+          <div class="split" data-reveal>
+            <div>
+              <h2><small>06</small>Python SDK</h2>
+              <p>Pass your own decision function to <code>photograph</code>. It receives an observation and the permitted actions. Return a list of actions to try, or an empty list to take the photograph.</p>
+              <p>The <code>env.planner</code> interface connects your function to the simulator. In this example the planner frames an interior without a subject.</p>
+              <a class="inline" href="#docs">Quick start <svg><use href="#arrow"/></svg></a>
+              <a class="inline" href="#api">API essentials <svg><use href="#arrow"/></svg></a>
+            </div>
+            <pre><code><b>from</b> physbooth <b>import</b> PhysBooth
+
+<b>def</b> photograph(choose):
+    <b>with</b> PhysBooth(
+        <i>"record_shop"</i>, actor=<b>None</b>,
+        initial_viewport=<i>"piano_corner"</i>,
+        task=<i>"composition_only"</i>,
+    ) <b>as</b> env:
+        view = env.reset()
+        api = env.planner
+        <b>while</b> <b>True</b>:
+            actions = choose(view, api.action_schemas())
+            <b>if not</b> actions:
+                <b>return</b> api.shoot().image
+            view = api.step(actions)</code></pre>
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer><span>PhysBooth</span><span>Hero artwork and Record Shop studies are illustrative. <a href="#gallery">See simulator output</a></span><a href="#home">Back to top ↑</a></footer>
+  </section>
+  <section id="scene" hidden>
+    <div id="tour-panel">
+      <div class="tour-heading">
+        <h1>Scenes</h1>
+        <button id="tour-close" aria-label="Close scene list"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
+      </div>
+      <p class="tour-label">360° previews</p>
+      <input id="tour-search" type="search" aria-label="Search scenes" placeholder="Search scenes" hidden>
+      <p id="tour-empty" role="status" hidden>No matching scenes</p>
+      <div id="tour-list"></div>
+      <div class="tour-notes">
+        <details>
+          <summary>Open in Python</summary>
+          <p>Start at this camera position and light setting. The SDK opens a regular viewfinder.</p>
+          <pre><code id="tour-code"></code></pre>
+        </details>
+        <a href="#gallery">Compare SDK captures <span>→</span></a>
+      </div>
+    </div>
+    <div id="tour-stage">
+      <div id="tour-eye" tabindex="0" role="region" aria-label="Scene panorama. Drag or use arrow keys to look around. Press plus or minus to zoom."></div>
+      <div id="tour-links"></div>
+      <div class="tour-top">
+        <button id="tour-open" aria-label="Show scene list" aria-controls="tour-panel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg></button>
+        <h2 id="tour-name"></h2>
+        <div class="segments" role="group" aria-label="Time of day">
+                <button type="button" aria-pressed="true" aria-label="Day" title="Day">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.6"/>
+                    <path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>
+                  </svg>
+                </button>
+                <button type="button" aria-pressed="false" aria-label="Night" title="Night">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 14.2A9.3 9.3 0 0 1 9.8 3a9.2 9.2 0 1 0 11.2 11.2Z"/>
+                  </svg>
+                </button>
+              </div>
+        <button id="tour-full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+      </div>
+      <div id="tour-tools">
+        <button id="tour-reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 10a8.2 8.2 0 1 1 1 7M4 4v6h6"/></svg></button>
+        <button id="tour-in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button id="tour-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
+      <div class="tour-bottom">
+        <div id="tour-views" role="group" aria-label="Starting viewpoints"></div>
+        <p id="tour-hint">Drag to look around · Scroll to zoom</p>
+      </div>
+      <div id="tour-message" role="status">Loading panorama…</div>
+    </div>
+  </section>
+  <section id="guides" hidden class="page">
+    <div class="library-head">
+      <div><div class="kicker">PhysBooth</div><h1>Guides</h1></div>
+      <div class="doc-search">
+        <label for="doc-find"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></label>
+        <input id="doc-find" type="search" aria-label="Search documentation" placeholder="Search docs and parameters" autocomplete="off" aria-controls="doc-results">
+        <div hidden id="doc-results"></div>
+      </div>
+    </div>
+    <div class="library">
+      <div class="book">
+        <a href="#manual" class="cover">
+          <div class="cover-art finder-art" aria-hidden="true">
+            <img loading="lazy" src="assets/camera/traffic-100.jpg" alt="">
+            <div class="crop-marks"><i></i><i></i><i></i><i></i><b>+</b></div>
+            <span>M &nbsp; 1/4 s &nbsp; f/4 &nbsp; ISO 100 &nbsp; 24 mm</span>
+          </div>
+          <h2>Camera Manual <svg><use href="#arrow"/></svg></h2>
+          <p>Learn how focus, shutter speed and flash change a shot.</p>
+        </a>
+        <div class="book-index">
+          <a href="#manual">Read the viewfinder</a>
+          <a href="#manual-exposure">Control motion and depth of field</a>
+          <a href="#manual-focus">Focus and lock exposure</a>
+          <a href="#manual-flash">Create a zoom burst with flash</a>
+        </div>
+      </div>
+      <div class="book">
+        <a href="#docs" class="cover">
+          <div class="cover-art sdk-art" aria-hidden="true">
+            <img loading="lazy" src="assets/record/7.jpg" alt="">
+            <div><b>with</b> PhysBooth(actor=<i>"XBot"</i>) <b>as</b> env:<br>&nbsp;&nbsp;&nbsp; env.<em>reset</em>()<br>&nbsp;&nbsp;&nbsp; env.camera.<em>zoom</em>(<i>70</i>)<br>&nbsp;&nbsp;&nbsp; photo = env.<em>shoot</em>()</div>
+          </div>
+          <h2>Python SDK <svg><use href="#arrow"/></svg></h2>
+          <p>Take a photo in Python, then connect your own planner.</p>
+        </a>
+        <div class="book-index">
+          <a href="#docs">Take your first photo</a>
+          <a href="#sdk-scenes">Choose a scene and viewpoint</a>
+          <a href="#sdk-loop">Connect a planner</a>
+          <a href="#tasks">Choose a task</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="manual" hidden class="page" data-nav="guides">
+    <h1>Read the viewfinder</h1>
+    <p>Click a setting above the photo to see what it does.</p>
+    <div class="read-demo">
+      <div class="read-body">
+        <div class="read-strip" role="group" aria-label="Explore the viewfinder settings">
+          <button>A</button><button>0.24 s</button><button>f/5.4</button><button>ISO 100</button><button>70 mm</button><button><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0M12 14v3"/></svg>AEL</button><button>AF-C</button><button>MULTI</button>
+        </div>
+        <img src="assets/portrait.jpg?xbot" loading="lazy" alt="XBot turned slightly to the right against a grey studio wall.">
+      </div>
+      <div class="read-key" aria-live="polite"><small></small><h2></h2><p></p><a></a></div>
+    </div>
+    <p>The <a href="#docs">quick start</a> saves two files. The viewfinder includes the settings above. The final photo leaves them out.</p>
+    <h2>Other indicators</h2>
+    <dl class="definitions">
+      <dt>± EV</dt><dd>Adjust the brightness of an automatic exposure. Zero is hidden.</dd>
+      <dt>SPOT</dt><dd>White marks the metered point. An amber lock means the exposure is fixed.</dd>
+      <dt>26→35 mm</dt><dd>The lens changes focal length during a single exposure. Read the numbers from start to finish.</dd>
+      <dt>AMB / TOTAL</dt><dd>Compare the <a href="#manual-flash">exposure before and after flash</a>.</dd>
+    </dl>
+  </section>
+  <section id="manual-exposure" hidden class="page" data-nav="guides">
+    <h1>Exposure and motion</h1>
+    <p>Choose a shutter speed for motion, an aperture for focus and ISO for brightness.</p>
+    <dl class="definitions">
+      <dt>A · Aperture priority</dt><dd>Pick an aperture and ISO. The camera sets shutter speed.</dd>
+      <dt>S · Shutter priority</dt><dd>Pick a shutter speed and ISO. The camera sets aperture.</dd>
+      <dt>M · Manual</dt><dd>Set all three yourself.</dd>
+    </dl>
+    <h2>Freeze motion or leave a trail</h2>
+    <div class="doc-pair">
+      <figure><img src="assets/camera/traffic-3200.jpg" loading="lazy" alt="A taxi with distinct tail lights in Hong Kong."><figcaption>1/125 s · f/4 · ISO 3200</figcaption></figure>
+      <figure><img src="assets/camera/traffic-100.jpg" loading="lazy" alt="The moving taxi leaves a streak of red light."><figcaption>1/4 s · f/4 · ISO 100</figcaption></figure>
+    </div>
+    <p>At 1/4 s the taxi leaves a red trail. The signs stay sharp because the camera stays still.</p>
+    <h2>Choose the depth of field</h2>
+    <div class="doc-pair">
+      <figure><img src="assets/record/16.jpg" loading="lazy" alt="A short section of piano keys in focus."><figcaption>55 mm · f/1.4</figcaption></figure>
+      <figure><img src="assets/record/17.jpg" loading="lazy" alt="A longer section of the keyboard in focus."><figcaption>55 mm · f/11</figcaption></figure>
+    </div>
+    <p>Both shots focus on the same key. At f/11 more of the keyboard looks sharp.</p>
+    <h2>Check the shadows</h2>
+    <div class="doc-pair">
+      <figure><img src="assets/camera/noise-100.jpg" loading="lazy" alt="Smooth shadows at the ticket booth."><figcaption>1/4 s · ISO 100</figcaption></figure>
+      <figure><img src="assets/camera/noise-12800.jpg" loading="lazy" alt="Grain visible in the dark areas of the ticket booth."><figcaption>1/500 s · ISO 12800</figcaption></figure>
+    </div>
+    <p>The shorter exposure collects less light. Raising ISO brings back brightness, but grain is easier to see in the shadows.</p>
+  </section>
+  <section id="manual-focus" hidden class="page" data-nav="guides">
+    <h1>Focus and lock exposure</h1>
+    <p>Focus picks what looks sharp. Metering picks what the camera uses to set exposure. You can focus on a face and meter the window behind it.</p>
+    <div class="doc-pair">
+      <figure><div class="spot-illustration"><img src="assets/record/7.jpg" loading="lazy" alt="Spot target on the pianist’s head."><i></i></div><figcaption>SPOT · Unlocked</figcaption></figure>
+      <figure><div class="spot-illustration locked"><img src="assets/record/7.jpg" loading="lazy" alt="The same spot marked in amber with a lock."><i><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></i></div><figcaption>SPOT · AE lock</figcaption></figure>
+    </div>
+    <h2>Keep the same brightness as you move</h2>
+    <ol class="instructions">
+      <li>Choose <b>MULTI</b> for the whole frame or <b>SPOT</b> for a single point.</li>
+      <li>Lock exposure with <b>AEL</b>. The white spot marker turns amber.</li>
+      <li>Reframe. If the target leaves the frame or something blocks it, the marker disappears. Exposure stays locked.</li>
+    </ol>
+    <p>Unlock to resume automatic metering. Use <b>AF-C</b> to keep focusing on the subject or <b>MF</b> to hold the current focus distance.</p>
+    <a href="#sdk-camera">Try it in Python →</a>
+  </section>
+  <section id="manual-flash" hidden class="page" data-nav="guides">
+    <h1>Create a zoom burst</h1>
+    <p>Zoom while the shutter is open to stretch lights into streaks. A flash at the end helps the subject stand out.</p>
+    <div class="doc-pair">
+      <figure><img src="assets/camera/burst-zoom.jpg" loading="lazy" alt="A zoom burst without flash in Boutique."><figcaption>26→35 mm · Flash off</figcaption></figure>
+      <figure><img src="assets/camera/burst-flash.jpg" loading="lazy" alt="A zoom burst with a clearer subject after rear sync."><figcaption>26→35 mm · Rear sync · 1/32</figcaption></figure>
+    </div>
+    <p>Both shots zoom from 26 to 35 mm at 1/8 s, f/4 and ISO 100. Rear sync fires just before the shutter closes, at 35 mm.</p>
+    <p><b>AMB</b> shows the exposure from existing light. <b>TOTAL</b> estimates the exposure with flash. Turn on <b>TTL</b> for automatic flash power or set a fraction such as 1/32.</p>
+    <a href="#sdk-camera/burst">Try this exposure in Python →</a>
+  </section>
+  <section id="sdk-scenes" hidden class="page" data-nav="guides">
+    <h1>Choose a scene and viewpoint</h1>
+    <p>With the Record Shop assets installed, you can photograph the same room by day or night. Try starting by the piano.</p>
+    <div class="doc-pair">
+      <figure><img src="scenes/record_shop-day.jpg" loading="lazy" alt="Record Shop by daylight."><figcaption>default · day</figcaption></figure>
+      <figure><img src="scenes/record_shop-night.jpg" loading="lazy" alt="Record Shop under the shop lights at night."><figcaption>default · night</figcaption></figure>
+    </div>
+    <h2>Start at the piano</h2>
+    <p>Use <code>initial_viewport</code> for the starting position and <code>lighting_condition</code> for the time of day.</p>
+    <pre><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    "record_shop", actor=None,
+    initial_viewport="piano_corner",
+    lighting_condition="night",
+) as env:
+    env.reset().image.save("corner.jpg")</code></pre>
+    <details class="try-code"><summary>Which views and lighting options can I use?</summary>
+      <pre><code>from physbooth import SceneCatalog
+
+options = SceneCatalog().options("record_shop")
+print(options.initial_viewports)
+print(options.lighting_conditions)</code></pre>
+      <p>Set <code>PHYSBOOTH_ASSETS</code> to the folder containing your local scene library.</p>
+    </details>
+    <p><a href="#scene">Browse the panoramas →</a></p>
+  </section>
+  <section id="sdk-loop" hidden class="page" data-nav="guides">
+    <h1>Connect a planner</h1>
+    <p>Your planner chooses a shot. PhysBooth applies its actions and returns a new view.</p>
+    <div class="doc-loop"><div><b>Observe</b><span>Viewfinder &amp; meter</span></div><span>→</span><div><b>Decide</b><span>Your planner</span></div><span>→</span><div><b>Execute</b><span>PhysBooth</span></div></div>
+    <h2>Try one decision</h2>
+    <p>This simple planner zooms to 55 mm if the task allows it. Replace the <code>if</code> block with your own decision.</p>
+    <pre><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    actor="XBot", task="composition_only"
+) as env:
+    view = env.reset()
+    planner = env.planner
+    if "zoom" in planner.available_actions():
+        view = planner.step([
+            {"action": "zoom", "params": {"focal_length": 55}}
+        ])
+    view.viewfinder.save("preview.jpg")
+    planner.shoot().image.save("result.jpg")</code></pre>
+    <p>Call <code>step()</code> again to try another action. When the framing works, use <code>shoot()</code> for the final photo.</p>
+  </section>
+  <section id="sdk-camera" hidden class="page" data-nav="guides">
+    <h1>Frame the subject</h1>
+    <p>A longer focal length brings the subject closer in the frame. Aim at the head to leave space in the direction the subject faces.</p>
+    <div class="doc-pair">
+      <figure><img src="assets/record/1.jpg" loading="lazy" alt="Wide view of XBot at the piano."><figcaption>32 mm · Wider framing</figcaption></figure>
+      <figure><img src="assets/record/3.jpg" loading="lazy" alt="Tighter framing at the piano."><figcaption>47 mm · Closer framing</figcaption></figure>
+    </div>
+    <p class="note">These Record Shop examples change both camera position and focal length.</p>
+    <h2>Place the head slightly left of center</h2>
+    <p>In the <a href="#docs">quick start</a>, try these lines after <code>env.reset()</code>. The two numbers place the head 42% from the left and 68% from the bottom.</p>
+    <pre><code>cam = env.planner.camera
+cam.zoom(55)
+cam.look_at("head", (0.42, 0.68))
+cam.set_auto_focus(True)
+env.planner.observe().viewfinder.save("framed.jpg")</code></pre>
+    <details class="try-code"><summary>Lock exposure before zooming</summary>
+    <pre><code>cam.set_mode("A")
+cam.set_aperture(4)
+reading = cam.meter_uv((0.42, 0.68))
+print(reading)
+cam.meter_spot((0.42, 0.68))
+cam.zoom(65)
+locked = env.planner.observe()
+cam.set_ae_lock(False)</code></pre>
+    <p>Use <code>meter_uv</code> to check the reading or <code>meter_spot</code> to set and lock exposure.</p>
+    </details>
+    <details id="sdk-camera/burst" class="try-code"><summary>Make a rear-sync zoom burst</summary>
+    <p>Continue with the same <code>cam</code> and <code>env</code> from the framing example.</p>
+    <pre><code>cam.set_mode("M")
+cam.set_shutter_speed("1/8")
+cam.set_aperture(4)
+cam.set_iso(100)
+cam.zoom(35)
+cam.set_exposure_motion(enabled=True, zoom_delta_mm=9)
+cam.set_flash(enabled=True, ttl_enabled=False,
+              output_level="1/32", sync="rear")
+env.planner.shoot().image.save("burst.jpg")</code></pre>
+    <p>The lens zooms from 26 to 35 mm. <a href="#manual-flash">See the effect of rear sync →</a></p>
+    </details>
+  </section>
+  <section id="sdk-staging" hidden class="page" data-nav="guides">
+    <h1>Pose the subject</h1>
+    <p>Keep the camera still and change the pose. Here XBot moves from the rug to the piano bench.</p>
+    <div class="doc-pair">
+      <figure><img loading="lazy" src="assets/record/0.jpg" alt="XBot standing on the rug next to the piano."><figcaption>Starting pose</figcaption></figure>
+      <figure><img loading="lazy" src="assets/record/1.jpg" alt="XBot sitting at the keyboard."><figcaption>Staged pose</figcaption></figure>
+    </div>
+    <h2>Try a small change in the studio</h2>
+    <p>With the <a href="#docs">XBot asset</a> installed, turn the body 15° and bend the left elbow.</p>
+    <pre><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    actor="XBot", task="staging_only"
+) as env:
+    env.reset()
+    env.actor.set_pose({
+        "yaw_deg": 15,
+        "joints": {"left_elbow": [0, 20, 0]},
+    })
+    env.observe().image.save("pose.jpg")</code></pre>
+    <p>Check <code>env.capabilities</code> for the joints you can move. Joint angles here are in degrees.</p>
+    <details class="try-code"><summary>Describe a pose in plain English</summary>
+    <p>This optional example needs a configured <a href="#ref-session/staging">language staging provider</a> and a visible bench. Providers may make external requests. See <code>docs/staging.md</code> for setup.</p>
+    <pre><code>env.actor.stage(
+    "Sit on the edge of the bench.",
+    target_uv=(0.48, 0.36),
+    support="seated",
+)</code></pre>
+    <p>Replace the example coordinates with a point on the seat in your view.</p>
+    </details>
+  </section>
+  <section id="sdk-lighting" hidden class="page" data-nav="guides">
+    <h1>Add a key light</h1>
+    <p>Look at XBot’s arm against the piano. A key light makes its outline easier to see.</p>
+    <div class="doc-pair">
+      <figure><img loading="lazy" src="assets/record/1.jpg" alt="Pianist lit by the lamp."><figcaption>Ambient light</figcaption></figure>
+      <figure><img loading="lazy" src="assets/record/5.jpg" alt="A key light illuminates the pianist."><figcaption>Ambient + key light</figcaption></figure>
+    </div>
+    <p class="note">Try the same idea in the studio. Compare ambient.jpg with key.jpg.</p>
+    <pre><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    actor="XBot", task="lighting_only"
+) as env:
+    env.reset().image.save("ambient.jpg")
+    lights = env.planner.lighting
+    receipt = lights.set_light(
+        "key", distance=1.8, azimuth=45, elevation=30,
+        energy=35, size=1.2, color_temperature=4500
+    )
+    print(receipt)
+    env.observe().image.save("key.jpg")</code></pre>
+    <p>Adjust <code>energy</code> to change brightness. If the light cannot fit, try a smaller <code>size</code> or a different angle.</p>
+  </section>
+  <section id="sdk-capture" hidden class="page" data-nav="guides">
+    <h1>Save a preview and a final photo</h1>
+    <p>Use <code>draft</code> while you frame the shot. Switch to <code>high</code> for the final image.</p>
+    <pre><code>from physbooth import PhysBooth, SimulationConfig
+
+with PhysBooth(
+    actor="XBot", width=960,
+    preview_preset="draft", final_preset="high",
+    simulation=SimulationConfig(handheld_blur=False, noise=True),
+) as env:
+    env.reset().viewfinder.save("preview.jpg")
+    env.shoot().image.save("final.jpg")</code></pre>
+    <p><code>preview.jpg</code> includes the camera settings. <code>final.jpg</code> contains just the photograph.</p>
+    <p><a href="#ref-simulation/visual-comparison">Compare sensor noise and image processing →</a></p>
+  </section>
+  <section id="sdk-replay" hidden class="page" data-nav="guides">
+    <h1>Save and replay a shot</h1>
+    <p>Save the current setup, try a tighter shot and return to the original view. Record the session to compare both shots later.</p>
+    <div class="doc-loop"><div><b>Checkpoint</b><span>Save the setup</span></div><span>→</span><div><b>Trial</b><span>Try 55 mm</span></div><span>→</span><div><b>Restore</b><span>Return to base</span></div></div>
+    <pre><code>from physbooth import PhysBooth, Recorder
+
+with PhysBooth(actor="XBot") as env:
+    rec = env.attach(Recorder("runs/portrait", images="all"))
+    env.reset()
+    base = env.save_state()
+    env.camera.zoom(55)
+    env.shoot()
+    env.restore_state(base)
+    env.release_state(base)
+    env.shoot()
+
+if rec.error:
+    raise rec.error
+print(rec.path)</code></pre>
+    <p>Restore a checkpoint before changing tasks. Release it when you finish.</p>
+    <h2>Inspect a closed recording</h2>
+    <p>Use the printed recording path and a fresh output folder.</p>
+    <pre class="shell"><code>python -m physbooth replay runs/portrait --output-dir runs/repeated
+python -m physbooth view runs/portrait --comparison runs/repeated --output runs/compare.html</code></pre>
+    <p>Open <code>compare.html</code> locally. Check for private paths before sharing a recording.</p>
+  </section>
+
+  <section id="docs" data-nav="guides" hidden class="page">
+    <div class="kicker">Quick start</div>
+    <h1>Take your first photo</h1>
+    <p>Photograph XBot in the built-in studio. You can run this example on a CPU without an API key.</p>
+    <div class="article">
+      <div>
+        <h2>01 &nbsp; Install the SDK</h2>
+        <p>Use Linux, Python 3.10+ and Blender 4.5.8 LTS with Cycles. In your <a href="https://github.com/songrise/PhysBooth">PhysBooth checkout</a>, set the Blender path and install the SDK.</p>
+        <pre class="shell"><code>export PHYSBOOTH_BLENDER=/path/to/blender
+export PHYSBOOTH_ASSETS="$PWD/assets-local"
+python -m pip install .</code></pre>
+        <p>Put your licensed <code>XBot.blend</code> in <code>assets-local/human/</code>.</p>
+        <h2>02 &nbsp; Frame and light a portrait</h2>
+        <p>Turn XBot slightly, zoom to 70 mm and add a key light.</p>
+        <pre><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    actor="XBot", width=800,
+    preview_preset="draft",
+    final_preset="draft",
+) as env:
+    env.reset()
+    planner = env.planner
+    planner.actor.set_pose({"yaw_deg": 25})
+    planner.camera.zoom(70)
+    planner.camera.look_at("head", (0.46, 0.76))
+    planner.lighting.set_light(
+        "key", distance=1.8, azimuth=45,
+        elevation=30, energy=35
+    )
+    planner.observe().viewfinder.save("preview.jpg")
+    planner.shoot().image.save("portrait.jpg")</code></pre>
+        <p class="note">To check your installation without a character file, omit <code>actor="XBot"</code> to use the built-in debug figure.</p>
+      </div>
+      <aside>
+        <h2>Sample output</h2>
+        <figure class="example">
+          <img src="assets/preview.jpg?xbot" loading="lazy" alt="XBot in the studio with exposure and focus settings above the photograph.">
+          <figcaption>preview.jpg · Viewfinder</figcaption>
+          <img src="assets/portrait.jpg?xbot" loading="lazy" alt="The finished XBot portrait without the status bar.">
+          <figcaption>portrait.jpg · Final capture</figcaption>
+        </figure>
+        <p><a href="#manual">Read the viewfinder →</a></p>
+      </aside>
+    </div>
+  </section>
+<!-- SDK reference generated by scripts/export_web_reference.py -->
+<section id="ref-session" class="page sdk-ref" data-nav="ref-session" data-version="0.2.5" hidden>
+<h1>PhysBooth</h1>
+<p>Create a host session, select a scene and define what the planner can control. The constructor prepares the configuration. <code>reset()</code> opens a fresh private scene and returns the first observation.</p>
+<details class="signature"><summary>Python signature<span>30 parameters</span></summary><pre><code>PhysBooth(
+    scene=&#x27;studio&#x27;, *, actor=&#x27;mannequin&#x27;,
+    camera=&#x27;sony_a7_matrix&#x27;, equipment=None, simulation=None,
+    task=&#x27;joint&#x27;, observation=&#x27;photographic&#x27;,
+    initial_state=None, device=&#x27;cpu&#x27;, seed=0, width=640,
+    preview_preset=&#x27;standard&#x27;, final_preset=&#x27;high&#x27;,
+    samples=None, final_samples=None, initial_viewport=None,
+    camera_name=None, lighting_condition=None, assets=None,
+    blender=None, work_root=None, timeout=300, threads=4,
+    handheld_blur=None, motion_blur=None, staging=None,
+    correction=None, retargeter=None, stage_provider=None,
+    pose_provider=None,
+)</code></pre></details>
+<h2>Scene and subject</h2>
+<dl class="spec-list">
+<div data-key="scene"><dt><a href="#ref-session/scene">scene</a><small>str <code>&#x27;studio&#x27;</code></small></dt><dd><p>Scene ID from <code>SceneCatalog().list()</code>, or <code>"studio"</code> for the built-in set. See <a href="#sdk-scenes">scene selection</a>.</p></dd></div>
+<div data-key="actor"><dt><a href="#ref-session/actor">actor</a><small>str or None <code>&#x27;mannequin&#x27;</code></small></dt><dd><p>Use <code>"XBot"</code> or <code>"YBot"</code> for a licensed Mixamo rig in <code>assets-local/human/</code>. Other choices are a supported Genesis 9 file stem, <code>"smplx"</code>, the built-in debug figure or <code>None</code> for an empty scene. File stems are case-sensitive and accept ASCII letters, digits, hyphens and underscores.</p></dd></div>
+<div data-key="initial_viewport"><dt><a href="#ref-session/initial_viewport">initial_viewport</a><small>str or None <code>None</code></small></dt><dd><p>Starting camera position and orientation. Choose a semantic name such as <code>"piano_corner"</code> from the scene's <code>initial_viewports</code>. Omit to use the scene default.</p></dd></div>
+<div data-key="lighting_condition"><dt><a href="#ref-session/lighting_condition">lighting_condition</a><small>str or None <code>None</code></small></dt><dd><p>Authored illumination, e.g. <code>"day"</code> or <code>"night"</code> if listed in <code>lighting_conditions</code>. Omit to use the scene default. This choice is independent of portable lights.</p></dd></div>
+<div data-key="camera_name"><dt><a href="#ref-session/camera_name">camera_name</a><small>str or None <code>None</code></small></dt><dd><p>Host override using a Blender camera name. An indexed scene checks it against the camera list. Mutually exclusive with <code>initial_viewport</code>.</p></dd></div>
+</dl>
+<h2>Camera and task</h2>
+<dl class="spec-list">
+<div data-key="camera"><dt><a href="#ref-session/camera">camera</a><small>str <code>&#x27;sony_a7_matrix&#x27;</code></small></dt><dd><p>Fallback camera profile, independent of the starting viewpoint. An equipment body can override it. See <a href="#ref-equipment/camera-profiles">body specifications</a>.</p></dd></div>
+<div data-key="equipment"><dt><a href="#ref-session/equipment">equipment</a><small>Equipment, str, dict or path <code>None</code></small></dt><dd><p>Select a named kit or supply <a href="#ref-equipment">equipment limits</a>. Omitting this option leaves the device inventory unrestricted. An explicit empty kit provides zero off-camera devices.</p></dd></div>
+<div data-key="simulation"><dt><a href="#ref-session/simulation">simulation</a><small>SimulationConfig or dict <code>None</code></small></dt><dd><p>Configure the <a href="#ref-simulation">sensor, ISP and motion</a>. The host chooses these settings once for the session.</p></dd></div>
+<div data-key="task"><dt><a href="#ref-session/task">task</a><small>Task, str, dict or path <code>&#x27;joint&#x27;</code></small></dt><dd><p>Select a <a href="#ref-task">preset or custom task</a>. The default grants all task fields. Equipment, subject availability and observation policy still limit the actions.</p></dd></div>
+<div data-key="observation"><dt><a href="#ref-session/observation">observation</a><small>str or ObservationPolicy <code>&#x27;photographic&#x27;</code></small></dt><dd><p><code>"photographic"</code> returns camera metadata and receipts. <code>"rgb_only"</code> withholds both and removes explicit metering actions. <a href="#ref-task/observation-policy">Compare policies</a>.</p></dd></div>
+<div data-key="initial_state"><dt><a href="#ref-session/initial_state">initial_state</a><small>list, dict or path <code>None</code></small></dt><dd><p>Up to 128 setup actions as a list of <code>{"action": ..., "params": {...}}</code> records or a mapping with an <code>actions</code> list. The host applies them after equipment defaults and before activating the task. The host uses the joint task and photographic feedback during setup. Equipment limits already apply.</p></dd></div>
+</dl>
+<h2>Rendering</h2>
+<dl class="spec-list">
+<div data-key="device"><dt><a href="#ref-session/device">device</a><small>str <code>&#x27;cpu&#x27;</code></small></dt><dd><p><code>"cpu"</code>, <code>"gpu"</code> or <code>"cuda"</code>. The last two select the same GPU path. Availability depends on the Blender installation.</p></dd></div>
+<div data-key="width"><dt><a href="#ref-session/width">width</a><small>int <code>640</code></small></dt><dd><p>Requested image width, 64–8192 px. Read the returned image size for the actual aspect ratio. The viewfinder can add a status strip.</p></dd></div>
+<div data-key="preview_preset"><dt><a href="#ref-session/preview_preset">preview_preset</a><small>str <code>&#x27;standard&#x27;</code></small></dt><dd><p>Render preset used by <code>reset()</code>, <code>observe()</code> and <code>step()</code>. Choose <code>"draft"</code>, <code>"standard"</code> or <code>"high"</code>.</p></dd></div>
+<div data-key="final_preset"><dt><a href="#ref-session/final_preset">final_preset</a><small>str <code>&#x27;high&#x27;</code></small></dt><dd><p>Preset used by <code>shoot()</code>. Accepts the same three names.</p></dd></div>
+<div data-key="samples"><dt><a href="#ref-session/samples">samples</a><small>int or None <code>None</code></small></dt><dd><p>Preview sample ceiling, 1–4096 per pixel. Omit to inherit the preset. The render time limit still applies.</p></dd></div>
+<div data-key="final_samples"><dt><a href="#ref-session/final_samples">final_samples</a><small>int or None <code>None</code></small></dt><dd><p>Final sample ceiling, 1–4096 per pixel. Independent of the preview override.</p></dd></div>
+<div data-key="seed"><dt><a href="#ref-session/seed">seed</a><small>int <code>0</code></small></dt><dd><p>Session seed from 0 to 2147483647. Reuse it for comparisons. Render timing and hardware can still affect pixel values.</p></dd></div>
+<div data-key="handheld_blur"><dt><a href="#ref-session/handheld_blur">handheld_blur</a><small>bool or None <code>None</code></small></dt><dd><p>Top-level override for <a href="#ref-simulation/handheld_blur">camera shake</a>. Leave unset when passing a simulation object.</p></dd></div>
+<div data-key="motion_blur"><dt><a href="#ref-session/motion_blur">motion_blur</a><small>bool or None <code>None</code></small></dt><dd><p>Top-level override for <a href="#ref-simulation/motion_blur">scene motion</a>. Conflicting top-level and simulation values raise <code>ValueError</code>.</p></dd></div>
+</dl>
+<table><thead><tr><th scope="col">Preset</th><th scope="col">Preview / final spp</th><th scope="col">Scale</th><th scope="col">Time limit</th></tr></thead><tbody><tr><td>draft</td><td>8 / 32</td><td>Scene</td><td>10 s</td></tr><tr><td>standard</td><td>196 / 196</td><td>80%</td><td>20 s</td></tr><tr><td>high</td><td>256 / 256</td><td>100%</td><td>60 s</td></tr></tbody></table>
+<p>The time limit covers rendering. Scene loading and image processing take additional time. See the <a href="#sdk-capture">capture guide</a> for example images.</p>
+<h2>Runtime and paths</h2>
+<dl class="spec-list">
+<div data-key="assets"><dt><a href="#ref-session/assets">assets</a><small>str or Path <code>None</code></small></dt><dd><p>Library root. Resolution order is explicit path, <code>PHYSBOOTH_ASSETS</code>, then <code>assets-local</code> under the current working directory.</p></dd></div>
+<div data-key="blender"><dt><a href="#ref-session/blender">blender</a><small>str or Path <code>None</code></small></dt><dd><p>Blender executable. Falls back to <code>PHYSBOOTH_BLENDER</code>, then <code>blender</code> on the system path.</p></dd></div>
+<div data-key="work_root"><dt><a href="#ref-session/work_root">work_root</a><small>str or Path <code>None</code></small></dt><dd><p>Parent directory for private session files. Falls back to <code>PHYSBOOTH_WORK_ROOT</code>, then the system temporary directory.</p></dd></div>
+<div data-key="timeout"><dt><a href="#ref-session/timeout">timeout</a><small>number or None <code>300</code></small></dt><dd><p>Worker communication timeout in seconds. Use a positive finite value up to <code>threading.TIMEOUT_MAX</code>, or <code>None</code> to disable it.</p></dd></div>
+<div data-key="threads"><dt><a href="#ref-session/threads">threads</a><small>int <code>4</code></small></dt><dd><p>Blender thread count, 1–256.</p></dd></div>
+</dl>
+<h2>Optional staging</h2>
+<p>Direct local joint edits on XBot and YBot work without a staging provider. See <a href="#sdk-staging">subject staging</a> for the two pose formats.</p>
+<dl class="spec-list">
+<div data-key="staging"><dt><a href="#ref-session/staging">staging</a><small>Staging or None <code>None</code></small></dt><dd><p>Optional language pipeline from <code>physbooth.staging</code>. Requires <code>actor="smplx"</code> or a configured retargeter. Cannot be combined with either provider callback.</p></dd></div>
+<div data-key="correction"><dt><a href="#ref-session/correction">correction</a><small>PoseCorrection or dict <code>None</code></small></dt><dd><p>Controls canonical pose fitting. <code>anatomical</code>, <code>collision</code> and <code>contact</code> are independent booleans, all enabled by default. Contact fitting addresses visible gaps and intersections.</p></dd></div>
+<div data-key="retargeter"><dt><a href="#ref-session/retargeter">retargeter</a><small>Rokoko or None <code>None</code></small></dt><dd><p>Pass <code>Rokoko()</code> to transfer canonical poses to a supported Mixamo or Genesis 9 character. Requires the installed Blender add-on.</p></dd></div>
+<div data-key="stage_provider"><dt><a href="#ref-session/stage_provider">stage_provider</a><small>callable or None <code>None</code></small></dt><dd><p>Callback used by <code>actor.stage()</code> without the canonical pipeline. Receives <code>instruction</code>, <code>observation</code> and <code>target_uv</code> as keywords and returns a pose mapping.</p></dd></div>
+<div data-key="pose_provider"><dt><a href="#ref-session/pose_provider">pose_provider</a><small>callable or None <code>None</code></small></dt><dd><p>Callback used by <code>actor.from_proposal()</code>. Receives <code>image</code> and <code>target_uv</code> as keywords and returns a pose mapping.</p></dd></div>
+</dl>
+<h2>Example</h2>
+<p>This example uses the local XBot file from the <a href="#docs">quick start</a>. The host sets up the portrait and hands the planner a framing task.</p>
+<pre><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    actor=&quot;XBot&quot;, equipment=&quot;portrait&quot;,
+    task=&quot;composition_only&quot;, preview_preset=&quot;draft&quot;,
+    initial_state=[{&quot;action&quot;: &quot;zoom&quot;, &quot;params&quot;: {&quot;focal_length&quot;: 50}}],
+) as env:
+    env.validate()
+    view = env.reset()
+    print(view.scene_options)
+    print(env.planner.available_actions())
+    view.viewfinder.save(&quot;first.jpg&quot;)
+</code></pre>
+<h2>Returns and errors</h2>
+<p><code>PhysBooth(...)</code> returns the session. <code>reset()</code> closes any previous worker, initializes the selected scene and returns an <code>Observation</code> with <code>image</code>, <code>camera</code>, <code>results</code> and <code>scene_options</code>. Access planner controls through <code>env.planner</code>.</p>
+<p>Use <code>env.validate()</code> before reset to resolve local assets. <code>env.validate(blender=True)</code> also binds a private scene for inspection. Missing character files raise <code>FileNotFoundError</code>. Invalid configuration can raise <code>ValueError</code> or <code>TypeError</code>. A missing viewport or unsupported lighting condition raises <code>SceneError</code>. For worker failures inspect <code>SimulationError.code</code> and <code>rolled_back</code>.</p>
+</section>
+<section id="ref-simulation" class="page sdk-ref" data-nav="ref-session" data-version="0.2.5" hidden>
+<h1>SimulationConfig</h1>
+<p>Choose how PhysBooth converts light into an image. Pass this configuration to <a href="#ref-session/simulation">PhysBooth</a> before reset. It stays fixed across captures, task changes and checkpoint restores.</p>
+<details class="signature" open><summary>Python signature<span>5 parameters</span></summary><pre><code>SimulationConfig(
+    *, sensor=True, noise=None, isp=None, handheld_blur=True,
+    motion_blur=False,
+)</code></pre></details>
+<h2>Parameters</h2>
+<dl class="spec-list">
+<div data-key="sensor"><dt><a href="#ref-simulation/sensor">sensor</a><small>bool <code>True</code></small></dt><dd><p>Enable simulated sensor readout. When disabled, the camera applies exposure without sensor readout, sensor noise or Bayer processing.</p></dd></div>
+<div data-key="noise"><dt><a href="#ref-simulation/noise">noise</a><small>bool or None <code>None</code></small></dt><dd><p>Add shot noise and read noise. <code>None</code> follows <code>sensor</code>. Turning it off leaves any noise from finite Cycles sampling.</p></dd></div>
+<div data-key="isp"><dt><a href="#ref-simulation/isp">isp</a><small>bool or None <code>None</code></small></dt><dd><p>Enable Bayer sampling, RGB reconstruction and profile-specific image processing. <code>None</code> follows <code>sensor</code>. Turning it off keeps the sensor active when <code>sensor=True</code>.</p></dd></div>
+<div data-key="handheld_blur"><dt><a href="#ref-simulation/handheld_blur">handheld_blur</a><small>bool <code>True</code></small></dt><dd><p>Simulate camera shake over the shutter interval. Disable for a steady viewpoint. Deliberate exposure motion has separate <a href="#sdk-camera">camera controls</a>.</p></dd></div>
+<div data-key="motion_blur"><dt><a href="#ref-simulation/motion_blur">motion_blur</a><small>bool <code>False</code></small></dt><dd><p>Integrate animated scene motion during the exposure. A moving car can leave a trail while a stationary sign stays sharp. <a href="#manual-exposure">Compare shutter speeds</a>.</p></dd></div>
+</dl>
+<h2>Visual comparison</h2>
+<div class="sim-plates">
+<figure><img loading="lazy" width="480" height="320" src="assets/reference/full.jpg" alt="XBot under the studio key light with visible grain on the wall."><figcaption>Full simulation</figcaption></figure>
+<figure><img loading="lazy" width="480" height="320" src="assets/reference/no-noise.jpg" alt="The wall is smoother without sensor noise."><figcaption>Noise off</figcaption></figure>
+<figure><img loading="lazy" width="480" height="320" src="assets/reference/no-isp.jpg" alt="The same view with noise enabled and the ISP bypassed."><figcaption>ISP off</figcaption></figure>
+</div>
+
+<p>XBot in the studio at 150 mm, f/4, 1/500 s and ISO 6400. Compare the grain on the grey wall and the transition along the shoulder. The third capture restores noise and bypasses the ISP. All three keep the sensor enabled.</p>
+<h2>Dependencies</h2>
+<p>Omitted <code>noise</code> and <code>isp</code> resolve to the sensor setting. The table shows explicit values. A conflicting combination raises <code>ValueError</code> during construction.</p>
+<table><thead><tr><th scope="col">Sensor</th><th scope="col">Noise</th><th scope="col">ISP</th><th scope="col">Result</th></tr></thead><tbody><tr><td>On</td><td>On</td><td>On</td><td>Supported</td></tr><tr><td>On</td><td>Off</td><td>On</td><td>Supported</td></tr><tr><td>On</td><td>On</td><td>Off</td><td>Supported</td></tr><tr><td>On</td><td>Off</td><td>Off</td><td>Supported</td></tr><tr><td>Off</td><td>On</td><td>On</td><td>ValueError</td></tr><tr><td>Off</td><td>Off</td><td>On</td><td>ValueError</td></tr><tr><td>Off</td><td>On</td><td>Off</td><td>ValueError</td></tr><tr><td>Off</td><td>Off</td><td>Off</td><td>Supported</td></tr></tbody></table>
+<pre><code>from physbooth import SimulationConfig
+
+sim = SimulationConfig(sensor=False)
+print(sim.noise, sim.isp)  # False False
+</code></pre>
+<h2>Reproduce the comparison</h2>
+<p>Use the <a href="#docs">XBot asset setup</a>. Each pass creates a new session with the same seed and manual exposure.</p>
+<pre><code>from physbooth import PhysBooth, SimulationConfig
+
+for name, noise, isp in [
+    (&quot;full&quot;, True, True),
+    (&quot;no-noise&quot;, False, True),
+    (&quot;no-isp&quot;, True, False),
+]:
+    sim = SimulationConfig(noise=noise, isp=isp, handheld_blur=False)
+    with PhysBooth(actor=&quot;XBot&quot;, width=480, seed=42, simulation=sim,
+                   preview_preset=&quot;draft&quot;, final_preset=&quot;draft&quot;) as env:
+        env.reset()
+        env.actor.set_pose({&quot;yaw_deg&quot;: 25})
+        cam = env.camera
+        cam.zoom(150)
+        cam.look_at(&quot;head&quot;, (0.44, 0.65))
+        cam.set_mode(&quot;M&quot;)
+        cam.set_aperture(4)
+        cam.set_iso(6400)
+        cam.set_shutter_speed(&quot;1/500&quot;)
+        env.lighting.set_light(&quot;key&quot;, distance=1.8, azimuth=45,
+                               elevation=30, energy=35)
+        env.shoot().image.save(name + &quot;.jpg&quot;)
+</code></pre>
+<h2>Configuration conflicts</h2>
+<p><code>PhysBooth</code> also accepts <code>handheld_blur</code> and <code>motion_blur</code> directly. An explicit value must agree with the corresponding simulation field. A <code>SimulationConfig</code> instance carries all defaults, while a dictionary can omit fields. Unknown dictionary keys and non-boolean switches raise <code>ValueError</code>.</p>
+</section>
+<section id="ref-equipment" class="page sdk-ref" data-nav="ref-session" data-version="0.2.5" hidden>
+<h1>Equipment</h1>
+<p>Define the camera body, lens, on-camera flash and portable devices available to a session. The <a href="#ref-task">task</a> determines which controls the planner can use within these limits.</p>
+<details class="signature" open><summary>Python signature<span>5 parameters</span></summary><pre><code>Equipment(
+    *, camera=None, lens=None, flash=None, lights=None,
+    lighting=None,
+)</code></pre></details>
+<h2>Parameters</h2>
+<dl class="spec-list">
+<div data-key="camera"><dt><a href="#ref-equipment/camera">camera</a><small>str or dict <code>None</code></small></dt><dd><p>Profile name or mapping of <a href="#ref-equipment/camera-settings">camera restrictions</a>. An omitted body inherits the session camera.</p></dd></div>
+<div data-key="lens"><dt><a href="#ref-equipment/lens">lens</a><small>dict <code>None</code></small></dt><dd><p><code>focal_length_mm</code> and <code>aperture</code> accept a fixed number or an inclusive <code>[min, max]</code> inside the body limits. A fixed focal length removes zoom. A fixed aperture removes aperture control and S mode.</p></dd></div>
+<div data-key="flash"><dt><a href="#ref-equipment/flash">flash</a><small>bool or dict <code>None</code></small></dt><dd><p>Inherit the body flash with <code>True</code> or <code>None</code>, disable it with <code>False</code>, or specify <a href="#ref-equipment/on-camera-flash">flash limits</a>. Availability alone does not fire it.</p></dd></div>
+<div data-key="lights"><dt><a href="#ref-equipment/lights">lights</a><small>list or tuple <code>None</code></small></dt><dd><p><a href="#ref-equipment/portable-devices">Portable device definitions</a>. Each ID must be unique. The empty list provides no off-camera devices.</p></dd></div>
+<div data-key="lighting"><dt><a href="#ref-equipment/lighting">lighting</a><small>dict <code>None</code></small></dt><dd><p>Alternate form <code>{"devices": [...]}</code>. Supply either this mapping or <code>lights</code>, never both.</p></dd></div>
+</dl>
+<p><strong>Inventory matters.</strong> <code>PhysBooth(equipment=None)</code> and <code>equipment="a3pose_original"</code> leave the portable inventory unrestricted. <code>PhysBooth(equipment=Equipment())</code> declares an empty inventory. A kit lists available devices. The planner must still deploy them.</p>
+<h2>Camera profiles</h2>
+<table><thead><tr><th scope="col">Body</th><th scope="col">Lens (mm)</th><th scope="col">f-number</th><th scope="col">Modes</th><th scope="col">Meter</th></tr></thead><tbody><tr><td>sony_a7_matrix</td><td>10–200</td><td>1.4–22</td><td>A / S / M</td><td>MULTI</td></tr><tr><td>sony_a7</td><td>10–200</td><td>1.4–22</td><td>A / S / M</td><td>SPOT</td></tr><tr><td>sony_a6000</td><td>10–200</td><td>1.4–22</td><td>A / S / M</td><td>SPOT</td></tr><tr><td>iphone_11</td><td>4.25</td><td>1.8</td><td>A / M</td><td>SPOT</td></tr></tbody></table>
+<p>These are the simulator's supported configurations. The <a href="#ref-session/initial_viewport">initial viewport</a> selects a position in the scene. The camera profile sets the lens and capture response. SPOT starts at the frame center.</p>
+<h2>Preset kits</h2>
+<p>Pass a kit name to <code>PhysBooth(equipment=...)</code>. The portrait fill is limited to 1–60 W and the bounce panel measures 1.2 × 1.2 m. A kit must fit the selected body's lens limits.</p>
+<table><thead><tr><th scope="col">Kit</th><th scope="col">Camera and lens</th><th scope="col">Inventory</th></tr></thead><tbody><tr><td>smartphone</td><td>iphone_11</td><td>None</td></tr><tr><td>street</td><td>Session body · 35 mm · flash off</td><td>None</td></tr><tr><td>tourist</td><td>Session body · 24–70 mm</td><td>None</td></tr><tr><td>portrait</td><td>Session body · 24–70 mm · 2.8–22 f-number</td><td>key (area), fill (area), bounce (reflector)</td></tr><tr><td>studio</td><td>Session body</td><td>key (area), fill (area), rim (area), background (area), bounce (reflector), flag (black_flag)</td></tr></tbody></table>
+<h2>Camera settings</h2>
+<p>Within <code>Equipment(camera={...})</code>, a supplied list must be nonempty and contain unique, supported choices.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Accepted values and effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>body</code></td>
+<td>A <a href="#ref-equipment/camera-profiles">profile name</a>. Overrides the session fallback.</td>
+</tr>
+<tr>
+<td><code>iso</code></td>
+<td>List of supported integers, or a mapping with <code>min</code>, <code>max</code> and <code>step_ev</code>. Defaults are 100, 12800 and 1/3 stop. Only 1/3 and 1 are valid steps. A one-stop step selects every third level before range filtering.</td>
+</tr>
+<tr>
+<td><code>shutter</code></td>
+<td>Mapping with <code>fastest</code> and/or <code>slowest</code>. Use speed strings from the list below. The interval includes both endpoints.</td>
+</tr>
+<tr>
+<td><code>shutter_speeds</code></td>
+<td>List of supported strings ordered fastest to slowest. Excludes <code>shutter</code>.</td>
+</tr>
+<tr>
+<td><code>modes</code></td>
+<td>Subset of the supported exposure modes. First mode initializes the camera unless overridden. Task activation may change it.</td>
+</tr>
+<tr>
+<td><code>metering</code></td>
+<td>Choose <code>"spot"</code>, <code>"multi"</code> or both in a list. The first choice sets the initial method. Omitting the list preserves the profile default.</td>
+</tr>
+<tr>
+<td><code>initial</code></td>
+<td>Mapping of <code>mode</code>, <code>iso</code>, <code>shutter</code>, <code>focal_length_mm</code> and <code>aperture</code>. Each value must be inside the kit. ISO starts at the first permitted value by default.</td>
+</tr>
+</tbody>
+</table>
+<table><thead><tr><th scope="col">Setting</th><th scope="col">Supported values before kit restrictions</th></tr></thead><tbody><tr><td>ISO</td><td>100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800</td></tr><tr><td>Shutter (s)</td><td>1/8000, 1/4000, 1/2000, 1/1000, 1/500, 1/250, 1/125, 1/60, 1/30, 1/15, 1/8, 1/4</td></tr></tbody></table>
+<h2>On-camera flash</h2>
+<p>Flash starts off, with manual output selected. <code>ttl</code> controls whether TTL is available. A manual level is a fraction of full pulse energy.</p>
+<table><thead><tr><th scope="col">Flash option</th><th scope="col">A7 default</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>available</td><td>True</td><td>Expose the on-camera unit to compatible tasks.</td></tr><tr><td>profile</td><td>generic_manual_on_camera</td><td>Keep the body profile. speedlight_10j is an alias for this generic profile.</td></tr><tr><td>full_energy_j</td><td>10.0</td><td>Positive energy per full flash in joules.</td></tr><tr><td>full_duration_seconds</td><td>0.001</td><td>Positive duration at full power in seconds.</td></tr><tr><td>minimum_duration_seconds</td><td>5e-05</td><td>Positive lower bound on pulse duration, at most the full duration.</td></tr><tr><td>output_levels</td><td>[&#x27;1/1&#x27;, &#x27;1/2&#x27;, &#x27;1/4&#x27;, &#x27;1/8&#x27;, &#x27;1/16&#x27;, &#x27;1/32&#x27;, &#x27;1/64&#x27;, &#x27;1/128&#x27;]</td><td>Ordered manual power fractions.</td></tr><tr><td>default_output_level</td><td>1/8</td><td>Initial fraction from the allowed list.</td></tr><tr><td>default_sync</td><td>front</td><td>Initial curtain from the permitted sync list.</td></tr><tr><td>mount_offset_m</td><td>[0.05, 0.12, -0.05]</td><td>Three camera-local offsets in metres.</td></tr><tr><td>source_size_m</td><td>0.06</td><td>Positive emitter size in metres.</td></tr><tr><td>beam_angle_deg</td><td>80.0</td><td>Beam angle greater than 0° and at most 180°.</td></tr><tr><td>color_temperature</td><td>5500.0</td><td>Flash color temperature from 1000 to 40000 K.</td></tr><tr><td>sync</td><td>[&#x27;front&#x27;, &#x27;rear&#x27;]</td><td>Allowed curtain choices.</td></tr><tr><td>ttl</td><td>True</td><td>Allow through-the-lens flash control.</td></tr></tbody></table>
+<p>Use a nonempty subset of levels in descending power order. Changing the list selects its first element unless <code>default_output_level</code> is supplied. The first permitted sync is the default unless overridden. Front sync places the pulse at shutter opening and rear sync places it at the end. <a href="#manual-flash">See rear sync</a>.</p>
+<h2>Portable devices</h2>
+<p>Use <code>id</code> with 1–64 ASCII letters, digits, hyphens or underscores. The <code>type</code> is one of <code>area</code>, <code>point</code>, <code>spot</code>, <code>reflector</code> or <code>black_flag</code>. For emitters use a fixed number or an inclusive interval.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Devices</th>
+<th>Limits and units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>power_w</code></td>
+<td>Emitters</td>
+<td>1–200 W. Maps to <code>energy</code>.</td>
+</tr>
+<tr>
+<td><code>cct_k</code></td>
+<td>Emitters</td>
+<td>1000–40000 K. Maps to <code>color_temperature</code>.</td>
+</tr>
+<tr>
+<td><code>size_m</code></td>
+<td>Area and point lights</td>
+<td>0.01–2 m. Maps to <code>size</code>. Spot lights reject this field.</td>
+</tr>
+<tr>
+<td><code>size_m</code></td>
+<td>Reflector and flag</td>
+<td>Fixed positive <code>[width, height]</code> in metres. Defaults to <code>[1, 1]</code>.</td>
+</tr>
+<tr>
+<td><code>surfaces</code></td>
+<td>Reflector</td>
+<td>Subset of <code>white</code>, <code>silver</code>, <code>gold</code>. Defaults to all three. The first is the starting tint.</td>
+</tr>
+</tbody>
+</table>
+<p>On creation, finite emitters use 200 W, 5500 K and 0.25 m where applicable, each clipped to its allowed range when omitted. A schema can show the combined range across several lights. The chosen device still enforces its own limits.</p>
+<h2>Example</h2>
+<pre><code>from physbooth import Equipment, PhysBooth
+
+kit = Equipment(
+    camera={&quot;iso&quot;: [100, 400, 800], &quot;modes&quot;: [&quot;A&quot;, &quot;M&quot;]},
+    lens={&quot;focal_length_mm&quot;: [35, 85]},
+    flash=False,
+    lights=[{&quot;id&quot;: &quot;key&quot;, &quot;type&quot;: &quot;area&quot;, &quot;power_w&quot;: [1, 60]}],
+)
+with PhysBooth(actor=&quot;XBot&quot;, equipment=kit) as env:
+    env.reset()
+    print(env.planner.action_schemas()[&quot;zoom&quot;])
+</code></pre>
+<h2>Validation</h2>
+<p><code>Equipment.parse("portrait").inventory()</code> returns the device list. An unrestricted kit returns <code>None</code>. Device definitions are checked at construction. Camera and lens constraints are resolved against a profile when creating the session. Unknown keys, duplicate IDs and unsupported choices raise <code>ValueError</code>. A task without a compatible mode fails at activation.</p>
+</section>
+<section id="ref-task" class="page sdk-ref" data-nav="ref-session" data-version="0.2.5" hidden>
+<h1>Task</h1>
+<p>Choose the decisions a planner can make. A field can be controllable by the planner, fixed at setup or managed automatically. The active camera, equipment and actor can further narrow the available actions.</p>
+<details class="signature" open><summary>Python signature<span>6 parameters</span></summary><pre><code>Task(
+    *, controllable=(), automatic=(), default=&#x27;fixed&#x27;,
+    name=&#x27;custom&#x27;, ambient_only=False, **groups,
+)</code></pre></details>
+<h2>Parameters</h2>
+<dl class="spec-list">
+<div data-key="controllable"><dt><a href="#ref-task/controllable">controllable</a><small>str or sequence <code>()</code></small></dt><dd><p>Domain names or dotted fields the planner may change. For example, <code>"camera"</code> includes focus as well as framing.</p></dd></div>
+<div data-key="automatic"><dt><a href="#ref-task/automatic">automatic</a><small>str or sequence <code>()</code></small></dt><dd><p>Use <code>camera.focus</code>, <code>exposure.shutter</code> or <code>exposure.aperture</code>. The group name <code>exposure</code> here selects automatic shutter only.</p></dd></div>
+<div data-key="default"><dt><a href="#ref-task/default">default</a><small>str <code>&#x27;fixed&#x27;</code></small></dt><dd><p>Permission for unassigned fields. Choose <code>"fixed"</code> or <code>"controllable"</code>.</p></dd></div>
+<div data-key="name"><dt><a href="#ref-task/name">name</a><small>str <code>&#x27;custom&#x27;</code></small></dt><dd><p>Label for the task. To load a preset, use its name as <code>PhysBooth(task=...)</code> or <code>Task.parse(...)</code>. Setting this label alone does not load a preset.</p></dd></div>
+<div data-key="ambient_only"><dt><a href="#ref-task/ambient_only">ambient_only</a><small>bool <code>False</code></small></dt><dd><p>Reject activation if any portable device or camera flash is on. This task cannot grant lighting or flash controls.</p></dd></div>
+<div data-key="groups"><dt><a href="#ref-task/groups">**groups</a><small>keyword arguments </small></dt><dd><p>Pass a domain with a mode or a mapping of field names to <code>"fixed"</code>, <code>"auto"</code> or <code>"controllable"</code>. Assign each field once.</p></dd></div>
+</dl>
+<h2>Presets</h2>
+<p>These mode lists assume a body with A, S and M. Automatic exposure in the first four presets uses aperture priority. The <code>available_light</code> preset also enables the ambient-only check.</p>
+<table><thead><tr><th scope="col">Task</th><th scope="col">Controllable</th><th scope="col">Automatic</th><th scope="col">Modes</th></tr></thead><tbody><tr><td>staging_only</td><td>actor</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>pose_only</td><td>actor.pose, actor.hands</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>composition_only</td><td>camera.position, camera.orientation, camera.focal_length</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>viewpoint_only</td><td>camera.position, camera.orientation</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>exposure_only</td><td>exposure</td><td>—</td><td>A / S / M</td></tr><tr><td>camera_only</td><td>camera, exposure, motion</td><td>—</td><td>A / S / M</td></tr><tr><td>lighting_only</td><td>lighting</td><td>—</td><td>M</td></tr><tr><td>lighting_exposure</td><td>lighting, exposure, flash, motion</td><td>—</td><td>A / S / M</td></tr><tr><td>available_light</td><td>actor, camera, exposure, motion</td><td>—</td><td>A / S / M</td></tr><tr><td>joint</td><td>actor, camera, exposure, lighting, flash, motion</td><td>—</td><td>A / S / M</td></tr></tbody></table>
+<h2>Permission fields</h2>
+<p>A domain grants its listed fields as a group. Fields marked <code>auto</code> also accept automatic control.</p>
+<dl class="spec-list">
+<div data-key="actor.placement"><dt><a href="#ref-task/actor.placement">actor.placement</a><small>actor </small></dt><dd><p>Place the subject, turn the root or move the pelvis.</p></dd></div>
+<div data-key="actor.pose"><dt><a href="#ref-task/actor.pose">actor.pose</a><small>actor </small></dt><dd><p>Control body joints other than the pelvis and fingers.</p></dd></div>
+<div data-key="actor.hands"><dt><a href="#ref-task/actor.hands">actor.hands</a><small>actor </small></dt><dd><p>Rotate finger joints supported by the rig.</p></dd></div>
+<div data-key="actor.gaze"><dt><a href="#ref-task/actor.gaze">actor.gaze</a><small>actor </small></dt><dd><p>Permit gaze control. The dedicated gaze action requires a Genesis 9 rig.</p></dd></div>
+<div data-key="camera.position"><dt><a href="#ref-task/camera.position">camera.position</a><small>camera </small></dt><dd><p>Translate the camera. Orbit also requires orientation.</p></dd></div>
+<div data-key="camera.orientation"><dt><a href="#ref-task/camera.orientation">camera.orientation</a><small>camera </small></dt><dd><p>Pan, tilt, roll and aim at a subject.</p></dd></div>
+<div data-key="camera.focal_length"><dt><a href="#ref-task/camera.focal_length">camera.focal_length</a><small>camera </small></dt><dd><p>Change focal length within the available lens range.</p></dd></div>
+<div data-key="camera.focus"><dt><a href="#ref-task/camera.focus">camera.focus</a><small>camera <code>auto</code></small></dt><dd><p>Toggle autofocus. Automatic focus enables continuous tracking. Fixed focus samples the initial distance and disables tracking.</p></dd></div>
+<div data-key="exposure.mode"><dt><a href="#ref-task/exposure.mode">exposure.mode</a><small>exposure </small></dt><dd><p>Choose among the compatible exposure modes.</p></dd></div>
+<div data-key="exposure.aperture"><dt><a href="#ref-task/exposure.aperture">exposure.aperture</a><small>exposure <code>auto</code></small></dt><dd><p>Adjust the f-number on a variable lens. Automatic aperture requires S.</p></dd></div>
+<div data-key="exposure.shutter"><dt><a href="#ref-task/exposure.shutter">exposure.shutter</a><small>exposure <code>auto</code></small></dt><dd><p>Set the shutter interval. Automatic shutter requires A.</p></dd></div>
+<div data-key="exposure.iso"><dt><a href="#ref-task/exposure.iso">exposure.iso</a><small>exposure </small></dt><dd><p>Choose ISO from the kit.</p></dd></div>
+<div data-key="exposure.metering"><dt><a href="#ref-task/exposure.metering">exposure.metering</a><small>exposure </small></dt><dd><p>Adjust or lock the reference exposure. A photographic observation can still permit diagnostic readings when this field is fixed.</p></dd></div>
+<div data-key="exposure.compensation"><dt><a href="#ref-task/exposure.compensation">exposure.compensation</a><small>exposure </small></dt><dd><p>Bias automatic exposure. Unavailable in a manual-only mode set.</p></dd></div>
+<div data-key="lighting.deployment"><dt><a href="#ref-task/lighting.deployment">lighting.deployment</a><small>lighting </small></dt><dd><p>Enable and remove portable devices. Creating one also requires placement.</p></dd></div>
+<div data-key="lighting.placement"><dt><a href="#ref-task/lighting.placement">lighting.placement</a><small>lighting </small></dt><dd><p>Set distance, angle, position and orientation.</p></dd></div>
+<div data-key="lighting.power"><dt><a href="#ref-task/lighting.power">lighting.power</a><small>lighting </small></dt><dd><p>Adjust emitter energy and relative brightness.</p></dd></div>
+<div data-key="lighting.temperature"><dt><a href="#ref-task/lighting.temperature">lighting.temperature</a><small>lighting </small></dt><dd><p>Change emitter color temperature.</p></dd></div>
+<div data-key="lighting.modifiers"><dt><a href="#ref-task/lighting.modifiers">lighting.modifiers</a><small>lighting </small></dt><dd><p>Control sizes, reflectors and flags within the inventory.</p></dd></div>
+<div data-key="flash.power"><dt><a href="#ref-task/flash.power">flash.power</a><small>flash </small></dt><dd><p>Enable the camera flash and set output level.</p></dd></div>
+<div data-key="flash.sync"><dt><a href="#ref-task/flash.sync">flash.sync</a><small>flash </small></dt><dd><p>Select front or rear sync.</p></dd></div>
+<div data-key="flash.ttl"><dt><a href="#ref-task/flash.ttl">flash.ttl</a><small>flash </small></dt><dd><p>Toggle TTL when supported by the kit.</p></dd></div>
+<div data-key="motion.zoom"><dt><a href="#ref-task/motion.zoom">motion.zoom</a><small>motion </small></dt><dd><p>Change focal length during exposure on a zoom lens.</p></dd></div>
+<div data-key="motion.pan"><dt><a href="#ref-task/motion.pan">motion.pan</a><small>motion </small></dt><dd><p>Pan during exposure.</p></dd></div>
+<div data-key="motion.tilt"><dt><a href="#ref-task/motion.tilt">motion.tilt</a><small>motion </small></dt><dd><p>Tilt during exposure.</p></dd></div>
+<div data-key="motion.roll"><dt><a href="#ref-task/motion.roll">motion.roll</a><small>motion </small></dt><dd><p>Rotate around the optical axis during exposure.</p></dd></div>
+</dl>
+<h2>Observation policy</h2>
+<p>Set <code>observation</code> on <a href="#ref-session/observation">PhysBooth</a> independently of the task. Both policies return RGB images and semantic scene options.</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Camera metadata</th>
+<th>Action receipts</th>
+<th>Explicit metering</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>photographic</code></td>
+<td>Available</td>
+<td>Available</td>
+<td>Subject to kit and permissions</td>
+</tr>
+<tr>
+<td><code>rgb_only</code></td>
+<td>Empty dict</td>
+<td>Empty list</td>
+<td>Hidden</td>
+</tr>
+</tbody>
+</table>
+<h2>Example</h2>
+<p>Allow framing and pose edits. Let the camera set shutter time and keep focus on the subject.</p>
+<pre><code>from physbooth import PhysBooth, Task
+
+task = Task(
+    name=&quot;pose_and_frame&quot;,
+    controllable=[&quot;actor.pose&quot;, &quot;actor.hands&quot;, &quot;camera.position&quot;,
+                  &quot;camera.orientation&quot;, &quot;camera.focal_length&quot;],
+    automatic=[&quot;camera.focus&quot;, &quot;exposure.shutter&quot;],
+)
+with PhysBooth(actor=&quot;XBot&quot;, task=task) as env:
+    env.reset()
+    print(env.planner.available_actions())
+    env.set_task(&quot;lighting_only&quot;)
+    print(env.planner.available_actions())
+</code></pre>
+<h2>Activation rules</h2>
+<p>Automatic shutter and aperture are mutually exclusive. Without either automatic setting, fixing <code>exposure.mode</code> requires M. With controllable mode, M is eligible, A needs controllable shutter and S needs controllable aperture. The kit filters these choices. Automatic exposure releases AE lock on task activation.</p>
+<p><code>env.set_task(...)</code> preserves the live scene and cumulative usage. It starts a new task interval. <code>planner.usage</code> reports session counters and <code>planner.task_usage</code> reports the current interval. Both include the number of live checkpoints. The host alone receives the camera travel distance. A checkpoint taken before this boundary cannot be restored afterward. Refresh <code>env.planner.action_schemas()</code> after switching tasks or deploying a device.</p>
+<p>Duplicate assignments, unknown fields and unsupported automatic controls raise <code>ValueError</code> when constructing a task. Check <a href="#ref-equipment">equipment</a> if activation fails because no mode is compatible.</p>
+<h2>Configuration files</h2>
+<p><code>task</code> and <code>equipment</code> accept a Python mapping, JSON file or YAML file. The file can contain the mapping directly or a single named section. For example, pass <code>task="framing.yaml"</code> with this file.</p>
+<pre><code class="language-yaml">task:
+  name: framing
+  camera:
+    position: controllable
+    orientation: controllable
+    focus: auto
+  exposure:
+    shutter: auto
+</code></pre>
+</section>
+<!-- End SDK reference -->
+  <section id="api" data-nav="ref-session" hidden class="page">
+    <div class="kicker">Python SDK</div>
+    <h1>Action catalog</h1>
+    <p>These calls follow the <a href="#docs">quick start</a>. Use <code>planner.action_schemas()</code> to check which actions and parameters the current task allows.</p>
+    <div class="reference">
+      <h2>Session</h2>
+      <dl>
+        <dt>env.reset()</dt><dd>Initialize the scene and return the first observation.</dd>
+        <dt>planner.step(actions)</dt><dd>Apply a permitted action batch and return a fresh observation with execution feedback.</dd>
+        <dt>planner.observe()</dt><dd>Capture a preview with camera readings and a viewfinder image.</dd>
+        <dt>planner.shoot()</dt><dd>Take the photograph using the final render preset. Access the clean RGB output through <code>.image</code>.</dd>
+        <dt>env.save_state()</dt><dd>Keep a checkpoint. Use <code>env.restore_state(checkpoint)</code> within the same task, then <code>env.release_state(checkpoint)</code>.</dd>
+      </dl>
+      <h2>Staging and composition</h2>
+      <dl>
+        <dt>planner.actor.set_pose({"yaw_deg": -20})</dt><dd>Turn the subject. Direct joint rotations use local XYZ Euler angles in degrees. The 21 SMPL-X body rotations use axis-angle vectors in radians. For a canonical pose, choose <code>support="auto"</code>, <code>"standing"</code>, <code>"seated"</code> or <code>"none"</code> for visual contact fitting.</dd>
+        <dt>planner.camera.zoom(55)</dt><dd>Set focal length in millimeters within the current lens range.</dd>
+        <dt>planner.camera.look_at("head", (0.45, 0.68))</dt><dd>Aim at a body part and place it at the specified normalized image coordinates.</dd>
+      </dl>
+      <h2>Lighting and exposure</h2>
+      <dl>
+        <dt>planner.camera.meter_uv((0.5, 0.5))</dt><dd>Read the light at the frame center without locking exposure.</dd>
+        <dt>planner.camera.meter_spot((0.5, 0.5))</dt><dd>Meter at the selected point, adjust exposure and lock the reference.</dd>
+        <dt>planner.lighting.set_light("key", energy=25)</dt><dd>Reuse an ID to edit a deployed light. Distance and size use metres, angles use degrees and color temperature uses kelvin. Check <code>placement_limited</code> for adjustments. <code>LIGHT_PLACEMENT_BLOCKED</code> rolls back the batch if no valid placement is available.</dd>
+      </dl>
+    </div>
+    <h2>Action parameters</h2>
+    <p>This catalog lists the SDK’s base JSON actions. For a running session, use <code>env.planner.action_schemas()</code> to check the permitted fields for the current task, actor and equipment.</p>
+    <input id="action-find" type="search" placeholder="Filter by action or parameter" aria-label="Filter by action or parameter" disabled>
+    <span id="action-count" role="status">Loading actions…</span>
+    <div id="action-list"></div>
+  </section>
+  <section id="tasks" data-nav="guides" hidden class="page">
+    <div class="kicker">Experiment design</div>
+    <h1>Choose a task</h1>
+    <p>Pick a preset to see what your planner can change. Run the example to list the available actions.</p>
+    <div class="task-panel">
+      <div id="choices" role="group" aria-label="Select a task"></div>
+      <div aria-live="polite"><h2 id="task-title"></h2><p id="task-info"></p><pre><code id="task-code"></code></pre><a id="task-reference" href="#ref-task/joint">View preset permissions →</a></div>
+    </div>
+  </section>
+  <section id="gallery" data-nav="scene" hidden class="page">
+    <div class="kicker">Scene gallery</div>
+    <h1>Day and night</h1>
+    <p>Compare the same viewpoint under two lighting conditions in eight of the 34 scenes. These are PhysBooth renders. </p>
+    <div class="gallery-controls">
+      <select id="location" aria-label="Scene"></select>
+      <div role="group" aria-label="Lighting condition"><button aria-pressed="true">Day</button><button aria-pressed="false">Night</button></div>
+    </div>
+    <div class="gallery-body">
+      <figure><img id="capture" alt=""><figcaption aria-live="polite"></figcaption></figure>
+      <div><h2>Session settings</h2><p>Use the matching scene assets to try this view in Python.</p><pre><code id="scene-code"></code></pre></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

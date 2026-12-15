@@ -1,0 +1,816 @@
+{
+  "hong_kong": {
+    "default": "night",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": 6.843,
+          "pitch": 4.013,
+          "hfov": 73.74,
+          "links": {}
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": 6.843,
+          "pitch": 4.013,
+          "hfov": 73.74,
+          "links": {}
+        }
+      }
+    }
+  },
+  "record_shop": {
+    "default": "night",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": -19.7,
+          "pitch": -8.6,
+          "hfov": 62.35,
+          "links": {
+            "piano_corner": {
+              "yaw": -17.533,
+              "pitch": -2.253
+            }
+          },
+          "maxTiles": 6
+        },
+        "piano_corner": {
+          "yaw": -63.435,
+          "pitch": -8.886,
+          "hfov": 67.38,
+          "links": {
+            "default": {
+              "yaw": 162.467,
+              "pitch": 2.253
+            }
+          },
+          "maxTiles": 6
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": -19.7,
+          "pitch": -8.6,
+          "hfov": 62.35,
+          "links": {
+            "piano_corner": {
+              "yaw": -17.533,
+              "pitch": -2.253
+            }
+          },
+          "maxTiles": 6
+        },
+        "piano_corner": {
+          "yaw": -63.435,
+          "pitch": -8.886,
+          "hfov": 67.38,
+          "links": {
+            "default": {
+              "yaw": 162.467,
+              "pitch": 2.253
+            }
+          },
+          "maxTiles": 6
+        }
+      }
+    }
+  },
+  "yearbook": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -94.244,
+          "pitch": -2.589,
+          "hfov": 61.93,
+          "links": {
+            "library": {
+              "yaw": -167.273,
+              "pitch": -0.706
+            },
+            "alpine_lake": {
+              "yaw": -15.2,
+              "pitch": -3.082
+            },
+            "conservatory": {
+              "yaw": -2.03,
+              "pitch": -0.673
+            },
+            "terracotta": {
+              "yaw": -178.241,
+              "pitch": -2.978
+            }
+          }
+        },
+        "library": {
+          "yaw": -90.0,
+          "pitch": -6.081,
+          "hfov": 38.19,
+          "links": {
+            "default": {
+              "yaw": 12.727,
+              "pitch": 0.706
+            },
+            "alpine_lake": {
+              "yaw": -0.517,
+              "pitch": -1.127
+            },
+            "conservatory": {
+              "yaw": 7.606,
+              "pitch": 0.228
+            },
+            "terracotta": {
+              "yaw": 29.197,
+              "pitch": -2.73
+            }
+          }
+        },
+        "alpine_lake": {
+          "yaw": -90.0,
+          "pitch": -1.33,
+          "hfov": 41.11,
+          "links": {
+            "default": {
+              "yaw": 164.8,
+              "pitch": 3.082
+            },
+            "library": {
+              "yaw": 179.483,
+              "pitch": 1.127
+            },
+            "conservatory": {
+              "yaw": 147.265,
+              "pitch": 6.002
+            },
+            "terracotta": {
+              "yaw": 171.658,
+              "pitch": 0.635
+            }
+          }
+        },
+        "conservatory": {
+          "yaw": -0.0,
+          "pitch": -6.327,
+          "hfov": 36.24,
+          "links": {
+            "default": {
+              "yaw": 177.97,
+              "pitch": 0.673
+            },
+            "library": {
+              "yaw": -172.394,
+              "pitch": -0.228
+            },
+            "alpine_lake": {
+              "yaw": -32.735,
+              "pitch": -6.002
+            },
+            "terracotta": {
+              "yaw": 180.0,
+              "pitch": -1.285
+            }
+          }
+        },
+        "terracotta": {
+          "yaw": 180.0,
+          "pitch": -3.427,
+          "hfov": 34.48,
+          "links": {
+            "default": {
+              "yaw": 1.759,
+              "pitch": 2.978
+            },
+            "library": {
+              "yaw": -150.803,
+              "pitch": 2.73
+            },
+            "alpine_lake": {
+              "yaw": -8.342,
+              "pitch": -0.635
+            },
+            "conservatory": {
+              "yaw": 0.0,
+              "pitch": 1.285
+            }
+          }
+        }
+      }
+    }
+  },
+  "afterhours": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -35.194,
+          "pitch": -0.493,
+          "hfov": 61.93,
+          "links": {}
+        }
+      }
+    }
+  },
+  "amusement_park": {
+    "default": "day",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": 5.484,
+          "pitch": 30.932,
+          "hfov": 90.0,
+          "links": {}
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": 5.484,
+          "pitch": 30.932,
+          "hfov": 90.0,
+          "links": {}
+        }
+      }
+    }
+  },
+  "american_classroom": {
+    "default": "day",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": 22.811,
+          "pitch": -0.28,
+          "hfov": 83.97,
+          "links": {
+            "near_windows": {
+              "yaw": -10.438,
+              "pitch": 3.667
+            }
+          }
+        },
+        "near_windows": {
+          "yaw": 119.917,
+          "pitch": -12.499,
+          "hfov": 61.93,
+          "links": {
+            "default": {
+              "yaw": 169.562,
+              "pitch": -3.667
+            }
+          }
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": 22.811,
+          "pitch": -0.28,
+          "hfov": 83.97,
+          "links": {
+            "near_windows": {
+              "yaw": -10.438,
+              "pitch": 3.667
+            }
+          }
+        },
+        "near_windows": {
+          "yaw": 119.917,
+          "pitch": -12.499,
+          "hfov": 61.93,
+          "links": {
+            "default": {
+              "yaw": 169.562,
+              "pitch": -3.667
+            }
+          }
+        }
+      }
+    }
+  },
+  "attic": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -31.487,
+          "pitch": 3.051,
+          "hfov": 73.74,
+          "links": {}
+        }
+      }
+    }
+  },
+  "bamboo": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -84.806,
+          "pitch": 7.734,
+          "hfov": 73.74,
+          "links": {}
+        }
+      }
+    }
+  },
+  "bakery": {
+    "default": "day",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": -141.933,
+          "pitch": -5.734,
+          "hfov": 73.74,
+          "links": {
+            "facing_counter": {
+              "yaw": -173.227,
+              "pitch": 1.148
+            }
+          }
+        },
+        "facing_counter": {
+          "yaw": -5.414,
+          "pitch": -3.632,
+          "hfov": 73.74,
+          "links": {
+            "default": {
+              "yaw": 6.773,
+              "pitch": -1.148
+            }
+          }
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": -141.933,
+          "pitch": -5.734,
+          "hfov": 73.74,
+          "links": {
+            "facing_counter": {
+              "yaw": -173.227,
+              "pitch": 1.148
+            }
+          }
+        },
+        "facing_counter": {
+          "yaw": -5.414,
+          "pitch": -3.632,
+          "hfov": 73.74,
+          "links": {
+            "default": {
+              "yaw": 6.773,
+              "pitch": -1.148
+            }
+          }
+        }
+      }
+    }
+  },
+  "beforeshutter_arena": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -0.0,
+          "pitch": 2.291,
+          "hfov": 43.6,
+          "links": {}
+        }
+      }
+    }
+  },
+  "bedroom": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -43.283,
+          "pitch": 0.854,
+          "hfov": 39.6,
+          "links": {}
+        }
+      }
+    }
+  },
+  "boutique": {
+    "default": "night",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": -0.0,
+          "pitch": 1.79,
+          "hfov": 65.47,
+          "links": {}
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": -0.0,
+          "pitch": 1.79,
+          "hfov": 65.47,
+          "links": {}
+        }
+      }
+    }
+  },
+  "bookstore": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": 101.278,
+          "pitch": 6.165,
+          "hfov": 22.92,
+          "links": {}
+        }
+      }
+    }
+  },
+  "brutalist": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -90.0,
+          "pitch": -0.0,
+          "hfov": 54.43,
+          "links": {}
+        }
+      }
+    }
+  },
+  "cable_car": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -0.0,
+          "pitch": -2.5,
+          "hfov": 88.43,
+          "links": {}
+        }
+      }
+    }
+  },
+  "corridor": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -1.391,
+          "pitch": 0.679,
+          "hfov": 61.93,
+          "links": {}
+        }
+      }
+    }
+  },
+  "chinese_street": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": 178.856,
+          "pitch": -2.182,
+          "hfov": 61.93,
+          "links": {
+            "by_bicycles": {
+              "yaw": -91.865,
+              "pitch": 9.675
+            }
+          }
+        },
+        "by_bicycles": {
+          "yaw": 145.557,
+          "pitch": -8.181,
+          "hfov": 39.6,
+          "links": {
+            "default": {
+              "yaw": 88.135,
+              "pitch": -9.675
+            }
+          }
+        }
+      }
+    }
+  },
+  "garden_gate": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -0.174,
+          "pitch": -3.468,
+          "hfov": 82.57,
+          "links": {}
+        }
+      }
+    }
+  },
+  "fisherman": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -161.08,
+          "pitch": 9.582,
+          "hfov": 71.51,
+          "links": {}
+        },
+        "pier_side": {
+          "yaw": -159.823,
+          "pitch": 9.582,
+          "hfov": 71.51,
+          "links": {}
+        }
+      }
+    }
+  },
+  "gym": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -0.206,
+          "pitch": 1.442,
+          "hfov": 76.09,
+          "links": {}
+        }
+      }
+    }
+  },
+  "hachiko_shibuya": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -0.0,
+          "pitch": 1.383,
+          "hfov": 54.43,
+          "links": {}
+        }
+      }
+    }
+  },
+  "metro": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -180.0,
+          "pitch": 6.125,
+          "hfov": 78.58,
+          "links": {}
+        }
+      }
+    }
+  },
+  "minimalist": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -46.197,
+          "pitch": 1.071,
+          "hfov": 54.43,
+          "links": {
+            "facing_sofa": {
+              "yaw": -68.234,
+              "pitch": 1.078
+            }
+          }
+        },
+        "facing_sofa": {
+          "yaw": 88.782,
+          "pitch": 4.013,
+          "hfov": 73.74,
+          "links": {
+            "default": {
+              "yaw": 111.766,
+              "pitch": -1.078
+            }
+          }
+        }
+      }
+    }
+  },
+  "japanese": {
+    "default": "day",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": -169.905,
+          "pitch": 0.81,
+          "hfov": 83.97,
+          "links": {}
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": -169.905,
+          "pitch": 0.81,
+          "hfov": 83.97,
+          "links": {}
+        }
+      }
+    }
+  },
+  "pisa": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -23.749,
+          "pitch": 0.0,
+          "hfov": 42.74,
+          "links": {}
+        }
+      }
+    }
+  },
+  "renaissance": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": 16.234,
+          "pitch": 1.676,
+          "hfov": 47.66,
+          "links": {}
+        }
+      }
+    }
+  },
+  "stairs": {
+    "default": "day",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": -18.905,
+          "pitch": 1.114,
+          "hfov": 78.58,
+          "links": {}
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": -18.905,
+          "pitch": 1.114,
+          "hfov": 78.58,
+          "links": {}
+        }
+      }
+    }
+  },
+  "tokyo_church": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -0.0,
+          "pitch": 16.356,
+          "hfov": 60.28,
+          "links": {}
+        }
+      }
+    }
+  },
+  "rainy_alley": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": 3.051,
+          "pitch": 1.852,
+          "hfov": 39.6,
+          "links": {
+            "side_lane": {
+              "yaw": 13.326,
+              "pitch": 1.912
+            },
+            "mid_alley": {
+              "yaw": 11.015,
+              "pitch": -13.524
+            }
+          }
+        },
+        "side_lane": {
+          "yaw": -8.849,
+          "pitch": 3.661,
+          "hfov": 54.43,
+          "links": {
+            "default": {
+              "yaw": -166.674,
+              "pitch": -1.912
+            },
+            "mid_alley": {
+              "yaw": -159.203,
+              "pitch": -42.493
+            }
+          }
+        },
+        "mid_alley": {
+          "yaw": -4.257,
+          "pitch": 9.655,
+          "hfov": 54.43,
+          "links": {
+            "default": {
+              "yaw": -168.985,
+              "pitch": 13.524
+            },
+            "side_lane": {
+              "yaw": 20.797,
+              "pitch": 42.493
+            }
+          }
+        }
+      }
+    }
+  },
+  "victoria": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -28.583,
+          "pitch": -2.167,
+          "hfov": 65.47,
+          "links": {
+            "by_coffee_table": {
+              "yaw": -64.402,
+              "pitch": -7.022
+            }
+          }
+        },
+        "by_coffee_table": {
+          "yaw": 23.624,
+          "pitch": -1.714,
+          "hfov": 83.97,
+          "links": {
+            "default": {
+              "yaw": 115.598,
+              "pitch": 7.022
+            }
+          }
+        }
+      }
+    }
+  },
+  "tree_walk": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": 0.408,
+          "pitch": -6.785,
+          "hfov": 81.2,
+          "links": {}
+        },
+        "foot_of_stairs": {
+          "yaw": -4.265,
+          "pitch": 2.904,
+          "hfov": 73.74,
+          "links": {}
+        }
+      }
+    }
+  },
+  "violet_car": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -51.942,
+          "pitch": -5.007,
+          "hfov": 50.69,
+          "links": {}
+        }
+      }
+    }
+  },
+  "westminster": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": 1.0,
+          "pitch": 9.0,
+          "hfov": 67.38,
+          "links": {}
+        }
+      }
+    }
+  },
+  "windmills": {
+    "default": "authored",
+    "conditions": {
+      "authored": {
+        "default": {
+          "yaw": -0.0,
+          "pitch": 3.934,
+          "hfov": 53.13,
+          "links": {}
+        }
+      }
+    }
+  }
+}
