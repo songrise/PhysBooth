@@ -1,7 +1,10 @@
-planner = env.planner
-if "set_white_balance" in planner.action_schemas():
-    planner.camera.set_white_balance(kelvin=4200)
-    fixed = planner.observe()
-    planner.camera.set_white_balance(mode="auto")
-    auto = planner.observe()
-    print(auto.camera.get("white_balance"))
+cam = env.camera
+cam.zoom(24)
+cam.set_mode("M")
+cam.set_aperture(4)
+cam.set_shutter_speed("1/8")
+cam.set_white_balance(kelvin=3500)
+before = env.shoot()
+
+cam.set_white_balance(kelvin=7500)
+after = env.shoot()

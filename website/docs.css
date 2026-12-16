@@ -176,6 +176,9 @@
 .sdk-ref h2{font-size:1.65rem;margin:2.15rem 0 1rem}
 .sdk-ref p{line-height:1.66}
 .sdk-ref strong{color:var(--ink)}
+.reader :is(.rig-requirement,.example-requirement){border-left:2px solid var(--orange);padding-left:1em;margin:1.1em 0;font-size:.92em}
+.reader :is(.rig-requirement,.example-requirement) strong{display:block;color:var(--ink);font-weight:600}
+.reader .example-requirement{border-color:var(--line)}
 .sdk-ref [id]{scroll-margin-top:calc(var(--nav) + 1.6rem)}
 .sdk-ref :is([data-key],tr,h2):target{background:#dff45b0d;box-shadow:-3px 0 var(--lime)}
 .on-page{position:sticky;align-self:start;max-height:calc(100dvh - var(--nav) - 4rem);overflow:auto;border-left:1px solid var(--line);padding-left:1.3em;font-size:.87em}
@@ -209,14 +212,15 @@
 .sdk-ref table tr:hover{background:#ffffff05}
 .sdk-ref pre:has(.language-yaml):before{content:'YAML'}
 .sim-plates{display:grid;grid-template-columns:repeat(3,1fr);gap:.75em}
-.sim-plates button{display:block;width:100%;cursor:zoom-in}
+.sim-plates button,.ref-pair button{display:block;width:100%;cursor:zoom-in}
+.ref-pair figcaption{font-family:var(--mono);color:var(--ink)}
 .sim-plates img{display:block;width:100%;height:auto}
 .sim-plates figcaption{font: .9em/1.5 var(--mono);margin-top:.55em;color:var(--ink)}
 .plate-viewer{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:.8em;padding:2.7em .9em .9em;max-width:95vw}
 .plate-viewer::backdrop{background:#000b}
 .plate-viewer img{max-width:100%;max-height:68vh;display:block;margin:auto}
 .plate-viewer .dismiss{position:absolute;top:0;right:.55em;font-size:1.8em;line-height:1.42}
-.plate-choices{margin-top:.75em;justify-content:center;gap:.35em;font-size:clamp(12px,.95rem,17px)}
+.plate-choices{margin-top:.75em;flex-wrap:wrap;justify-content:center;gap:.35em;font-size:clamp(12px,.95rem,17px)}
 .plate-choices button{padding:.4em .75em;border-radius:2em}
 .plate-choices button[aria-pressed=true]{background:#dff45b19;color:var(--lime)}
 @media(max-width:1130px){
@@ -256,4 +260,31 @@
 @media(max-width:720px){
   #guides .cover h2{font-size:2rem}
   .reader .guide-more{display:grid}
+}
+
+/* Portrait lighting diagrams share one scale and lens across presets. */
+.sdk-ref.page{scroll-margin-top:var(--nav)}
+.rig-demo{margin-block:1.6rem}
+.rig-panel>pre{margin-block:1.15em}
+.sdk-ref .rig-panel>pre code,.sdk-ref pre:has(+.ref-pair) code{white-space:pre-wrap;overflow-wrap:anywhere}
+.rig-options{display:flex;flex-wrap:wrap;gap:.34rem}
+.rig-options button{padding:.4em .78em;font-size:.87em;line-height:1.4;border-radius:2em;border:1px solid var(--line);color:var(--muted)}
+.rig-options button:hover{color:var(--ink);border-color:var(--muted)}
+.rig-options button[aria-pressed=true]{color:var(--lime);background:#deef5a18;border-color:#deef5a55}
+.rig-symbols{position:absolute;width:0;height:0;overflow:hidden}
+.rig-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:1.35em;align-items:start}
+.rig-portrait button{display:block;width:100%;cursor:zoom-in}
+.rig-portrait img{width:100%;height:auto;display:block;border-radius:.48em}
+.rig-layout figcaption{font:.8em/1.55 var(--mono);margin-top:.6em;color:var(--muted)}
+.rig-plot svg{stroke:none;width:100%;height:auto;display:block;background:#131b1f;border:1px solid var(--line);border-radius:.5em}
+.reader .rig-plot ol{margin:.6em 0 0;padding:0}
+.reader .rig-plot li{display:flex;align-items:center;gap:.46em;flex-wrap:wrap;margin:0;padding:.45em 0;border-bottom:1px solid var(--line);font-size:.86em;line-height:1.45;color:var(--ink)}
+.rig-plot li b{display:grid;place-items:center;width:1.55em;height:1.55em;background:var(--lamp);color:#101618;border-radius:50%;font:600 .87em var(--mono)}
+.rig-plot li span{color:var(--muted);font:.86em/1.4 var(--mono);margin-left:auto}
+.plate-choices[hidden],.rig-panel[hidden]{display:none}
+@media(max-width:650px){
+  .rig-layout{grid-template-columns:minmax(0,1fr);gap:1em}
+  .rig-portrait{width:75%;justify-self:center}
+  .rig-plot{grid-row:1}
+  .rig-options button{font-size:.82em}
 }

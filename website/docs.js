@@ -229,8 +229,19 @@
   window.addEventListener('hashchange',() => requestAnimationFrame(trackHeading));
   requestAnimationFrame(trackHeading);
 
+  for (const demo of document.querySelectorAll('.rig-demo')) {
+    const panels = demo.querySelectorAll('.rig-panel');
+    const buttons = demo.querySelectorAll('.rig-options button');
+    buttons.forEach((btn, index) => {
+      btn.onclick = () => {
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        panels.forEach((panel, i) => { panel.hidden = index !== i; });
+      };
+    });
+  }
+
   const viewer = element('dialog','plate-viewer');
-  viewer.setAttribute('aria-label','Compare sensor settings');
+  viewer.setAttribute('aria-label','Compare captures');
   const close = element('button','dismiss','×');
   close.setAttribute('aria-label','Close');
   close.onclick = () => viewer.close();
@@ -239,22 +250,30 @@
   const choices = element('div','plate-choices');
   viewer.append(close,large,choices);
   document.body.append(viewer);
-  for (const fig of document.querySelectorAll('.sim-plates figure')) {
-    const image = fig.querySelector('img');
-    const title = fig.querySelector('figcaption').textContent;
-    const open = element('button');
-    open.setAttribute('aria-label','Enlarge '+title);
-    open.setAttribute('aria-haspopup','dialog');
-    image.before(open);
-    open.append(image);
-    const choice = element('button','',title);
-    choices.append(choice);
-    choice.onclick = () => {
-      large.src = image.src;
-      large.alt = image.alt;
-      for (const b of choices.children) b.setAttribute('aria-pressed',String(b === choice));
-    };
-    open.onclick = () => { choice.click(); viewer.showModal(); };
+  for (const group of document.querySelectorAll('.sim-plates, .ref-pair, .rig-layout')) {
+    const tabs = [];
+    for (const fig of group.querySelectorAll('figure')) {
+      const image = fig.querySelector('img');
+      const title = fig.querySelector('figcaption').textContent;
+      const open = element('button');
+      open.setAttribute('aria-label','Enlarge '+title);
+      open.setAttribute('aria-haspopup','dialog');
+      image.before(open);
+      open.append(image);
+      const choice = element('button','',title);
+      tabs.push(choice);
+      choice.onclick = () => {
+        large.src = image.dataset.full || image.src;
+        large.alt = image.alt;
+        for (const b of tabs) b.setAttribute('aria-pressed',String(b === choice));
+      };
+      open.onclick = () => {
+        choices.replaceChildren(...tabs);
+        choices.hidden = tabs.length === 1;
+        choice.click();
+        viewer.showModal();
+      };
+    }
   }
   window.addEventListener('hashchange',() => viewer.close());
 
@@ -266,7 +285,7 @@
     ['ISO','ISO 100 sets the readout gain. Raising ISO can brighten a short exposure without collecting more photons.','manual-exposure'],
     ['Focal length','At this camera position, a longer focal length gives a tighter view. A pair of values indicates a zoom during exposure.','manual-flash'],
     ['Auto exposure lock','The open padlock means automatic exposure can update. Lock the reference before changing the framing.','manual-focus'],
-    ['Continuous focus','The camera updates focus on the subject. Switch to MF to retain the current distance.','manual-focus'],
+    ['Continuous focus','AF-C tracks a placed subject. Set a distance or focus once at a point to switch to MF.','manual-focus'],
     ['Multi metering','The meter evaluates the frame. Choose spot metering to use a specific point instead.','manual-focus']
   ];
   const strip = [...document.querySelectorAll('.read-strip button')];
@@ -299,6 +318,11 @@
       const response = await fetch('actions.json');
       if (!response.ok) throw Error('Action catalog unavailable');
       const schemas = await response.json();
+      const comparisons = new Map();
+      for (const pair of document.querySelectorAll('.sdk-ref .ref-pair, .sdk-ref .rig-demo')) {
+        const page = pair.closest('section');
+        comparisons.set(page.querySelector('h1').textContent, page.id);
+      }
       for (const [name,spec] of Object.entries(schemas)) {
         const panel = document.createElement('details');
         panel.id = 'api/' + name;
@@ -315,6 +339,10 @@
           panel.append(row);
         }
         if (!panel.querySelector('div')) panel.append('No parameters');
+        const page = byId(comparisons.get(name));
+        const requirement = page?.querySelector('.rig-requirement');
+        if (requirement) panel.append(requirement.cloneNode(true));
+        if (comparisons.has(name)) panel.append(link(comparisons.get(name),'View example →'));
         entries.append(panel);
       }
       filter.disabled = false;

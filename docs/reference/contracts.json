@@ -1349,6 +1349,33 @@
     "signature": "env.save_state()",
     "title": "env.save_state"
   },
+  "errors/request_error": {
+    "parameters": {
+      "action_index": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "code": {
+        "default": "'INVALID_REQUEST'",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "details": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      },
+      "message": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "RequestError(message, *, code='INVALID_REQUEST', action_index=None, **details)",
+    "title": "RequestError"
+  },
   "errors/scene_error": {
     "parameters": {
       "code": {
@@ -1373,24 +1400,19 @@
         "kind": "KEYWORD_ONLY",
         "type": null
       },
+      "kwargs": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      },
       "message": {
         "default": null,
         "kind": "POSITIONAL_OR_KEYWORD",
         "type": null
-      },
-      "rolled_back": {
-        "default": "False",
-        "kind": "KEYWORD_ONLY",
-        "type": null
-      },
-      "seq": {
-        "default": "None",
-        "kind": "KEYWORD_ONLY",
-        "type": null
       }
     },
     "returns": null,
-    "signature": "SimulationError(message, *, rolled_back=False, code='SESSION_CLOSED', seq=None)",
+    "signature": "SimulationError(message, *, code='SESSION_CLOSED', **kwargs)",
     "title": "SimulationError"
   },
   "lighting/apply_lighting_preset": {

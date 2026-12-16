@@ -7,7 +7,7 @@ Choose how PhysBooth converts light into an image. Pass this configuration to [P
 @params
 sensor | bool | Enable simulated sensor readout. When disabled, the camera applies exposure without sensor readout, sensor noise or Bayer processing.
 noise | bool or None | Add shot noise and read noise. `None` follows `sensor`. Turning it off leaves any noise from finite Cycles sampling.
-isp | bool or None | Enable Bayer sampling, RGB reconstruction and profile-specific image processing. `None` follows `sensor`. Turning it off keeps the sensor active when `sensor=True`.
+isp | bool or None | Enable Bayer sampling, RGB reconstruction and profile-specific image processing. `None` follows `sensor`. Turning it off keeps the sensor active when `sensor=True`. It also removes [white balance](#ref-camera-set-white-balance) from the available actions. An initial white balance with the ISP disabled raises `ValueError`.
 handheld_blur | bool | Simulate camera shake over the shutter interval. Disable for a steady viewpoint. Deliberate exposure motion has separate [camera controls](#sdk-camera).
 motion_blur | bool | Integrate animated scene motion during the exposure. A moving car can leave a trail while a stationary sign stays sharp. [Compare shutter speeds](#manual-exposure).
 

@@ -204,6 +204,7 @@ function setControls(mask, initial = false) {
 task = ${task}
 with PhysBooth(
     "record_shop", actor="XBot",
+    initial_placement="standing",
     initial_viewport="piano_corner",
     task=task,
 ) as env:
@@ -367,11 +368,11 @@ const tasks = {
   pose_only: 'Change body and hand articulation while keeping the subject’s root position and orientation fixed.',
   composition_only: 'Move the camera, change its angle and adjust focal length. Focus and shutter speed are automatic.',
   viewpoint_only: 'Explore camera positions and angles at a fixed focal length.',
-  exposure_only: 'Control exposure and metering within the selected camera mode.',
-  camera_only: 'Adjust framing, focus, exposure and camera motion during the shot.',
+  exposure_only: 'Choose exposure mode, aperture, shutter speed, ISO and metering. Equipped ND and diffusion filters are available too.',
+  camera_only: 'Adjust framing, focus, exposure, white balance and camera motion during the shot.',
   lighting_only: 'Arrange off-camera lights, reflectors and flags with exposure and focus held fixed.',
-  lighting_exposure: 'Combine portable lights, camera flash, exposure adjustments and deliberate camera motion during the shot.',
-  available_light: 'Pose the subject, compose the frame and adjust exposure using the light already in the scene. Portable lights and flash must be off.'
+  lighting_exposure: 'Combine portable lights, flash, exposure, white balance and deliberate camera motion.',
+  available_light: 'Pose the subject and adjust framing, exposure and white balance under existing light. Portable lights and flash must be off.'
 };
 for (const [id, description] of Object.entries(tasks)) {
   const button = document.createElement('button');
@@ -384,7 +385,10 @@ for (const [id, description] of Object.entries(tasks)) {
     one('#task-reference').href = '#ref-task/' + id;
     one('#task-code').textContent = `from physbooth import PhysBooth
 
-with PhysBooth(actor="XBot", task="${id}") as env:
+with PhysBooth(
+    actor="XBot", initial_placement="standing",
+    task="${id}",
+) as env:
     env.reset()
     print(env.planner.available_actions())`;
   };

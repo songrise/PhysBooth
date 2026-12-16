@@ -14,6 +14,8 @@ groups | keyword arguments | Pass a domain with a mode or a mapping of field nam
 
 ## Presets
 
+For a portrait in `pose_only`, `composition_only` or `lighting_only`, set [initial_placement](#ref-session/initial_placement) to `"standing"` or place the subject in [initial_state](#ref-session/initial_state). These tasks keep placement fixed. With deferred placement and no setup pose, the first view has no subject.
+
 These mode lists assume a body with A, S and M. Automatic exposure in the first four presets uses aperture priority. The `available_light` preset also enables the ambient-only check.
 
 @tasks
@@ -26,7 +28,7 @@ A domain grants its listed fields as a group. Fields marked `auto` also accept a
 actor.placement | actor | Place the subject, turn the root or move the pelvis.
 actor.pose | actor | Control body joints other than the pelvis and fingers.
 actor.hands | actor | Rotate finger joints supported by the rig.
-actor.gaze | actor | Permit gaze control. The dedicated gaze action requires a Genesis 9 rig.
+actor.gaze | actor | Permit gaze control. The [eye gaze action](#ref-actor-set-subject-gaze-to-camera) requires a Genesis 9 (G9) rig.
 camera.position | camera | Translate the camera. Orbit also requires orientation.
 camera.orientation | camera | Pan, tilt, roll and aim at a subject.
 camera.focal_length | camera | Change focal length within the available lens range.
@@ -75,7 +77,7 @@ task = Task(
                   "camera.orientation", "camera.focal_length"],
     automatic=["camera.focus", "exposure.shutter"],
 )
-with PhysBooth(actor="XBot", task=task) as env:
+with PhysBooth(actor="XBot", initial_placement="standing", task=task) as env:
     env.reset()
     print(env.planner.available_actions())
     env.set_task("lighting_only")
@@ -86,7 +88,7 @@ with PhysBooth(actor="XBot", task=task) as env:
 
 Automatic shutter and aperture are mutually exclusive. Without either automatic setting, fixing `exposure.mode` requires M. With controllable mode, M is eligible, A needs controllable shutter and S needs controllable aperture. The kit filters these choices. Automatic exposure releases AE lock on task activation.
 
-`env.set_task(...)` preserves the live scene and cumulative usage. It starts a new task interval. `planner.usage` reports session counters and `planner.task_usage` reports the current interval. Both include the number of live checkpoints. The host alone receives the camera travel distance. A checkpoint taken before this boundary cannot be restored afterward. Refresh `env.planner.action_schemas()` after switching tasks or deploying a device.
+`env.set_task(...)` preserves the live scene and cumulative usage. It starts a new task interval. `planner.usage` reports session counters and `planner.task_usage` reports the current interval. Both include the number of live checkpoints. The host alone receives the camera travel distance. A checkpoint taken before this boundary cannot be restored afterward. Refresh `env.planner.action_schemas()` after placing a subject, switching tasks, changing the deployed devices or restoring a checkpoint.
 
 Duplicate assignments, unknown fields and unsupported automatic controls raise `ValueError` when constructing a task. Check [equipment](#ref-equipment) if activation fails because no mode is compatible.
 

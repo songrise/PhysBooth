@@ -1,7 +1,10 @@
-<!-- status: draft -->
-<!-- camera/set_aperture -->
+<!-- status: ready -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+At f/1.4 the piano and the lettering across the street blur into the background. At f/8 more of the shop stays in focus.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -11,24 +14,18 @@
 
 {{parameters}}
 
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
-
-{{diagram}}
-
-## Example
-
-{{example}}
-
-{{comparison}}
+`f_stop` is the lens f-number. Smaller numbers open the aperture. The selected lens determines the available range.
 
 ## Results and side effects
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The example uses aperture priority so the camera can extend shutter time as the lens stops down. Focus, framing and ISO stay fixed. Automatic adjustment is limited by the supported shutter range.
 
 ## Availability
 
 {{permissions}}
+
+Choose aperture priority or manual mode with a lens that supports an adjustable aperture.
 
 {{related}}

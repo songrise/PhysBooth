@@ -89,6 +89,8 @@ Use `id` with 1–64 ASCII letters, digits, hyphens or underscores. The `type` i
 | `size_m` | Reflector and flag | Fixed positive `[width, height]` in metres. Defaults to `[1, 1]`. |
 | `surfaces` | Reflector | Subset of `white`, `silver`, `gold`. Defaults to all three. The first is the starting tint. |
 
+For a new `set_light` ID, place the subject first and supply `distance`, `azimuth` and `elevation`. A missing placement field triggers `MISSING_LIGHT_PLACEMENT`. To change an existing light, pass its ID and only the fields to update.
+
 On creation, finite emitters use 200 W, 5500 K and 0.25 m where applicable, each clipped to its allowed range when omitted. A schema can show the combined range across several lights. The chosen device still enforces its own limits.
 
 ## Example

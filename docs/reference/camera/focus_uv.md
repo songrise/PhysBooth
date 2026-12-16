@@ -1,7 +1,10 @@
 <!-- status: ready -->
-<!-- camera/focus_uv -->
 
-Choose a point in the image to focus once, then hold that distance while reframing.
+Focus on the headphones, then on the piano across the sunlit Record Shop. Both photographs use the same close viewpoint at 52 mm and f/4.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -12,10 +15,6 @@ Choose a point in the image to focus once, then hold that distance while reframi
 {{parameters}}
 
 Pass `uv` in Python or `uv_point` in an action record. The image excludes the viewfinder strip. Both coordinates range from 0 to 1, with the origin at bottom left. The centre is `(0.5, 0.5)`. The simulator uses the nominal camera view and the same surface visibility checks as spot metering.
-
-## Example
-
-{{example}}
 
 ## Results and side effects
 

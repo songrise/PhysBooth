@@ -25,7 +25,7 @@ GROUPS = {
     "checkpoints": ("Checkpoints", "sdk-loop"),
     "replay": ("Recording and replay", "sdk-replay"),
     "staging": ("Optional staging", "sdk-staging"),
-    "errors": ("Exceptions", "docs"),
+    "errors": ("Exceptions", "sdk-loop"),
 }
 JSON_ONLY = {
     "adjust_exposure_compensation": "camera",
@@ -115,7 +115,7 @@ def api_contracts():
         "observation": [pb.Observation, pb.ObservationPolicy, pb.SceneOptions],
         "replay": [pb.Recorder, pb.Profiler, pb.replay, pb.visualize],
         "staging": [pb.SMPLXPose, pb.PoseCorrection, pb.Rokoko],
-        "errors": [pb.SceneError, pb.SimulationError],
+        "errors": [pb.SceneError, pb.RequestError, pb.SimulationError],
     }.items():
         for obj in objects:
             yield group, obj.__name__, obj

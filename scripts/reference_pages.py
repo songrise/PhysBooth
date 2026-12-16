@@ -2,11 +2,14 @@
 import ast
 import json
 import re
+from hashlib import sha256
 from html import escape
 
 from markdown import markdown
 
 from reference_catalog import GROUPS, ROOT, catalog, pb
+from reference_examples import COMPARISONS, PRESETS_KEY, preset_snippet, runnable
+from reference_lighting import explorer
 from scaffold_reference import SOURCE, check
 
 SITE = ROOT / "website"
@@ -73,7 +76,10 @@ def permissions(info):
     args = ", ".join(f"<code>{p}</code>" for p in info["requires"])
     parts = [f"Required controls include {args}." if args else "Check the current task for availability."]
     if info["needs_actor"]:
-        parts.append("An actor must be present.")
+        if info["title"] == "set_pose":
+            parts.append("Choose a rig. The first placement requires <code>actor.placement</code>.")
+        else:
+            parts.append('This action requires a <a href="#ref-session/initial_placement">placed actor</a>.')
     if info["devices"]:
         parts.append("Compatible equipment includes " + ", ".join(info["devices"]) + ".")
     parts.append("After reset, use <code>env.planner.action_schemas()</code> for current restrictions.")
@@ -91,29 +97,96 @@ def returns(info):
     return "\n".join(parts)
 
 
-def asset(key, slot, draft):
-    if slot == "example":
-        path = ROOT / f"docs/examples/{key}.py"
-        if path.is_file():
-            text = path.read_text(encoding="utf-8").strip()
-            if not ast.parse(text, filename=str(path)).body:
-                raise ValueError(f"Empty example {path}")
-            return code(text)
-    else:
-        base = f"assets/reference/{key}"
-        images = [(base + ".svg", "Diagram")] if slot == "diagram" else [
-            (base + "-before.jpg", "Before"), (base + "-after.jpg", "After")]
-        if all((SITE / path).is_file() for path, _ in images):
-            if slot == "diagram":
-                return (f'<figure class="ref-diagram"><img loading="lazy" src="{images[0][0]}" '
-                        f'alt="{key.split("/")[-1]} diagram"></figure>')
-            figures = "".join(f'<figure><img src="{path}" alt="{key.split("/")[-1]} {label}" '
-                              f'loading="lazy"><figcaption>{label}</figcaption></figure>'
-                              for path, label in images)
-            return '<div class="doc-pair">' + figures + "</div>"
-    if draft:
-        return f"<p><em>Draft · {slot} pending</em></p>"
-    raise ValueError(f"{key}: missing {slot} asset. Supply it or remove the optional media slot.")
+def asset_url(file):
+    return f"{file}?v={sha256((SITE / file).read_bytes()).hexdigest()[:10]}"
+
+
+def comparison_image(file, description):
+    small = file.replace(".jpg", "-small.jpg")
+    full = asset_url(file)
+    src = f'src="{asset_url(small)}" data-full="{full}"' if (SITE / small).is_file() else f'src="{full}"'
+    return f'<img {src} alt="{escape(description)}" loading="lazy">'
+
+
+def full_example(key, text):
+    program = runnable(key, text)
+    ast.parse(program)
+    setup = ""
+    if "your_g9_actor" in program:
+        setup = ('<p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file '
+                 'without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p>')
+    return ('<details class="try-code"><summary>Run this example in Python</summary>'
+            + setup + code(program) + '</details>')
+
+
+def preset_program(source, name):
+    snippet = preset_snippet(source, name)
+    return code(snippet.split("# Preset\n")[1]), full_example(PRESETS_KEY, snippet)
+
+
+def assets(key):
+    """Discover optional media without executing the example or importing Blender."""
+    parts = {}
+    short = ""
+    path = ROOT / f"docs/examples/{key}.py"
+    if path.is_file():
+        text = path.read_text(encoding="utf-8").strip()
+        if not ast.parse(text, filename=str(path)).body:
+            raise ValueError(f"Empty example {path}")
+        if "env.actor.look_at_camera()" in text and key != "actor/set_subject_gaze_to_camera":
+            short = ('<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> '
+                     'The setup calls <a href="#ref-actor-set-subject-gaze-to-camera">'
+                     '<code>look_at_camera()</code></a> for eye contact.</p>')
+        if key == PRESETS_KEY:
+            return {"diagram": short + explorer(text, asset_url, preset_program)}
+        if key in COMPARISONS:
+            _, marker, excerpt = text.partition("# Compare\n")
+            if marker:
+                ast.parse(excerpt, filename=str(path))
+                short += code(excerpt)
+            parts["example"] = full_example(key, text)
+        else:
+            parts["example"] = code(text)
+
+    base = f"assets/reference/{key}"
+    action = key.split("/")[-1].replace("_", " ")
+    if (SITE / (base + ".svg")).is_file():
+        parts["diagram"] = (f'<figure class="ref-diagram"><img loading="lazy" src="{base}.svg" '
+                            f'alt="{action} diagram"></figure>')
+    pair = [f"{base}-{side}.jpg" for side in ("before", "after")]
+    available = [(SITE / file).is_file() for file in pair]
+    if key in COMPARISONS and ("example" not in parts or not all(available)):
+        raise ValueError(f"{key}: registered comparison needs code and both images")
+    if any(available):
+        if not all(available):
+            raise ValueError(f"{key}: incomplete comparison pair")
+        labels = COMPARISONS[key][1:] if key in COMPARISONS else ("Before", "After")
+        figures = "".join(
+            f'<figure>{comparison_image(file, action + " · " + label)}'
+            f'<figcaption>{escape(label)}</figcaption></figure>'
+            for file, label in zip(pair, labels)
+        )
+        parts["comparison"] = short + f'<div class="doc-pair ref-pair">{figures}</div>'
+    if key == "lighting/set_light":
+        size = assets("lighting/set_light_size")
+        parts["softness"] = size["comparison"] + size["example"]
+    return parts
+
+
+def optional_slots(text, media):
+    # Explicit slots choose the position. Otherwise use the template's default order.
+    if "example" not in media:
+        text = re.sub(r"(?m)^## Example\n\s*(?=\{\{example\}\})", "", text)
+    for slot in ("diagram", "example", "comparison"):
+        tag = "{{" + slot + "}}"
+        if slot not in media:
+            text = text.replace(tag, "")
+        elif tag not in text:
+            marker = re.search(r"(?m)^(?:## (?:Results and side effects|Behavior)$|\{\{related\}\})", text)
+            if marker:
+                title = "## Example\n\n" if slot == "example" else ""
+                text = text[:marker.start()] + title + tag + "\n\n" + text[marker.start():]
+    return text
 
 
 def chapter(key, info, source):
@@ -127,13 +200,16 @@ def chapter(key, info, source):
     if not draft and re.search(r"\bTODO\b", text):
         raise ValueError(f"{key}: ready chapter still contains TODOs")
     slots = SLOTS.findall(text)
-    required = {"signature", "parameters", "example", "returns", "related"}
+    required = {"signature", "parameters", "returns", "related"}
     if "schema" in info:
         required.add("permissions")
-    unknown = set(slots) - required - {"diagram", "comparison"}
+    if key == "lighting/set_light":
+        required.add("softness")
+    unknown = set(slots) - required - {"diagram", "comparison", "example"}
     if unknown or required - set(slots) or len(slots) != len(set(slots)) or "{{" in SLOTS.sub("", text):
         raise ValueError(f"{key}: check duplicate, missing or unknown slots {required ^ set(slots)}")
-    text = re.sub(r"<!-- TODO: (.*?) -->", r"*Draft · \1*", text)
+    media = assets(key)
+    text = optional_slots(re.sub(r"<!-- TODO: (.*?) -->", "", text), media)
     parts = [
         f'<section id="ref-{group}-{slug.replace("_", "-")}" class="page sdk-ref" data-nav="ref-session" '
         f'data-ref-group="{heading}" data-guide="{guide}" data-version="{pb.__version__}" hidden>',
@@ -153,9 +229,12 @@ def chapter(key, info, source):
         elif block in blocks:
             parts.append(blocks[block](info))
         else:
-            parts.append(asset(key, block, draft))
+            parts.append(media[block])
     parts.append("</section>")
-    return draft, "\n".join(parts)
+    html = "\n".join(parts)
+    if draft:
+        html = re.sub(r"<h2>[^<]+</h2>\s*(?=<h2>|<p><a href=)", "", html)
+    return draft, html
 
 
 def chapters(source=SOURCE):

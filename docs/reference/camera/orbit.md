@@ -1,7 +1,10 @@
-<!-- status: draft -->
-<!-- camera/orbit -->
+<!-- status: ready -->
 
-Move the camera around a subject to change the background while keeping a chosen body region at the same place in the frame.
+Orbit right on a Japanese street. The head stays in place while the storefronts move behind it.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -16,14 +19,6 @@ Use `left`, `right`, `up` or `down` for `direction`. The axes follow the camera 
 The `subject` sets the pivot. Choose `head` to keep the head in place during a portrait, or leave the default for a full-body view. An off-center pivot stays off-center along an unobstructed path.
 
 {{diagram}}
-
-## Example
-
-After `env.reset()`, try a 30° move to the right in a scene with an actor and space beside the camera. Compare the background behind the head in the two observations.
-
-{{example}}
-
-{{comparison}}
 
 ## Results and side effects
 

@@ -6,7 +6,8 @@ Create a host session, select a scene and define what the planner can control. T
 
 @params
 scene | str | Scene ID from `SceneCatalog().list()`, or `"studio"` for the built-in set. See [scene selection](#sdk-scenes).
-actor | str or None | Use `"XBot"` or `"YBot"` for a licensed Mixamo rig in `assets-local/human/`. Other choices are a supported Genesis 9 file stem, `"smplx"`, the built-in debug figure or `None` for an empty scene. File stems are case-sensitive and accept ASCII letters, digits, hyphens and underscores.
+actor | str or None | Use `"XBot"` or `"YBot"` for a licensed Mixamo rig in `assets-local/human/`. Other choices are a supported Genesis 9 (G9) file stem without the `.blend` extension, `"smplx"`, the built-in debug figure or `None` for an empty scene. File stems are case-sensitive and accept ASCII letters, digits, hyphens and underscores.
+initial_placement | str | `"deferred"` loads the rig and waits for a successful pose or staging action. Use `"standing"` to place the subject at the scene’s standing point before setup. This requires an actor. See [the first observation](#ref-session-reset).
 initial_viewport | str or None | Starting camera position and orientation. Choose a semantic name such as `"piano_corner"` from the scene's `initial_viewports`. Omit to use the scene default.
 lighting_condition | str or None | Authored illumination, e.g. `"day"` or `"night"` if listed in `lighting_conditions`. Omit to use the scene default. This choice is independent of portable lights.
 camera_name | str or None | Host override using a Blender camera name. An indexed scene checks it against the camera list. Mutually exclusive with `initial_viewport`.
@@ -14,7 +15,7 @@ camera_name | str or None | Host override using a Blender camera name. An indexe
 ## Camera and task
 
 @params
-camera | str | Fallback camera profile, independent of the starting viewpoint. An equipment body can override it. See [body specifications](#ref-equipment/camera-profiles).
+camera | str | Fallback body (`"full_frame"`, `"aps_c"` or `"smartphone"`), independent of the starting viewpoint. An equipment body can override it. See [body specifications](#ref-equipment/camera-profiles).
 equipment | Equipment, str, dict or path | Select a named kit or supply [equipment limits](#ref-equipment). Omitting this option leaves the device inventory unrestricted. An explicit empty kit provides zero off-camera devices.
 simulation | SimulationConfig or dict | Configure the [sensor, ISP and motion](#ref-simulation). The host chooses these settings once for the session.
 task | Task, str, dict or path | Select a [preset or custom task](#ref-task). The default grants all task fields. Equipment, subject availability and observation policy still limit the actions.
@@ -66,7 +67,7 @@ This example uses the local XBot file from the [quick start](#docs). The host se
 from physbooth import PhysBooth
 
 with PhysBooth(
-    actor="XBot", equipment="portrait",
+    actor="XBot", initial_placement="standing", equipment="portrait",
     task="composition_only", preview_preset="draft",
     initial_state=[{"action": "zoom", "params": {"focal_length": 50}}],
 ) as env:
@@ -81,4 +82,4 @@ with PhysBooth(
 
 `PhysBooth(...)` returns the session. `reset()` closes any previous worker, initializes the selected scene and returns an `Observation` with `image`, `camera`, `results` and `scene_options`. Access planner controls through `env.planner`.
 
-Use `env.validate()` before reset to resolve local assets. `env.validate(blender=True)` also binds a private scene for inspection. Missing character files raise `FileNotFoundError`. Invalid configuration can raise `ValueError` or `TypeError`. A missing viewport or unsupported lighting condition raises `SceneError`. For worker failures inspect `SimulationError.code` and `rolled_back`.
+Use `env.validate()` before reset to resolve local assets. `env.validate(blender=True)` also binds a private scene for inspection. Missing character files raise `FileNotFoundError`. Invalid configuration can raise `ValueError` or `TypeError`. A missing viewport or unsupported lighting condition raises `SceneError`. For action and checkpoint failures, inspect [RequestError](#ref-errors-request-error) or [SimulationError](#ref-errors-simulation-error). Both expose structured feedback through `to_dict()`.

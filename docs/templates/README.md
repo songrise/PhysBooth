@@ -18,9 +18,9 @@ The scaffolder only creates missing Markdown files. It refreshes `docs/reference
 ## Write one chapter
 
 1. Edit `docs/reference/<group>/<slug>.md`. Keep each directive on a line by itself. Replace the TODO comments with reviewed Markdown. Describe what the caller can observe, including handling of constrained actions.
-2. Supply a Python snippet at `docs/examples/<group>/<slug>.py`. State prerequisites such as an active session or installed actor in the prose. The exporter checks syntax only.
-3. Supply optional media under `website/assets/reference/<group>/`. Use `<slug>.svg` for a diagram and `<slug>-before.jpg`, `<slug>-after.jpg` for paired captures. Remove unused media directives. Add useful text around each illustration. Only put publishable assets in the website directory.
-4. Preview the draft, verify the example in its intended environment and change the first line to `<!-- status: ready -->` when reviewed. A ready page with TODOs, missing examples or missing requested media fails the build.
+2. Add a Python snippet at `docs/examples/<group>/<slug>.py` when a reader needs more than the signature. State any prerequisites. The exporter checks syntax without running the code.
+3. Optionally add a diagram at `website/assets/reference/<group>/<slug>.svg` or a pair of captures named `<slug>-before.jpg` and `<slug>-after.jpg`. The exporter finds them automatically. Use the optional directives below to choose their position. Absent assets and empty example sections stay hidden.
+4. Review the preview, verify any example in its intended environment and change the first line to `<!-- status: ready -->`. A ready chapter can omit examples. TODOs on ready pages, broken snippets and incomplete image pairs fail the build.
 
 | Directive | Source |
 | --- | --- |
@@ -29,8 +29,24 @@ The scaffolder only creates missing Markdown files. It refreshes `docs/reference
 | `{{returns}}` | Declared return annotation, dataclass fields and properties where available |
 | `{{permissions}}` | Static permission gates, actor and equipment requirements for actions |
 | `{{related}}` | Action catalog entry or related guide |
-| `{{example}}` | Python snippet |
+| `{{example}}` | Optional Python snippet |
 | `{{diagram}}`, `{{comparison}}` | Optional SVG and paired JPEGs |
+
+## Reproduce a comparison
+
+`scripts/reference_examples.py` defines shared scene settings and captions. For registered comparisons the snippet runs after `env.reset()` and assigns the two capture observations to `before` and `after`. The exporter wraps it in the same session configuration to show a complete runnable example.
+
+With the local scene library, Blender and a GPU available, run the renderer from the repository root. The piano pose uses XBot. The portrait examples use a local Genesis 9 rig. Keep its file stem in the render settings. Published examples use `your_g9_actor` instead. Set `PHYSBOOTH_ASSETS` and `PHYSBOOTH_BLENDER` if the defaults do not apply.
+
+```sh
+python scripts/render_reference_examples.py lighting/set_light camera/set_shutter_speed
+```
+
+For a short action above the images, put `# Compare` on a line between setup and capture in the example. The reader shows the lines after the marker. The expandable program includes both parts. The source-size comparison on `set_light` uses the additional key `lighting/set_light_size`.
+
+Run `python scripts/render_reference_examples.py lighting/apply_lighting_preset` to regenerate all lighting portraits. The renderer reuses one session and replaces the rig between shots. Keep the `# Preset` marker before the action. The reader draws an axonometric view from the SDK registry. Add a note in `scripts/reference_lighting.py` when adding a preset. Large captures have a small companion JPEG for inline display.
+
+Omit chapter keys to render all registered pairs and presets. Use `--output PATH` for a review folder. The default output goes to `website/assets/reference/`. Review the JPEGs and captions, then export the site. Editing the prose alone never requires a render.
 
 ## Preview and publish
 

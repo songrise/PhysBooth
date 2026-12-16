@@ -1,7 +1,10 @@
-<!-- status: draft -->
-<!-- lighting/set_black_flag -->
+<!-- status: ready -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Watch the shadow return on the right cheek. The white reflector stays in place while a black panel intercepts its bounce.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -11,24 +14,18 @@
 
 {{parameters}}
 
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
-
-{{diagram}}
-
-## Example
-
-{{example}}
-
-{{comparison}}
+Give `position` as world coordinates in metres. The panel spans its local X and Z axes. Set `width` and `height` in metres, then rotate it with `rotation_euler` in XYZ degrees. These coordinates are specific to the studio example.
 
 ## Results and side effects
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The flag absorbs indirect fill. It stays invisible to the camera and casts no direct shadow. Reuse its ID for partial updates or pass `enabled=False` to remove its effect.
 
 ## Availability
 
 {{permissions}}
+
+See how the [reflector](#ref-lighting-set-reflector) adds fill.
 
 {{related}}

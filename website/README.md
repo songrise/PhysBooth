@@ -22,7 +22,7 @@ python scripts/export_web_reference.py
 python scripts/export_web_reference.py --check
 ```
 
-For action and runtime chapters, follow the [template workflow](../docs/templates/README.md). These pages register automatically and stay out of the public reader until reviewed.
+For action and runtime chapters, follow the [template workflow](../docs/templates/README.md). These pages register automatically and stay out of the public reader until reviewed. Examples are optional. See [reproducing a comparison](../docs/templates/README.md#reproduce-a-comparison) for the SDK capture workflow.
 
 For the four configuration pages, use separate paragraphs for the exporter directives. Each `@params` block contains one line per argument in the form `name | type | description`. The signature supplies defaults. Use `@fields` for Task permissions. Missing or repeated parameters and changes to the set of permission fields fail the export. The check also detects stale generated HTML. Review prose, types, ranges and validation rules against the current SDK when behavior changes.
 
@@ -75,7 +75,7 @@ The ticket booth comparison illustrates the combined effect of photon exposure a
 - The hero uses editorial art and example settings. The floor plan is schematic. Home uses small Cycles illustrations of XBot in the Record Shop piano corner. The task controls select pre-rendered views and generate an SDK permission example. They do not run Blender in the browser.
 - In assets/record, files 0–15 use the sum of four flags. Staging (1) moves XBot from standing on the rug to sitting on the bench and playing the piano. Composition (2) switches from the fixed 32 mm view to a 47 mm view framed for the current pose. Lighting (4) adds a key light. Exposure (8) adds one stop. Files 16 and 17 compare f/1.4 and f/11 at 55 mm without an actor.
 - The chapter links and the scroll transitions use native browser APIs. Enable reduced motion in your system settings to disable transitions.
-- Docs shows the XBot quick start rendered locally on CPU at 800 px with draft presets. Place the licensed XBot.blend in $PHYSBOOTH_ASSETS/human/ to reproduce it. Keep the camera manual readouts in sync with the preview when replacing this pair. The SDK and Blender run on the user's machine.
+- The quick start shows XBot rendered with SDK 0.3.0 on CPU at 800 px with draft presets. Place the licensed XBot.blend in $PHYSBOOTH_ASSETS/human/ to reproduce it. Keep the camera manual readouts in sync with the preview when replacing this pair. The SDK and Blender run on the user's machine.
 - The API reference includes common calls and a searchable action catalog. Tasks lists the ten task presets.
 - Gallery uses 16 actor-free SDK previews from the default viewpoints of eight paired scenes. The rounded exposure readouts in readings.js come from their capture metadata.
 - Inter, Source Serif 4 and a Latin subset of DejaVu Sans Mono are bundled with their licenses in fonts/.

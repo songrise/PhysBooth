@@ -15,9 +15,9 @@
   <link rel="stylesheet" href="panorama.css?v=progressive1">
   <script defer src="readings.js"></script>
   <script defer src="panorama.js?v=progressive2"></script>
-  <link rel="stylesheet" href="docs.css?v=rounded1">
-  <script defer src="docs.js?v=5"></script>
-  <script defer src="site.js?v=meters1"></script>
+  <link rel="stylesheet" href="docs.css?v=rig4">
+  <script defer src="docs.js?v=rig4"></script>
+  <script defer src="site.js?v=sdk030"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -498,7 +498,7 @@
         <a href="#docs" class="cover">
           <div class="cover-art sdk-art" aria-hidden="true">
             <img loading="lazy" src="assets/record/7.jpg" alt="">
-            <div><b>with</b> PhysBooth(actor=<i>"XBot"</i>) <b>as</b> env:<br>&nbsp;&nbsp;&nbsp; env.<em>reset</em>()<br>&nbsp;&nbsp;&nbsp; env.camera.<em>zoom</em>(<i>70</i>)<br>&nbsp;&nbsp;&nbsp; photo = env.<em>shoot</em>()</div>
+            <div><b>with</b> PhysBooth(actor=<i>"XBot"</i>) <b>as</b> env:<br>&nbsp;&nbsp;&nbsp; env.<em>reset</em>()<br>&nbsp;&nbsp;&nbsp; env.actor.<em>set_pose</em>({"yaw_deg": <i>25</i>})<br>&nbsp;&nbsp;&nbsp; photo = env.<em>shoot</em>()</div>
           </div>
           <h2>Python SDK <svg><use href="#arrow"/></svg></h2>
           <p>Take a photo in Python, then connect your own planner.</p>
@@ -521,7 +521,7 @@
         <div class="read-strip" role="group" aria-label="Explore the viewfinder settings">
           <button>A</button><button>0.24 s</button><button>f/5.4</button><button>ISO 100</button><button>70 mm</button><button><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0M12 14v3"/></svg>AEL</button><button>AF-C</button><button>MULTI</button>
         </div>
-        <img src="assets/portrait.jpg?xbot" loading="lazy" alt="XBot turned slightly to the right against a grey studio wall.">
+        <img src="assets/portrait.jpg?xbot030" loading="lazy" alt="XBot turned slightly to the right against a grey studio wall.">
       </div>
       <div class="read-key" aria-live="polite"><small></small><h2></h2><p></p><a></a></div>
     </div>
@@ -530,6 +530,10 @@
     <dl class="definitions">
       <dt>± EV</dt><dd>Adjust the brightness of an automatic exposure. Zero is hidden.</dd>
       <dt>SPOT</dt><dd>White marks the metered point. An amber lock means the exposure is fixed.</dd>
+      <dt>0.5× (2.125 mm)</dt><dd>On the <a href="#ref-equipment/lens-profiles">smartphone</a>, the first number is zoom relative to the main camera. Pass the physical focal length in millimetres to <code>zoom()</code>.</dd>
+      <dt>AWB / 4200K</dt><dd><a href="#ref-camera-set-white-balance">White balance</a> adjusts color. AWB estimates it for each shot. A number holds it fixed. The default 6500 K is hidden.</dd>
+      <dt>ND3</dt><dd>A three-stop <a href="#ref-camera-set-nd-filter">neutral density filter</a> lets through one eighth of the light.</dd>
+      <dt>BM / WM</dt><dd><a href="#ref-camera-set-diffusion-filter">Black mist or white mist</a> softens bright edges. The fraction gives the filter strength.</dd>
       <dt>26→35 mm</dt><dd>The lens changes focal length during a single exposure. Read the numbers from start to finish.</dd>
       <dt>AMB / TOTAL</dt><dd>Compare the <a href="#manual-flash">exposure before and after flash</a>.</dd>
     </dl>
@@ -542,12 +546,13 @@
       <dt>S · Shutter priority</dt><dd>Pick a shutter speed and ISO. The camera sets aperture.</dd>
       <dt>M · Manual</dt><dd>Set all three yourself.</dd>
     </dl>
+    <p class="note">On the <a href="#ref-equipment/lens-profiles">smartphone</a>, zoom sets the aperture. Use A or M. Shutter priority and zoom bursts require a different setup.</p>
     <h2>Freeze motion or leave a trail</h2>
     <div class="doc-pair">
       <figure><img src="assets/camera/traffic-3200.jpg" loading="lazy" alt="A taxi with distinct tail lights in Hong Kong."><figcaption>1/125 s · f/4 · ISO 3200</figcaption></figure>
       <figure><img src="assets/camera/traffic-100.jpg" loading="lazy" alt="The moving taxi leaves a streak of red light."><figcaption>1/4 s · f/4 · ISO 100</figcaption></figure>
     </div>
-    <p>At 1/4 s the taxi leaves a red trail. The signs stay sharp because the camera stays still.</p>
+    <p>At 1/4 s the taxi leaves a red trail. The signs stay sharp because the camera stays still. <a href="#ref-camera-set-shutter-speed">Try both speeds →</a></p>
     <h2>Choose the depth of field</h2>
     <div class="doc-pair">
       <figure><img src="assets/record/16.jpg" loading="lazy" alt="A short section of piano keys in focus."><figcaption>55 mm · f/1.4</figcaption></figure>
@@ -574,12 +579,15 @@
       <li>Lock exposure with <b>AEL</b>. The white spot marker turns amber.</li>
       <li>Reframe. If the target leaves the frame or something blocks it, the marker disappears. Exposure stays locked.</li>
     </ol>
-    <p>Unlock to resume automatic metering. Use <b>AF-C</b> to keep focusing on the subject or <b>MF</b> to hold the current focus distance.</p>
+    <p>Unlock to resume automatic metering.</p>
+    <h2>Choose what stays sharp</h2>
+    <p><a href="#ref-camera-set-auto-focus">AF-C</a> follows a placed subject. For a fixed focus plane, <a href="#ref-camera-focus-uv">pick a point once</a> or <a href="#ref-camera-set-focus-distance">set a distance in metres</a>. Both switch to <b>MF</b> on success and leave metering alone.</p>
+    <p>If the subject is too close for the lens, step back. A photographic observation reports <code>focus_limited=True</code> and <code>focus_distance=None</code> while focus is limited.</p>
     <a href="#sdk-camera">Try it in Python →</a>
   </section>
   <section id="manual-flash" hidden class="page" data-nav="guides">
     <h1>Create a zoom burst</h1>
-    <p>Zoom while the shutter is open to stretch lights into streaks. A flash at the end helps the subject stand out.</p>
+    <p><a href="#ref-camera-set-exposure-motion">Zoom while the shutter is open</a> to stretch lights into streaks. A flash at the end helps the subject stand out.</p>
     <div class="doc-pair">
       <figure><img src="assets/camera/burst-zoom.jpg" loading="lazy" alt="A zoom burst without flash in Boutique."><figcaption>26→35 mm · Flash off</figcaption></figure>
       <figure><img src="assets/camera/burst-flash.jpg" loading="lazy" alt="A zoom burst with a clearer subject after rear sync."><figcaption>26→35 mm · Rear sync · 1/32</figcaption></figure>
@@ -624,7 +632,8 @@ print(options.lighting_conditions)</code></pre>
     <pre><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    actor="XBot", task="composition_only"
+    actor="XBot", initial_placement="standing",
+    task="composition_only",
 ) as env:
     view = env.reset()
     planner = env.planner
@@ -634,7 +643,8 @@ with PhysBooth(
         ])
     view.viewfinder.save("preview.jpg")
     planner.shoot().image.save("result.jpg")</code></pre>
-    <p>Call <code>step()</code> again to try another action. When the framing works, use <code>shoot()</code> for the final photo.</p>
+    <p>Here the host places XBot because the planner can only frame the shot. After a pose change or checkpoint restore, refresh <code>planner.action_schemas()</code> before choosing the next action.</p>
+    <p>Use <code>step()</code> to try another action and <code>shoot()</code> for the final photo. If a batch fails, check <a href="#ref-errors-request-error">RequestError</a> or <a href="#ref-errors-simulation-error">SimulationError</a> for the failing action and rollback status.</p>
   </section>
   <section id="sdk-camera" hidden class="page" data-nav="guides">
     <h1>Frame the subject</h1>
@@ -645,12 +655,22 @@ with PhysBooth(
     </div>
     <p class="note">These Record Shop examples change both camera position and focal length.</p>
     <h2>Place the head slightly left of center</h2>
-    <p>In the <a href="#docs">quick start</a>, try these lines after <code>env.reset()</code>. The two numbers place the head 42% from the left and 68% from the bottom.</p>
+    <p>In the <a href="#docs">quick start</a>, try these lines just after <code>planner.actor.set_pose(...)</code>. The two numbers place the head 42% from the left and 68% from the bottom.</p>
     <pre><code>cam = env.planner.camera
 cam.zoom(55)
 cam.look_at("head", (0.42, 0.68))
 cam.set_auto_focus(True)
 env.planner.observe().viewfinder.save("framed.jpg")</code></pre>
+    <details class="try-code"><summary>Focus once and adjust white balance</summary>
+    <p>Continue with the quick start’s joint task and default ISP. Focus on the head, then compare a fixed color temperature with automatic white balance.</p>
+    <pre><code>cam.focus_uv((0.42, 0.68))
+cam.set_white_balance(kelvin=4200)
+env.planner.observe().image.save("fixed.jpg")
+cam.set_white_balance(mode="auto")
+env.planner.observe().image.save("auto.jpg")
+cam.set_auto_focus(True)</code></pre>
+    <p>See <a href="#ref-camera-focus-uv">point focus</a> and <a href="#ref-camera-set-white-balance">white balance</a> for permissions and feedback.</p>
+    </details>
     <details class="try-code"><summary>Lock exposure before zooming</summary>
     <pre><code>cam.set_mode("A")
 cam.set_aperture(4)
@@ -684,7 +704,7 @@ env.planner.shoot().image.save("burst.jpg")</code></pre>
       <figure><img loading="lazy" src="assets/record/1.jpg" alt="XBot sitting at the keyboard."><figcaption>Staged pose</figcaption></figure>
     </div>
     <h2>Try a small change in the studio</h2>
-    <p>With the <a href="#docs">XBot asset</a> installed, turn the body 15° and bend the left elbow.</p>
+    <p>With the <a href="#docs">XBot asset</a> installed, the first pose places XBot at the studio’s standing point, turns the body 15° and bends the left elbow.</p>
     <pre><code>from physbooth import PhysBooth
 
 with PhysBooth(
@@ -709,16 +729,18 @@ with PhysBooth(
   </section>
   <section id="sdk-lighting" hidden class="page" data-nav="guides">
     <h1>Add a key light</h1>
+    <p><a href="#ref-lighting-apply-lighting-preset">Explore 10 portrait lighting setups →</a></p>
     <p>Look at XBot’s arm against the piano. A key light makes its outline easier to see.</p>
     <div class="doc-pair">
       <figure><img loading="lazy" src="assets/record/1.jpg" alt="Pianist lit by the lamp."><figcaption>Ambient light</figcaption></figure>
       <figure><img loading="lazy" src="assets/record/5.jpg" alt="A key light illuminates the pianist."><figcaption>Ambient + key light</figcaption></figure>
     </div>
-    <p class="note">Try the same idea in the studio. Compare ambient.jpg with key.jpg.</p>
+    <p class="note">The lighting task cannot place XBot, so the host starts with a standing subject. Compare ambient.jpg with key.jpg.</p>
     <pre><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    actor="XBot", task="lighting_only"
+    actor="XBot", initial_placement="standing",
+    task="lighting_only",
 ) as env:
     env.reset().image.save("ambient.jpg")
     lights = env.planner.lighting
@@ -728,15 +750,15 @@ with PhysBooth(
     )
     print(receipt)
     env.observe().image.save("key.jpg")</code></pre>
-    <p>Adjust <code>energy</code> to change brightness. If the light cannot fit, try a smaller <code>size</code> or a different angle.</p>
+    <p>Supply distance, azimuth and elevation when creating a light. To adjust brightness later, reuse its ID with <code>lights.set_light("key", energy=25)</code>. <a href="#ref-lighting-set-light">See the Record Shop example →</a></p>
   </section>
   <section id="sdk-capture" hidden class="page" data-nav="guides">
     <h1>Save a preview and a final photo</h1>
-    <p>Use <code>draft</code> while you frame the shot. Switch to <code>high</code> for the final image.</p>
+    <p>Previews default to <code>standard</code> (up to 64 samples per pixel). Final shots default to <code>high</code> (up to 256). This example uses <code>draft</code> for faster framing.</p>
     <pre><code>from physbooth import PhysBooth, SimulationConfig
 
 with PhysBooth(
-    actor="XBot", width=960,
+    actor="XBot", initial_placement="standing", width=960,
     preview_preset="draft", final_preset="high",
     simulation=SimulationConfig(handheld_blur=False, noise=True),
 ) as env:
@@ -751,7 +773,7 @@ with PhysBooth(
     <div class="doc-loop"><div><b>Checkpoint</b><span>Save the setup</span></div><span>→</span><div><b>Trial</b><span>Try 55 mm</span></div><span>→</span><div><b>Restore</b><span>Return to base</span></div></div>
     <pre><code>from physbooth import PhysBooth, Recorder
 
-with PhysBooth(actor="XBot") as env:
+with PhysBooth(actor="XBot", initial_placement="standing") as env:
     rec = env.attach(Recorder("runs/portrait", images="all"))
     env.reset()
     base = env.save_state()
@@ -764,9 +786,9 @@ with PhysBooth(actor="XBot") as env:
 if rec.error:
     raise rec.error
 print(rec.path)</code></pre>
-    <p>Restore a checkpoint before changing tasks. Release it when you finish.</p>
+    <p>Restore a checkpoint before switching tasks. Release it when you finish. See <a href="#ref-errors-simulation-error/checkpoints-and-replay">checkpoint errors</a> for expired or mismatched handles.</p>
     <h2>Inspect a closed recording</h2>
-    <p>Use the printed recording path and a fresh output folder.</p>
+    <p>Use the same SDK version and compatible assets as the original run. For 0.2.5 recordings, use the original checkout. Supply the printed recording path and a fresh output folder.</p>
     <pre class="shell"><code>python -m physbooth replay runs/portrait --output-dir runs/repeated
 python -m physbooth view runs/portrait --comparison runs/repeated --output runs/compare.html</code></pre>
     <p>Open <code>compare.html</code> locally. Check for private paths before sharing a recording.</p>
@@ -785,7 +807,7 @@ export PHYSBOOTH_ASSETS="$PWD/assets-local"
 python -m pip install .</code></pre>
         <p>Put your licensed <code>XBot.blend</code> in <code>assets-local/human/</code>.</p>
         <h2>02 &nbsp; Frame and light a portrait</h2>
-        <p>Turn XBot slightly, zoom to 70 mm and add a key light.</p>
+        <p>By default, <a href="#ref-session-reset">reset()</a> shows the empty studio. The first <code>set_pose()</code> places XBot and turns it slightly. Then zoom to 70 mm and add a key light.</p>
         <pre><code>from physbooth import PhysBooth
 
 with PhysBooth(
@@ -809,9 +831,9 @@ with PhysBooth(
       <aside>
         <h2>Sample output</h2>
         <figure class="example">
-          <img src="assets/preview.jpg?xbot" loading="lazy" alt="XBot in the studio with exposure and focus settings above the photograph.">
+          <img src="assets/preview.jpg?xbot030" loading="lazy" alt="XBot in the studio with exposure and focus settings above the photograph.">
           <figcaption>preview.jpg · Viewfinder</figcaption>
-          <img src="assets/portrait.jpg?xbot" loading="lazy" alt="The finished XBot portrait without the status bar.">
+          <img src="assets/portrait.jpg?xbot030" loading="lazy" alt="The finished XBot portrait without the status bar.">
           <figcaption>portrait.jpg · Final capture</figcaption>
         </figure>
         <p><a href="#manual">Read the viewfinder →</a></p>
@@ -822,8 +844,9 @@ with PhysBooth(
 <section id="ref-session" class="page sdk-ref" data-nav="ref-session" data-version="0.3.0" hidden>
 <h1>PhysBooth</h1>
 <p>Create a host session, select a scene and define what the planner can control. The constructor prepares the configuration. <code>reset()</code> opens a fresh private scene and returns the first observation.</p>
-<details class="signature"><summary>Python signature<span>30 parameters</span></summary><pre><code>PhysBooth(
-    scene=&#x27;studio&#x27;, *, actor=&#x27;mannequin&#x27;, camera=&#x27;full_frame&#x27;,
+<details class="signature"><summary>Python signature<span>31 parameters</span></summary><pre><code>PhysBooth(
+    scene=&#x27;studio&#x27;, *, actor=&#x27;mannequin&#x27;,
+    initial_placement=&#x27;deferred&#x27;, camera=&#x27;full_frame&#x27;,
     equipment=None, simulation=None, task=&#x27;joint&#x27;,
     observation=&#x27;photographic&#x27;, initial_state=None,
     device=&#x27;cpu&#x27;, seed=0, width=640,
@@ -838,14 +861,15 @@ with PhysBooth(
 <h2>Scene and subject</h2>
 <dl class="spec-list">
 <div data-key="scene"><dt><a href="#ref-session/scene">scene</a><small>str <code>&#x27;studio&#x27;</code></small></dt><dd><p>Scene ID from <code>SceneCatalog().list()</code>, or <code>"studio"</code> for the built-in set. See <a href="#sdk-scenes">scene selection</a>.</p></dd></div>
-<div data-key="actor"><dt><a href="#ref-session/actor">actor</a><small>str or None <code>&#x27;mannequin&#x27;</code></small></dt><dd><p>Use <code>"XBot"</code> or <code>"YBot"</code> for a licensed Mixamo rig in <code>assets-local/human/</code>. Other choices are a supported Genesis 9 file stem, <code>"smplx"</code>, the built-in debug figure or <code>None</code> for an empty scene. File stems are case-sensitive and accept ASCII letters, digits, hyphens and underscores.</p></dd></div>
+<div data-key="actor"><dt><a href="#ref-session/actor">actor</a><small>str or None <code>&#x27;mannequin&#x27;</code></small></dt><dd><p>Use <code>"XBot"</code> or <code>"YBot"</code> for a licensed Mixamo rig in <code>assets-local/human/</code>. Other choices are a supported Genesis 9 (G9) file stem without the <code>.blend</code> extension, <code>"smplx"</code>, the built-in debug figure or <code>None</code> for an empty scene. File stems are case-sensitive and accept ASCII letters, digits, hyphens and underscores.</p></dd></div>
+<div data-key="initial_placement"><dt><a href="#ref-session/initial_placement">initial_placement</a><small>str <code>&#x27;deferred&#x27;</code></small></dt><dd><p><code>"deferred"</code> loads the rig and waits for a successful pose or staging action. Use <code>"standing"</code> to place the subject at the scene’s standing point before setup. This requires an actor. See <a href="#ref-session-reset">the first observation</a>.</p></dd></div>
 <div data-key="initial_viewport"><dt><a href="#ref-session/initial_viewport">initial_viewport</a><small>str or None <code>None</code></small></dt><dd><p>Starting camera position and orientation. Choose a semantic name such as <code>"piano_corner"</code> from the scene's <code>initial_viewports</code>. Omit to use the scene default.</p></dd></div>
 <div data-key="lighting_condition"><dt><a href="#ref-session/lighting_condition">lighting_condition</a><small>str or None <code>None</code></small></dt><dd><p>Authored illumination, e.g. <code>"day"</code> or <code>"night"</code> if listed in <code>lighting_conditions</code>. Omit to use the scene default. This choice is independent of portable lights.</p></dd></div>
 <div data-key="camera_name"><dt><a href="#ref-session/camera_name">camera_name</a><small>str or None <code>None</code></small></dt><dd><p>Host override using a Blender camera name. An indexed scene checks it against the camera list. Mutually exclusive with <code>initial_viewport</code>.</p></dd></div>
 </dl>
 <h2>Camera and task</h2>
 <dl class="spec-list">
-<div data-key="camera"><dt><a href="#ref-session/camera">camera</a><small>str <code>&#x27;full_frame&#x27;</code></small></dt><dd><p>Fallback camera profile, independent of the starting viewpoint. An equipment body can override it. See <a href="#ref-equipment/camera-profiles">body specifications</a>.</p></dd></div>
+<div data-key="camera"><dt><a href="#ref-session/camera">camera</a><small>str <code>&#x27;full_frame&#x27;</code></small></dt><dd><p>Fallback body (<code>"full_frame"</code>, <code>"aps_c"</code> or <code>"smartphone"</code>), independent of the starting viewpoint. An equipment body can override it. See <a href="#ref-equipment/camera-profiles">body specifications</a>.</p></dd></div>
 <div data-key="equipment"><dt><a href="#ref-session/equipment">equipment</a><small>Equipment, str, dict or path <code>None</code></small></dt><dd><p>Select a named kit or supply <a href="#ref-equipment">equipment limits</a>. Omitting this option leaves the device inventory unrestricted. An explicit empty kit provides zero off-camera devices.</p></dd></div>
 <div data-key="simulation"><dt><a href="#ref-session/simulation">simulation</a><small>SimulationConfig or dict <code>None</code></small></dt><dd><p>Configure the <a href="#ref-simulation">sensor, ISP and motion</a>. The host chooses these settings once for the session.</p></dd></div>
 <div data-key="task"><dt><a href="#ref-session/task">task</a><small>Task, str, dict or path <code>&#x27;joint&#x27;</code></small></dt><dd><p>Select a <a href="#ref-task">preset or custom task</a>. The default grants all task fields. Equipment, subject availability and observation policy still limit the actions.</p></dd></div>
@@ -888,7 +912,7 @@ with PhysBooth(
 <pre><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    actor=&quot;XBot&quot;, equipment=&quot;portrait&quot;,
+    actor=&quot;XBot&quot;, initial_placement=&quot;standing&quot;, equipment=&quot;portrait&quot;,
     task=&quot;composition_only&quot;, preview_preset=&quot;draft&quot;,
     initial_state=[{&quot;action&quot;: &quot;zoom&quot;, &quot;params&quot;: {&quot;focal_length&quot;: 50}}],
 ) as env:
@@ -900,7 +924,7 @@ with PhysBooth(
 </code></pre>
 <h2>Returns and errors</h2>
 <p><code>PhysBooth(...)</code> returns the session. <code>reset()</code> closes any previous worker, initializes the selected scene and returns an <code>Observation</code> with <code>image</code>, <code>camera</code>, <code>results</code> and <code>scene_options</code>. Access planner controls through <code>env.planner</code>.</p>
-<p>Use <code>env.validate()</code> before reset to resolve local assets. <code>env.validate(blender=True)</code> also binds a private scene for inspection. Missing character files raise <code>FileNotFoundError</code>. Invalid configuration can raise <code>ValueError</code> or <code>TypeError</code>. A missing viewport or unsupported lighting condition raises <code>SceneError</code>. For worker failures inspect <code>SimulationError.code</code> and <code>rolled_back</code>.</p>
+<p>Use <code>env.validate()</code> before reset to resolve local assets. <code>env.validate(blender=True)</code> also binds a private scene for inspection. Missing character files raise <code>FileNotFoundError</code>. Invalid configuration can raise <code>ValueError</code> or <code>TypeError</code>. A missing viewport or unsupported lighting condition raises <code>SceneError</code>. For action and checkpoint failures, inspect <a href="#ref-errors-request-error">RequestError</a> or <a href="#ref-errors-simulation-error">SimulationError</a>. Both expose structured feedback through <code>to_dict()</code>.</p>
 </section>
 <section id="ref-simulation" class="page sdk-ref" data-nav="ref-session" data-version="0.3.0" hidden>
 <h1>SimulationConfig</h1>
@@ -913,7 +937,7 @@ with PhysBooth(
 <dl class="spec-list">
 <div data-key="sensor"><dt><a href="#ref-simulation/sensor">sensor</a><small>bool <code>True</code></small></dt><dd><p>Enable simulated sensor readout. When disabled, the camera applies exposure without sensor readout, sensor noise or Bayer processing.</p></dd></div>
 <div data-key="noise"><dt><a href="#ref-simulation/noise">noise</a><small>bool or None <code>None</code></small></dt><dd><p>Add shot noise and read noise. <code>None</code> follows <code>sensor</code>. Turning it off leaves any noise from finite Cycles sampling.</p></dd></div>
-<div data-key="isp"><dt><a href="#ref-simulation/isp">isp</a><small>bool or None <code>None</code></small></dt><dd><p>Enable Bayer sampling, RGB reconstruction and profile-specific image processing. <code>None</code> follows <code>sensor</code>. Turning it off keeps the sensor active when <code>sensor=True</code>.</p></dd></div>
+<div data-key="isp"><dt><a href="#ref-simulation/isp">isp</a><small>bool or None <code>None</code></small></dt><dd><p>Enable Bayer sampling, RGB reconstruction and profile-specific image processing. <code>None</code> follows <code>sensor</code>. Turning it off keeps the sensor active when <code>sensor=True</code>. It also removes <a href="#ref-camera-set-white-balance">white balance</a> from the available actions. An initial white balance with the ISP disabled raises <code>ValueError</code>.</p></dd></div>
 <div data-key="handheld_blur"><dt><a href="#ref-simulation/handheld_blur">handheld_blur</a><small>bool <code>True</code></small></dt><dd><p>Simulate camera shake over the shutter interval. Disable for a steady viewpoint. Deliberate exposure motion has separate <a href="#sdk-camera">camera controls</a>.</p></dd></div>
 <div data-key="motion_blur"><dt><a href="#ref-simulation/motion_blur">motion_blur</a><small>bool <code>False</code></small></dt><dd><p>Integrate animated scene motion during the exposure. A moving car can leave a trail while a stationary sign stays sharp. <a href="#manual-exposure">Compare shutter speeds</a>.</p></dd></div>
 </dl>
@@ -1103,6 +1127,7 @@ for name, noise, isp in [
 </tr>
 </tbody>
 </table>
+<p>For a new <code>set_light</code> ID, place the subject first and supply <code>distance</code>, <code>azimuth</code> and <code>elevation</code>. A missing placement field triggers <code>MISSING_LIGHT_PLACEMENT</code>. To change an existing light, pass its ID and only the fields to update.</p>
 <p>On creation, finite emitters use 200 W, 5500 K and 0.25 m where applicable, each clipped to its allowed range when omitted. A schema can show the combined range across several lights. The chosen device still enforces its own limits.</p>
 <h2>Example</h2>
 <pre><code>from physbooth import Equipment, PhysBooth
@@ -1137,6 +1162,7 @@ with PhysBooth(actor=&quot;XBot&quot;, equipment=kit) as env:
 <div data-key="groups"><dt><a href="#ref-task/groups">**groups</a><small>keyword arguments </small></dt><dd><p>Pass a domain with a mode or a mapping of field names to <code>"fixed"</code>, <code>"auto"</code> or <code>"controllable"</code>. Assign each field once.</p></dd></div>
 </dl>
 <h2>Presets</h2>
+<p>For a portrait in <code>pose_only</code>, <code>composition_only</code> or <code>lighting_only</code>, set <a href="#ref-session/initial_placement">initial_placement</a> to <code>"standing"</code> or place the subject in <a href="#ref-session/initial_state">initial_state</a>. These tasks keep placement fixed. With deferred placement and no setup pose, the first view has no subject.</p>
 <p>These mode lists assume a body with A, S and M. Automatic exposure in the first four presets uses aperture priority. The <code>available_light</code> preset also enables the ambient-only check.</p>
 <table><thead><tr><th scope="col">Task</th><th scope="col">Controllable</th><th scope="col">Automatic</th><th scope="col">Modes</th></tr></thead><tbody><tr><td>staging_only</td><td>actor</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>pose_only</td><td>actor.pose, actor.hands</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>composition_only</td><td>camera.position, camera.orientation, camera.focal_length</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>viewpoint_only</td><td>camera.position, camera.orientation</td><td>camera.focus, exposure.shutter</td><td>A</td></tr><tr><td>exposure_only</td><td>exposure</td><td>—</td><td>A / S / M</td></tr><tr><td>camera_only</td><td>camera, exposure, isp, motion</td><td>—</td><td>A / S / M</td></tr><tr><td>lighting_only</td><td>lighting</td><td>—</td><td>M</td></tr><tr><td>lighting_exposure</td><td>lighting, exposure, isp, flash, motion</td><td>—</td><td>A / S / M</td></tr><tr><td>available_light</td><td>actor, camera, exposure, isp, motion</td><td>—</td><td>A / S / M</td></tr><tr><td>joint</td><td>actor, camera, isp, exposure, lighting, flash, motion</td><td>—</td><td>A / S / M</td></tr></tbody></table>
 <h2>Permission fields</h2>
@@ -1145,7 +1171,7 @@ with PhysBooth(actor=&quot;XBot&quot;, equipment=kit) as env:
 <div data-key="actor.placement"><dt><a href="#ref-task/actor.placement">actor.placement</a><small>actor </small></dt><dd><p>Place the subject, turn the root or move the pelvis.</p></dd></div>
 <div data-key="actor.pose"><dt><a href="#ref-task/actor.pose">actor.pose</a><small>actor </small></dt><dd><p>Control body joints other than the pelvis and fingers.</p></dd></div>
 <div data-key="actor.hands"><dt><a href="#ref-task/actor.hands">actor.hands</a><small>actor </small></dt><dd><p>Rotate finger joints supported by the rig.</p></dd></div>
-<div data-key="actor.gaze"><dt><a href="#ref-task/actor.gaze">actor.gaze</a><small>actor </small></dt><dd><p>Permit gaze control. The dedicated gaze action requires a Genesis 9 rig.</p></dd></div>
+<div data-key="actor.gaze"><dt><a href="#ref-task/actor.gaze">actor.gaze</a><small>actor </small></dt><dd><p>Permit gaze control. The <a href="#ref-actor-set-subject-gaze-to-camera">eye gaze action</a> requires a Genesis 9 (G9) rig.</p></dd></div>
 <div data-key="camera.position"><dt><a href="#ref-task/camera.position">camera.position</a><small>camera </small></dt><dd><p>Translate the camera. Orbit also requires orientation.</p></dd></div>
 <div data-key="camera.orientation"><dt><a href="#ref-task/camera.orientation">camera.orientation</a><small>camera </small></dt><dd><p>Pan, tilt, roll and aim at a subject.</p></dd></div>
 <div data-key="camera.focal_length"><dt><a href="#ref-task/camera.focal_length">camera.focal_length</a><small>camera </small></dt><dd><p>Change focal length within the available lens range.</p></dd></div>
@@ -1208,7 +1234,7 @@ task = Task(
                   &quot;camera.orientation&quot;, &quot;camera.focal_length&quot;],
     automatic=[&quot;camera.focus&quot;, &quot;exposure.shutter&quot;],
 )
-with PhysBooth(actor=&quot;XBot&quot;, task=task) as env:
+with PhysBooth(actor=&quot;XBot&quot;, initial_placement=&quot;standing&quot;, task=task) as env:
     env.reset()
     print(env.planner.available_actions())
     env.set_task(&quot;lighting_only&quot;)
@@ -1216,7 +1242,7 @@ with PhysBooth(actor=&quot;XBot&quot;, task=task) as env:
 </code></pre>
 <h2>Activation rules</h2>
 <p>Automatic shutter and aperture are mutually exclusive. Without either automatic setting, fixing <code>exposure.mode</code> requires M. With controllable mode, M is eligible, A needs controllable shutter and S needs controllable aperture. The kit filters these choices. Automatic exposure releases AE lock on task activation.</p>
-<p><code>env.set_task(...)</code> preserves the live scene and cumulative usage. It starts a new task interval. <code>planner.usage</code> reports session counters and <code>planner.task_usage</code> reports the current interval. Both include the number of live checkpoints. The host alone receives the camera travel distance. A checkpoint taken before this boundary cannot be restored afterward. Refresh <code>env.planner.action_schemas()</code> after switching tasks or deploying a device.</p>
+<p><code>env.set_task(...)</code> preserves the live scene and cumulative usage. It starts a new task interval. <code>planner.usage</code> reports session counters and <code>planner.task_usage</code> reports the current interval. Both include the number of live checkpoints. The host alone receives the camera travel distance. A checkpoint taken before this boundary cannot be restored afterward. Refresh <code>env.planner.action_schemas()</code> after placing a subject, switching tasks, changing the deployed devices or restoring a checkpoint.</p>
 <p>Duplicate assignments, unknown fields and unsupported automatic controls raise <code>ValueError</code> when constructing a task. Check <a href="#ref-equipment">equipment</a> if activation fails because no mode is compatible.</p>
 <h2>Configuration files</h2>
 <p><code>task</code> and <code>equipment</code> accept a Python mapping, JSON file or YAML file. The file can contain the mapping directly or a single named section. For example, pass <code>task="framing.yaml"</code> with this file.</p>
@@ -1230,12 +1256,123 @@ with PhysBooth(actor=&quot;XBot&quot;, task=task) as env:
     shutter: auto
 </code></pre>
 </section>
+<section id="ref-camera-camera-meter-human" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>camera_meter_human</h1>
+<!-- status: ready -->
+
+<p>Metering the head in a backlit portrait reveals more facial detail but can clip highlights in the street.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>before = env.shoot()
+cam.meter_human(&quot;head&quot;, adjust_exposure=True)
+cam.set_ae_lock(True)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/camera_meter_human-before.jpg?v=cb3bbf649b" alt="camera meter human · Matrix metering" loading="lazy"><figcaption>Matrix metering</figcaption></figure><figure><img src="assets/reference/camera/camera_meter_human-after.jpg?v=9e9d48ac8d" alt="camera meter human · Meter the head" loading="lazy"><figcaption>Meter the head</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;record_shop&#x27;,
+    lighting_condition=&#x27;day&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: -20, &quot;joints&quot;: {&quot;head&quot;: [0, 15, 2]}})
+    cam = env.camera
+    cam.zoom(65)
+    cam.look_at(&quot;head&quot;, (0.38, 0.62))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;A&quot;)
+    cam.set_aperture(2.8)
+    cam.set_iso(400)
+
+    # Compare
+    before = env.shoot()
+    cam.meter_human(&quot;head&quot;, adjust_exposure=True)
+    cam.set_ae_lock(True)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.meter_human(subject=&#x27;head&#x27;, adjust_exposure=False)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>subject</td><td>—</td><td>&#x27;head&#x27;</td></tr><tr><td>adjust_exposure</td><td>—</td><td>False</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>subject</td><td>string</td><td>Yes</td><td>minLength=1</td></tr><tr><td>adjust_exposure</td><td>boolean</td><td>No</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;subject&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;adjust_exposure&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;subject&quot;
+  ]
+}</code></pre></details>
+<p><code>subject</code> selects a body anchor, such as <code>head</code>, <code>chest</code> or <code>left_hand</code>. The camera projects it into the frame for a spot reading. The Python shortcut defaults to <code>head</code> and <code>adjust_exposure=False</code>.</p>
+<h2>Results and side effects</h2>
+
+<p>Set <code>adjust_exposure=True</code> to use the reading and lock it before taking the shot. Otherwise a fresh automatic reading can replace it. An out-of-frame target is skipped. In automatic modes, release an existing AE lock before requesting an exposure change.</p>
+<h2>Availability</h2>
+<p>Check the current task for availability. This action requires a <a href="#ref-session/initial_placement">placed actor</a>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>See <a href="#ref-camera-set-ae-lock">AE lock</a> for the difference between a held reading and a new one.</p>
+<p><a href="#api/camera_meter_human">View camera_meter_human in the action catalog →</a></p>
+
+</section>
 <section id="ref-camera-focus-uv" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
 <h1>focus_uv</h1>
 <!-- status: ready -->
-<!-- camera/focus_uv -->
 
-<p>Choose a point in the image to focus once, then hold that distance while reframing.</p>
+<p>Focus on the headphones, then on the piano across the sunlit Record Shop. Both photographs use the same close viewpoint at 52 mm and f/4.</p>
+<pre class="python"><code>cam.focus_uv((0.84, 0.32))
+before = env.shoot()
+cam.focus_uv((0.32, 0.59))
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/focus_uv-before.jpg?v=764aed4aa7" alt="focus uv · Headphones · 0.69 m" loading="lazy"><figcaption>Headphones · 0.69 m</figcaption></figure><figure><img src="assets/reference/camera/focus_uv-after.jpg?v=d41e53af1b" alt="focus uv · Piano · 9.10 m" loading="lazy"><figcaption>Piano · 9.10 m</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;record_shop&#x27;,
+    lighting_condition=&#x27;day&#x27;,
+    actor=None,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    cam = env.camera
+    cam.truck(0.63)
+    cam.dolly(1)
+    cam.dolly(0.55)
+    cam.pedestal(-0.39)
+    cam.pan(&quot;left&quot;, 4)
+    cam.tilt(&quot;up&quot;, 3.5)
+    cam.zoom(52)
+    cam.set_mode(&quot;A&quot;)
+    cam.set_aperture(4)
+    cam.set_iso(400)
+
+    # Compare
+    cam.focus_uv((0.84, 0.32))
+    before = env.shoot()
+    cam.focus_uv((0.32, 0.59))
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
 <h2>Calling the action</h2>
 <pre class="python"><code>env.planner.camera.focus_uv(uv)</code></pre>
 <h2>Parameters</h2>
@@ -1263,13 +1400,6 @@ with PhysBooth(actor=&quot;XBot&quot;, task=task) as env:
   &quot;description&quot;: &quot;Focus once on a visible surface at normalized image UV (bottom-left origin). Success locks the distance in MF. A miss leaves focus unchanged.&quot;
 }</code></pre></details>
 <p>Pass <code>uv</code> in Python or <code>uv_point</code> in an action record. The image excludes the viewfinder strip. Both coordinates range from 0 to 1, with the origin at bottom left. The centre is <code>(0.5, 0.5)</code>. The simulator uses the nominal camera view and the same surface visibility checks as spot metering.</p>
-<h2>Example</h2>
-<pre class="python"><code>p = env.planner
-if &quot;focus_uv&quot; in p.action_schemas():
-    result = p.camera.focus_uv((0.35, 0.42))
-    if result is not None and not result[&quot;applied&quot;]:
-        print(result[&quot;reason&quot;])
-    frame = p.observe()</code></pre>
 <h2>Results and side effects</h2>
 
 <p>On success the photographic receipt includes <code>applied=True</code>. The camera switches to MF at the surface's axial depth if reachable. A surface too close to focus on still selects MF at the nearest achievable plane, with <code>focus_limited=True</code> in photographic feedback. It tracks neither the selected object nor its screen position. A miss or uncertain surface returns <code>applied=False</code> and <code>reason="target_unavailable"</code>, preserving focus. The action leaves exposure metering and AE lock unchanged. Use <code>set_auto_focus(True)</code> to resume subject tracking.</p>
@@ -1279,10 +1409,385 @@ if &quot;focus_uv&quot; in p.action_schemas():
 <p><a href="#api/focus_uv">View focus_uv in the action catalog →</a></p>
 
 </section>
+<section id="ref-camera-orbit" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>orbit</h1>
+<!-- status: ready -->
+
+<p>Orbit right on a Japanese street. The head stays in place while the storefronts move behind it.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>before = env.shoot()
+cam.orbit(&quot;right&quot;, 30, subject=&quot;head&quot;)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/orbit-before.jpg?v=a06a1c0faa" alt="orbit · Starting view" loading="lazy"><figcaption>Starting view</figcaption></figure><figure><img src="assets/reference/camera/orbit-after.jpg?v=40abe0a438" alt="orbit · 30° right" loading="lazy"><figcaption>30° right</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;japanese&#x27;,
+    lighting_condition=&#x27;day&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: -12, &quot;joints&quot;: {&quot;head&quot;: [0, 10, 3]}})
+    cam = env.camera
+    cam.zoom(63)
+    cam.look_at(&quot;head&quot;, (0.43, 0.70))
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/8&quot;)
+    env.actor.look_at_camera()
+
+    # Compare
+    before = env.shoot()
+    cam.orbit(&quot;right&quot;, 30, subject=&quot;head&quot;)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.orbit(direction, degree, subject=&#x27;full_body&#x27;)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>direction</td><td>—</td><td>Required</td></tr><tr><td>degree</td><td>—</td><td>Required</td></tr><tr><td>subject</td><td>—</td><td>&#x27;full_body&#x27;</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>direction</td><td>string</td><td>Yes</td><td>minLength=1</td></tr><tr><td>degree</td><td>number</td><td>Yes</td><td>—</td></tr><tr><td>subject</td><td>string</td><td>No</td><td>minLength=1</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;direction&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;degree&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;subject&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    }
+  },
+  &quot;required&quot;: [
+    &quot;direction&quot;,
+    &quot;degree&quot;
+  ]
+}</code></pre></details>
+<p>Use <code>left</code>, <code>right</code>, <code>up</code> or <code>down</code> for <code>direction</code>. The axes follow the camera at the start of the move. If the camera is rolled, <code>up</code> follows the tilted frame. Give <code>degree</code> a nonnegative angle in degrees.</p>
+<p>The <code>subject</code> sets the pivot. Choose <code>head</code> to keep the head in place during a portrait, or leave the default for a full-body view. An off-center pivot stays off-center along an unobstructed path.</p>
+<figure class="ref-diagram"><img loading="lazy" src="assets/reference/camera/orbit.svg" alt="orbit diagram"></figure>
+<h2>Results and side effects</h2>
+
+<p>The action changes both camera position and orientation. An obstacle can shorten or redirect the move. Check the next viewfinder image to see the framing the camera reached.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>camera.position</code>, <code>camera.orientation</code>. This action requires a <a href="#ref-session/initial_placement">placed actor</a>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+
+<p><a href="#api/orbit">View orbit in the action catalog →</a></p>
+
+</section>
+<section id="ref-camera-set-ae-lock" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>set_ae_lock</h1>
+<!-- status: ready -->
+
+<p>Meter a bright classroom window, then release the lock without moving the camera. Compare the desks in the shadows.</p>
+<pre class="python"><code>cam.meter_spot((0.81, 0.84))
+before = env.shoot()
+cam.set_ae_lock(False)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_ae_lock-before.jpg?v=c33e2ba763" alt="set ae lock · Window exposure locked" loading="lazy"><figcaption>Window exposure locked</figcaption></figure><figure><img src="assets/reference/camera/set_ae_lock-after.jpg?v=9d7193e4f6" alt="set ae lock · Meter again" loading="lazy"><figcaption>Meter again</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;american_classroom&#x27;,
+    lighting_condition=&#x27;day&#x27;,
+    actor=None,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    cam = env.camera
+    cam.zoom(24)
+    cam.set_mode(&quot;A&quot;)
+    cam.set_aperture(4)
+
+    # Compare
+    cam.meter_spot((0.81, 0.84))
+    before = env.shoot()
+    cam.set_ae_lock(False)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.set_ae_lock(locked)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>locked</td><td>—</td><td>Required</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>locked</td><td>boolean</td><td>Yes</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;locked&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;locked&quot;
+  ]
+}</code></pre></details>
+<p>Pass <code>True</code> to hold the current metered reference or <code>False</code> to let the camera meter again. Here <code>meter_spot</code> reads the window and locks the exposure in one call.</p>
+<h2>Results and side effects</h2>
+
+<p>In aperture or shutter priority the camera uses the locked reading when choosing the other setting. Manual mode keeps your chosen exposure settings. Check <code>camera["ael_active"]</code> on the observation.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>exposure.metering</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>To target a person, see <a href="#ref-camera-camera-meter-human">subject metering</a>.</p>
+<p><a href="#api/set_ae_lock">View set_ae_lock in the action catalog →</a></p>
+
+</section>
+<section id="ref-camera-set-aperture" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>set_aperture</h1>
+<!-- status: ready -->
+
+<p>At f/1.4 the piano and the lettering across the street blur into the background. At f/8 more of the shop stays in focus.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>cam.set_aperture(1.4)
+before = env.shoot()
+cam.set_aperture(8)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_aperture-before.jpg?v=942e1778f7" alt="set aperture · f/1.4" loading="lazy"><figcaption>f/1.4</figcaption></figure><figure><img src="assets/reference/camera/set_aperture-after.jpg?v=cc91f117b1" alt="set aperture · f/8" loading="lazy"><figcaption>f/8</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;record_shop&#x27;,
+    lighting_condition=&#x27;day&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: -22, &quot;joints&quot;: {&quot;head&quot;: [2, 15, 4]}})
+    cam = env.camera
+    cam.zoom(100)
+    cam.look_at(&quot;head&quot;, (0.38, 0.61))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;A&quot;)
+    cam.set_iso(800)
+    env.lighting.set_light(&quot;key&quot;, distance=1.5, azimuth=20, elevation=26,
+                           size=1.0, energy=42, color_temperature=5000)
+
+    # Compare
+    cam.set_aperture(1.4)
+    before = env.shoot()
+    cam.set_aperture(8)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.set_aperture(f_stop)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>f_stop</td><td>—</td><td>Required</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>f_stop</td><td>number</td><td>Yes</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;f_stop&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;f_stop&quot;
+  ]
+}</code></pre></details>
+<p><code>f_stop</code> is the lens f-number. Smaller numbers open the aperture. The selected lens determines the available range.</p>
+<h2>Results and side effects</h2>
+
+<p>The example uses aperture priority so the camera can extend shutter time as the lens stops down. Focus, framing and ISO stay fixed. Automatic adjustment is limited by the supported shutter range.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>exposure.aperture</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>Choose aperture priority or manual mode with a lens that supports an adjustable aperture.</p>
+<p><a href="#api/set_aperture">View set_aperture in the action catalog →</a></p>
+
+</section>
+<section id="ref-camera-set-auto-focus" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>set_auto_focus</h1>
+<!-- status: ready -->
+<!-- camera/set_auto_focus -->
+
+<p>Use continuous focus when the subject or camera moves. Hold the current distance when you want to reframe without moving the focus plane relative to the camera.</p>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.set_auto_focus(enabled)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>enabled</td><td>—</td><td>Required</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>enabled</td><td>boolean</td><td>Yes</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;enabled&quot;
+  ]
+}</code></pre></details>
+<p>Pass <code>True</code> for AF-C or <code>False</code> for MF. AF-C needs a <a href="#ref-session/initial_placement">placed subject</a> to track. For an empty scene, <a href="#ref-camera-focus-uv">pick a surface once</a> or <a href="#ref-camera-set-focus-distance">set a distance</a>.</p>
+<h2>Results and side effects</h2>
+
+<p>Check <code>focus_mode</code> and <code>focus_distance</code> on the next photographic observation. If the subject is too close, AF-C keeps tracking and reports <code>focus_limited=True</code> with no numeric distance. Exposure lock is independent of focus.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>camera.focus</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>An automatic <code>camera.focus</code> permission enables tracking without exposing the switch to the planner.</p>
+<p><a href="#api/set_auto_focus">View set_auto_focus in the action catalog →</a></p>
+
+</section>
+<section id="ref-camera-set-camera-flash" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>set_camera_flash</h1>
+<!-- status: ready -->
+
+<p>Use a small burst of on-camera flash to bring out the subject against Hong Kong’s night traffic. Both frames use the same manual exposure.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>before = env.shoot()
+cam.set_flash(enabled=True, output_level=&quot;1/16&quot;)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_camera_flash-before.jpg?v=82b7d67c50" alt="set camera flash · Ambient only" loading="lazy"><figcaption>Ambient only</figcaption></figure><figure><img src="assets/reference/camera/set_camera_flash-after.jpg?v=ae0a62d10a" alt="set camera flash · Flash · 1/16" loading="lazy"><figcaption>Flash · 1/16</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;hong_kong&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: -25, &quot;joints&quot;: {&quot;head&quot;: [0, 19, 5]}})
+    cam = env.camera
+    cam.zoom(120)
+    cam.look_at(&quot;head&quot;, (0.42, 0.62))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/15&quot;)
+    cam.set_iso(400)
+
+    # Compare
+    before = env.shoot()
+    cam.set_flash(enabled=True, output_level=&quot;1/16&quot;)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.set_flash(**settings)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>**settings</td><td>—</td><td>—</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>enabled</td><td>boolean</td><td>No</td><td>—</td></tr><tr><td>output_level</td><td>string</td><td>No</td><td>minLength=1</td></tr><tr><td>sync</td><td>string</td><td>No</td><td>minLength=1</td></tr><tr><td>ttl_enabled</td><td>boolean</td><td>No</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;output_level&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;sync&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;ttl_enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: []
+}</code></pre></details>
+<p>Set <code>enabled=True</code> to fire the flash. Choose an <code>output_level</code> fraction from the equipped flash, or use <code>ttl_enabled=True</code> for automatic output. <code>sync</code> selects <code>front</code> or <code>rear</code> curtain timing.</p>
+<h2>Results and side effects</h2>
+
+<p>The camera carries the flash as it moves. <code>output_level</code> is a fraction of full flash output, independent of the shutter time. Check <code>camera["flash"]</code> after capture for the flash state. Use <code>enabled=False</code> to turn it off.</p>
+<h2>Availability</h2>
+<p>Check the current task for availability. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>See <a href="#manual-flash">flash timing</a> for a rear-curtain example.</p>
+<p><a href="#api/set_camera_flash">View set_camera_flash in the action catalog →</a></p>
+
+</section>
 <section id="ref-camera-set-diffusion-filter" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
 <h1>set_diffusion_filter</h1>
 <!-- status: ready -->
-<p>Soften highlights by scattering light before the sensor clips. White mist produces more broad veiling light than black mist.</p>
+
+<p>The white mist filter softens highlights on the cheek and spreads the glow around the carousel bulbs. Both frames use the same area light and an 80 mm lens at f/2.8, 1/30 s and ISO 200.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_diffusion_filter-before.jpg?v=ab063419dc" alt="set diffusion filter · Bare lens" loading="lazy"><figcaption>Bare lens</figcaption></figure><figure><img src="assets/reference/camera/set_diffusion_filter-after.jpg?v=b3aa6d71d2" alt="set diffusion filter · White mist · 1" loading="lazy"><figcaption>White mist · 1</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    equipment={&#x27;filters&#x27;: [&#x27;white_mist&#x27;], &#x27;lights&#x27;: [{&#x27;id&#x27;: &#x27;key&#x27;, &#x27;type&#x27;: &#x27;area&#x27;}]},
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    # Turn the torso away, then bring the face back toward the lens.
+    env.actor.set_pose({&quot;yaw_deg&quot;: -38, &quot;joints&quot;: {
+        &quot;spine3&quot;: [2, 6, -4], &quot;neck&quot;: [3, 13, 3], &quot;head&quot;: [1, 16, 8],
+        &quot;right_shoulder&quot;: [-8, 0, 78], &quot;right_elbow&quot;: [24, 0, 0],
+        &quot;left_shoulder&quot;: [11, 24, -80], &quot;left_elbow&quot;: [142, 0, 0],
+        &quot;left_wrist&quot;: [-5, -9, -7],
+        # Relax the fingers near the collar.
+        &quot;left_index1&quot;: [4, 0, -4], &quot;left_index2&quot;: [9, 0, 0],
+        &quot;left_middle1&quot;: [7, 0, -1], &quot;left_middle2&quot;: [13, 0, 0],
+        &quot;left_ring1&quot;: [10, 0, 5], &quot;left_ring2&quot;: [18, 0, 0],
+        &quot;left_pinky1&quot;: [13, 0, 9], &quot;left_pinky2&quot;: [22, 0, 0],
+    }})
+
+    cam = env.camera
+    cam.look_at(&quot;head&quot;, (0.5, 0.5))
+    for _ in range(7):
+        cam.dolly(1)
+    cam.pedestal(-0.17)
+    cam.zoom(80)
+    cam.look_at(&quot;head&quot;, (0.40, 0.68))
+    env.actor.look_at_camera()
+    env.lighting.set_light(&quot;key&quot;, distance=1.6, azimuth=10, elevation=18,
+                           size=1.1, energy=44, color_temperature=4400)
+
+    cam.set_mode(&quot;M&quot;)
+    cam.set_shutter_speed(&quot;1/30&quot;)
+    cam.set_iso(200)
+    cam.set_aperture(2.8)
+    before = env.shoot()
+
+    cam.set_diffusion_filter(&quot;white_mist&quot;, &quot;1&quot;)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
 <h2>Calling the action</h2>
 <pre class="python"><code>env.planner.camera.set_diffusion_filter(kind: str, strength: str | None = None)</code></pre>
 <h2>Parameters</h2>
@@ -1333,19 +1838,59 @@ if &quot;focus_uv&quot; in p.action_schemas():
     ]
   }
 }</code></pre></details>
-<p>Choose an equipped kind and a strength string from <code>1/8</code>, <code>1/4</code>, <code>1/2</code> and <code>1</code>. Use <code>off</code> without a strength to remove it.</p>
-<h2>Example</h2>
-<p>Start a joint session with <code>Equipment(filters="all")</code> and call <code>env.reset()</code> first.</p>
-<pre class="python"><code>env.camera.set_diffusion_filter(&quot;black_mist&quot;, &quot;1/4&quot;)
-filtered = env.observe()
-env.camera.set_diffusion_filter(&quot;off&quot;)</code></pre>
+<p>At the same strength, <code>white_mist</code> scatters more light into the surrounding shadows than <code>black_mist</code>. Choose an equipped kind and a strength string from <code>1/8</code>, <code>1/4</code>, <code>1/2</code> and <code>1</code>. Use <code>off</code> without a strength to remove it.</p>
 <h2>Results and side effects</h2>
 
-<p>Fitting a new diffusion filter replaces the previous one. The bare lens PSF and any ND filter remain in effect. Look for changes around bright edges and in the surrounding shadows. Settings persist across photographs and are restored with checkpoints.</p>
+<p>Equip the filter before reset with <code>Equipment(filters=["white_mist"])</code>. To remove it, call <code>cam.set_diffusion_filter("off")</code>. Fitting a new diffusion filter replaces the previous one. The bare lens PSF and any ND filter remain in effect. Look for changes around bright edges and in the surrounding shadows. Settings persist across photographs and are restored with checkpoints.</p>
 <h2>Availability</h2>
 <p>Required controls include <code>exposure.diffusion</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
 
 <p><a href="#api/set_diffusion_filter">View set_diffusion_filter in the action catalog →</a></p>
+
+</section>
+<section id="ref-camera-set-exposure-motion" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>set_exposure_motion</h1>
+<!-- status: ready -->
+<!-- camera/set_exposure_motion -->
+
+<p>Zoom or rotate the camera while the shutter is open. Use this control for a deliberate camera movement such as a <a href="#manual-flash">rear-sync zoom burst</a>.</p>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.set_exposure_motion(**settings)</code></pre>
+<p>The current framing sets the end of the movement. Set <code>enabled=True</code> and supply at least one nonzero change to see motion.</p>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>**settings</td><td>—</td><td>—</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>enabled</td><td>boolean</td><td>No</td><td>—</td></tr><tr><td>zoom_delta_mm</td><td>number</td><td>No</td><td>—</td></tr><tr><td>pan_delta_deg</td><td>number</td><td>No</td><td>—</td></tr><tr><td>tilt_delta_deg</td><td>number</td><td>No</td><td>—</td></tr><tr><td>roll_delta_deg</td><td>number</td><td>No</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;zoom_delta_mm&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;pan_delta_deg&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;tilt_delta_deg&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;roll_delta_deg&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    }
+  },
+  &quot;required&quot;: []
+}</code></pre></details>
+<p>Subtract the signed zoom change from the current focal length to get the starting focal length. Both ends must fit the lens. A negative change zooms out. For a rotational effect, specify local pan, tilt or roll in degrees from −180 to 180. The camera applies them in that order.</p>
+<h2>Results and side effects</h2>
+
+<p>The motion repeats on subsequent exposures. Call <code>cam.set_exposure_motion(enabled=False)</code> to pause it. Omitted deltas keep their values. Set an old delta to zero when changing effects.</p>
+<p>The camera returns to the chosen framing after each exposure. Intentional motion is independent of the <a href="#ref-simulation/handheld_blur">handheld and scene motion settings</a>.</p>
+<h2>Availability</h2>
+<p>Check the current task for availability. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>Each component requires its own <a href="#ref-task/motion.zoom">motion permission</a>. Fixed focal length lenses and the smartphone support rotation only during an exposure. Use a zoom lens with independent aperture control for a zoom burst.</p>
+<p><a href="#api/set_exposure_motion">View set_exposure_motion in the action catalog →</a></p>
 
 </section>
 <section id="ref-camera-set-focus-distance" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
@@ -1393,7 +1938,41 @@ if &quot;set_focus_distance&quot; in p.action_schemas():
 <section id="ref-camera-set-nd-filter" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
 <h1>set_nd_filter</h1>
 <!-- status: ready -->
-<p>Use neutral density to admit less light while keeping the chosen aperture. In aperture priority this can give a longer shutter time.</p>
+
+<p>On a daytime Hong Kong street, compare traffic with and without a five-stop filter. Aperture priority lengthens the exposure to compensate for the light lost through the filter.</p>
+<pre class="python"><code>before = env.shoot()
+cam.set_nd_filter(stops=5)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_nd_filter-before.jpg?v=bab6044600" alt="set nd filter · Clear lens · 6.8 ms" loading="lazy"><figcaption>Clear lens · 6.8 ms</figcaption></figure><figure><img src="assets/reference/camera/set_nd_filter-after.jpg?v=04ef4e3fd5" alt="set nd filter · 5-stop ND · 242 ms" loading="lazy"><figcaption>5-stop ND · 242 ms</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;hong_kong&#x27;,
+    lighting_condition=&#x27;day&#x27;,
+    actor=None,
+    motion_blur=True,
+    equipment={&#x27;filters&#x27;: [&#x27;nd&#x27;]},
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    cam = env.camera
+    cam.zoom(28)
+    cam.set_mode(&quot;A&quot;)
+    cam.set_aperture(4)
+    cam.set_iso(1250)
+
+    # Compare
+    before = env.shoot()
+    cam.set_nd_filter(stops=5)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
 <h2>Calling the action</h2>
 <pre class="python"><code>env.planner.camera.set_nd_filter(stops: int)</code></pre>
 <h2>Parameters</h2>
@@ -1425,11 +2004,6 @@ if &quot;set_focus_distance&quot; in p.action_schemas():
   ]
 }</code></pre></details>
 <p>Choose 1–10 whole stops. Zero removes the filter. Each stop halves the incident light.</p>
-<h2>Example</h2>
-<p>Start a joint session with <code>Equipment(filters="all")</code> and call <code>env.reset()</code> first.</p>
-<pre class="python"><code>env.camera.set_nd_filter(stops=3)
-filtered = env.observe()
-env.camera.set_nd_filter(0)</code></pre>
 <h2>Results and side effects</h2>
 
 <p>ND affects the meter, ambient light and flash, including TTL. An unlocked automatic camera can compensate up to its limits. AE lock preserves the locked reference. The viewfinder shows the selected stop count. Settings persist across photographs and are restored with checkpoints.</p>
@@ -1439,12 +2013,107 @@ env.camera.set_nd_filter(0)</code></pre>
 <p><a href="#api/set_nd_filter">View set_nd_filter in the action catalog →</a></p>
 
 </section>
+<section id="ref-camera-set-shutter-speed" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>set_shutter_speed</h1>
+<!-- status: ready -->
+<!-- camera/set_shutter_speed -->
+
+<p>Change how long the sensor collects light. On this Hong Kong street, watch the red tail lights while the signs stay sharp. At f/4 the slower shot uses a lower ISO to keep brightness similar.</p>
+<div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_shutter_speed-before.jpg?v=11898b091a" alt="set shutter speed · 1/125 s · ISO 3200" loading="lazy"><figcaption>1/125 s · ISO 3200</figcaption></figure><figure><img src="assets/reference/camera/set_shutter_speed-after.jpg?v=5cc8a1a514" alt="set shutter speed · 1/4 s · ISO 100" loading="lazy"><figcaption>1/4 s · ISO 100</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;hong_kong&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=None,
+    motion_blur=True,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    cam = env.camera
+    cam.zoom(24)
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_iso(3200)
+    cam.set_shutter_speed(&quot;1/125&quot;)
+    before = env.shoot()
+
+    cam.set_iso(100)
+    cam.set_shutter_speed(&quot;1/4&quot;)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.set_shutter_speed(speed)</code></pre>
+<p>Set the camera to M or S before calling <code>cam.set_shutter_speed("1/4")</code>. In M you also choose aperture. In S the camera sets it for you. In A the camera controls shutter speed.</p>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>speed</td><td>—</td><td>Required</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>speed</td><td>string</td><td>Yes</td><td>minLength=1</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;speed&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    }
+  },
+  &quot;required&quot;: [
+    &quot;speed&quot;
+  ]
+}</code></pre></details>
+<p>Choose a supported shutter string from the <a href="#ref-equipment/camera-settings">active camera settings</a>. The Python wrapper also accepts a duration in seconds and converts it to a fraction. The selected value must match an available speed.</p>
+<h2>Results and side effects</h2>
+
+<p>The speed stays selected in manual mode until you change it. A longer exposure increases the light collected and can blur moving objects. This pair uses <code>motion_blur=True</code> to integrate animated traffic, disables handheld shake and turns sensor noise off.</p>
+<p>To move the camera during a shot, see <a href="#ref-camera-set-exposure-motion">exposure motion</a>.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>exposure.shutter</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>If the camera rejects a speed, check <code>allowed</code> in the <a href="#ref-errors-request-error/behavior">error details</a>.</p>
+<p><a href="#api/set_shutter_speed">View set_shutter_speed in the action catalog →</a></p>
+
+</section>
 <section id="ref-camera-set-white-balance" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
 <h1>set_white_balance</h1>
 <!-- status: ready -->
-<!-- camera/set_white_balance -->
 
-<p>Adjust the camera's color response while keeping the light sources, metering and sensor exposure unchanged.</p>
+<p>Compare the same sunlit desks in American Classroom. The cooler setting gives the walls a blue cast. Raising the white balance temperature warms the image while the light, metering and sensor exposure stay fixed.</p>
+<div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_white_balance-before.jpg?v=b2bfbc8765" alt="set white balance · 3500 K" loading="lazy"><figcaption>3500 K</figcaption></figure><figure><img src="assets/reference/camera/set_white_balance-after.jpg?v=f2240730a1" alt="set white balance · 7500 K" loading="lazy"><figcaption>7500 K</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;american_classroom&#x27;,
+    lighting_condition=&#x27;day&#x27;,
+    actor=None,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    cam = env.camera
+    cam.zoom(24)
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/8&quot;)
+    cam.set_white_balance(kelvin=3500)
+    before = env.shoot()
+
+    cam.set_white_balance(kelvin=7500)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
 <h2>Calling the action</h2>
 <pre class="python"><code>env.planner.camera.set_white_balance(*, kelvin: int | None = None, mode: str | None = None)</code></pre>
 <h2>Parameters</h2>
@@ -1493,22 +2162,1373 @@ env.camera.set_nd_filter(0)</code></pre>
     ]
   }
 }</code></pre></details>
-<p>Pass an integer temperature in kelvin for a fixed setting, or pass only <code>mode="auto"</code>. Higher settings warm the same scene. The default of 6500 K preserves the profile gains.</p>
-<h2>Example</h2>
-<pre class="python"><code>planner = env.planner
-if &quot;set_white_balance&quot; in planner.action_schemas():
-    planner.camera.set_white_balance(kelvin=4200)
-    fixed = planner.observe()
-    planner.camera.set_white_balance(mode=&quot;auto&quot;)
-    auto = planner.observe()
-    print(auto.camera.get(&quot;white_balance&quot;))</code></pre>
+<p>Pass an integer temperature from 2500 to 10,000 K for a fixed setting, or pass only <code>mode="auto"</code>. Higher settings warm the same scene. The default of 6500 K preserves the profile gains.</p>
 <h2>Results and side effects</h2>
 
-<p>The setting persists across shots and task changes. Photographic observations report the mode and applied temperature in <code>camera["white_balance"]</code>. Automatic mode estimates a single temperature per capture from the average blue-to-red ratio of usable Bayer cells. A dominant color may bias the estimate. With fewer than eight usable cells it falls back to 6500 K and reports <code>fallback=True</code>.</p>
+<p>Use <code>cam.set_white_balance(mode="auto")</code> to let the ISP estimate the temperature. The setting persists across shots and task changes. Photographic observations report the mode and applied temperature in <code>camera["white_balance"]</code>. Automatic mode estimates a single temperature per capture from the average blue-to-red ratio of usable Bayer cells. A dominant color may bias the estimate. With fewer than eight usable cells it falls back to 6500 K and reports <code>fallback=True</code>.</p>
 <h2>Availability</h2>
 <p>Required controls include <code>isp.white_balance</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
 <p>Enable the ISP and grant <code>isp.white_balance</code>. A fixed task permission freezes the choice of mode. To freeze the temperature too, initialize with a manual value.</p>
 <p><a href="#api/set_white_balance">View set_white_balance in the action catalog →</a></p>
+
+</section>
+<section id="ref-actor-set-pose" class="page sdk-ref" data-nav="ref-session" data-ref-group="Actor" data-guide="sdk-staging" data-version="0.3.0" hidden>
+<h1>set_pose</h1>
+<!-- status: ready -->
+
+<p>Move XBot from the rug to the piano bench in the Record Shop. Expand the Python example for the full <code>piano_pose</code> dictionary, including both hands on the keys.</p>
+<pre class="python"><code>before = env.shoot()
+env.actor.set_pose(piano_pose)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/actor/set_pose-before.jpg?v=818ffe7c9c" alt="set pose · Standing" loading="lazy"><figcaption>Standing</figcaption></figure><figure><img src="assets/reference/actor/set_pose-after.jpg?v=3050ceb5e3" alt="set pose · Playing the piano" loading="lazy"><figcaption>Playing the piano</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;record_shop&#x27;,
+    initial_viewport=&#x27;piano_corner&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;XBot&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    cam = env.camera
+    cam.zoom(27)
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/8&quot;)
+    piano_pose = {
+        &quot;target_uv&quot;: [0.5064, 0.13664], &quot;yaw_deg&quot;: 117.08,
+        &quot;joints&quot;: {
+            &quot;spine1&quot;: [21.951, -0.0, 0.0],
+            &quot;spine2&quot;: [4.249, -0.0, 0.0],
+            &quot;spine3&quot;: [-3.579, 0.0, 0.0],
+            &quot;neck&quot;: [9.06, -0.0, 0.0],
+            &quot;head&quot;: [-5.92, -0.112, -2.169],
+            &quot;left_hip&quot;: [76.648, -2.228, 3.032],
+            &quot;left_knee&quot;: [-80.032, -3.495, -3.368],
+            &quot;left_ankle&quot;: [3.471, -0.025, 0.777],
+            &quot;left_foot&quot;: [-0.065, -0.0, -0.662],
+            &quot;left_shoulder&quot;: [57.111, -18.536, 33.384],
+            &quot;left_elbow&quot;: [-14.955, 11.169, 73.368],
+            &quot;left_wrist&quot;: [-17.73, 50.574, -22.481],
+            &quot;left_index1&quot;: [0.564, -0.007, 1.422],
+            &quot;left_index2&quot;: [22.01, 0.01, -0.052],
+            &quot;left_index3&quot;: [19.418, 0.005, -0.028],
+            &quot;left_middle1&quot;: [0.564, -0.007, 1.421],
+            &quot;left_middle2&quot;: [22.009, 0.008, -0.043],
+            &quot;left_middle3&quot;: [19.418, 0.007, -0.038],
+            &quot;left_pinky1&quot;: [0.564, -0.006, 1.183],
+            &quot;left_pinky2&quot;: [22.01, 0.004, -0.018],
+            &quot;left_pinky3&quot;: [19.417, 0.005, -0.03],
+            &quot;left_ring1&quot;: [0.564, -0.007, 1.416],
+            &quot;left_ring2&quot;: [22.009, 0.008, -0.041],
+            &quot;left_ring3&quot;: [19.418, 0.006, -0.036],
+            &quot;right_hip&quot;: [76.26, 2.028, -2.991],
+            &quot;right_knee&quot;: [-62.364, 3.199, 3.418],
+            &quot;right_ankle&quot;: [-13.795, -0.1, -0.884],
+            &quot;right_foot&quot;: [-0.063, 0.0, 0.521],
+            &quot;right_shoulder&quot;: [57.108, 18.597, -33.49],
+            &quot;right_elbow&quot;: [-14.698, -11.005, -73.514],
+            &quot;right_wrist&quot;: [-18.264, -50.691, 23.096],
+            &quot;right_index1&quot;: [0.564, 0.007, -1.398],
+            &quot;right_index2&quot;: [22.01, -0.003, 0.013],
+            &quot;right_index3&quot;: [19.417, -0.008, 0.047],
+            &quot;right_middle1&quot;: [0.564, 0.007, -1.36],
+            &quot;right_middle2&quot;: [22.01, 0.01, -0.05],
+            &quot;right_middle3&quot;: [19.418, -0.013, 0.077],
+            &quot;right_pinky1&quot;: [0.563, 0.007, -1.477],
+            &quot;right_pinky2&quot;: [22.01, 0.01, -0.049],
+            &quot;right_pinky3&quot;: [19.417, -0.016, 0.096],
+            &quot;right_ring1&quot;: [0.564, 0.007, -1.435],
+            &quot;right_ring2&quot;: [22.01, -0.012, 0.064],
+            &quot;right_ring3&quot;: [19.418, -0.008, 0.047],
+        },
+    }
+
+    # Compare
+    before = env.shoot()
+    env.actor.set_pose(piano_pose)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.actor.set_pose(pose, *, support=&#x27;auto&#x27;)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>pose</td><td>—</td><td>Required</td></tr><tr><td>support</td><td>—</td><td>&#x27;auto&#x27;</td></tr></tbody></table>
+<p>Python <code>support</code> maps to <code>pose.support</code> in the action.</p>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>pose</td><td>object</td><td>Yes</td><td>minProperties=1 · dependentRequired={&quot;support&quot;: [&quot;smplx&quot;]} · not={&quot;required&quot;: [&quot;joints&quot;, &quot;body_pose&quot;]}</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;pose&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;minProperties&quot;: 1,
+      &quot;dependentRequired&quot;: {
+        &quot;support&quot;: [
+          &quot;smplx&quot;
+        ]
+      },
+      &quot;additionalProperties&quot;: false,
+      &quot;properties&quot;: {
+        &quot;smplx&quot;: {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;properties&quot;: {
+            &quot;global_orient&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 3,
+              &quot;maxItems&quot;: 3,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;number&quot;
+              }
+            },
+            &quot;translation&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 3,
+              &quot;maxItems&quot;: 3,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;number&quot;
+              }
+            },
+            &quot;jaw_pose&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 3,
+              &quot;maxItems&quot;: 3,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;number&quot;
+              }
+            },
+            &quot;left_eye_pose&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 3,
+              &quot;maxItems&quot;: 3,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;number&quot;
+              }
+            },
+            &quot;right_eye_pose&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 3,
+              &quot;maxItems&quot;: 3,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;number&quot;
+              }
+            },
+            &quot;body_pose&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 21,
+              &quot;maxItems&quot;: 21,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;array&quot;,
+                &quot;minItems&quot;: 3,
+                &quot;maxItems&quot;: 3,
+                &quot;items&quot;: {
+                  &quot;type&quot;: &quot;number&quot;
+                }
+              }
+            },
+            &quot;left_hand_pose&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 15,
+              &quot;maxItems&quot;: 15,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;array&quot;,
+                &quot;minItems&quot;: 3,
+                &quot;maxItems&quot;: 3,
+                &quot;items&quot;: {
+                  &quot;type&quot;: &quot;number&quot;
+                }
+              }
+            },
+            &quot;right_hand_pose&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 15,
+              &quot;maxItems&quot;: 15,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;array&quot;,
+                &quot;minItems&quot;: 3,
+                &quot;maxItems&quot;: 3,
+                &quot;items&quot;: {
+                  &quot;type&quot;: &quot;number&quot;
+                }
+              }
+            },
+            &quot;betas&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 10,
+              &quot;maxItems&quot;: 10,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;number&quot;
+              }
+            },
+            &quot;expression&quot;: {
+              &quot;type&quot;: &quot;array&quot;,
+              &quot;minItems&quot;: 10,
+              &quot;maxItems&quot;: 10,
+              &quot;items&quot;: {
+                &quot;type&quot;: &quot;number&quot;
+              }
+            }
+          },
+          &quot;additionalProperties&quot;: false,
+          &quot;required&quot;: [
+            &quot;betas&quot;,
+            &quot;body_pose&quot;,
+            &quot;expression&quot;,
+            &quot;global_orient&quot;,
+            &quot;jaw_pose&quot;,
+            &quot;left_eye_pose&quot;,
+            &quot;left_hand_pose&quot;,
+            &quot;right_eye_pose&quot;,
+            &quot;right_hand_pose&quot;
+          ]
+        },
+        &quot;support&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;enum&quot;: [
+            &quot;auto&quot;,
+            &quot;standing&quot;,
+            &quot;seated&quot;,
+            &quot;none&quot;
+          ]
+        },
+        &quot;target_uv&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;minItems&quot;: 2,
+          &quot;maxItems&quot;: 2,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;number&quot;,
+            &quot;minimum&quot;: 0,
+            &quot;maximum&quot;: 1
+          }
+        },
+        &quot;yaw_deg&quot;: {
+          &quot;type&quot;: &quot;number&quot;
+        },
+        &quot;joints&quot;: {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;additionalProperties&quot;: {
+            &quot;type&quot;: &quot;array&quot;,
+            &quot;minItems&quot;: 3,
+            &quot;maxItems&quot;: 3,
+            &quot;items&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+            }
+          }
+        },
+        &quot;body_pose&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;minItems&quot;: 21,
+          &quot;maxItems&quot;: 21,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;array&quot;,
+            &quot;minItems&quot;: 3,
+            &quot;maxItems&quot;: 3,
+            &quot;items&quot;: {
+              &quot;type&quot;: &quot;number&quot;
+            }
+          }
+        },
+        &quot;anatomical&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        },
+        &quot;collision&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        }
+      },
+      &quot;not&quot;: {
+        &quot;required&quot;: [
+          &quot;joints&quot;,
+          &quot;body_pose&quot;
+        ]
+      }
+    }
+  },
+  &quot;required&quot;: [
+    &quot;pose&quot;
+  ]
+}</code></pre></details>
+<p><code>target_uv</code> picks a visible support point using normalized image coordinates from the lower left. <code>yaw_deg</code> rotates the subject relative to the camera-facing direction. For XBot, <code>joints</code> maps joint names to local XYZ Euler angles in degrees.</p>
+<h2>Results and side effects</h2>
+
+<p>A deferred actor appears on first placement. Joint angles depend on the rig. The support point depends on the camera view, so these values assume the Piano Corner starting view. For a canonical <code>SMPLXPose</code>, use the SDK’s <code>support</code> option when fitting a pose to a surface.</p>
+<h2>Availability</h2>
+<p>Check the current task for availability. Choose a rig. The first placement requires <code>actor.placement</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>First placement requires <code>actor.placement</code>. Later updates can be restricted to individual controls.</p>
+<p><a href="#api/set_pose">View set_pose in the action catalog →</a></p>
+
+</section>
+<section id="ref-actor-set-subject-gaze-to-camera" class="page sdk-ref" data-nav="ref-session" data-ref-group="Actor" data-guide="sdk-staging" data-version="0.3.0" hidden>
+<h1>set_subject_gaze_to_camera</h1>
+<!-- status: ready -->
+
+<p>Aim both eyes at the current camera without moving the head.</p>
+<p class="rig-requirement"><strong>Requires Genesis 9 (G9)</strong> Place a <a href="#ref-session/actor">G9 actor</a> with independently controllable eyes and enable <a href="#ref-task/actor.gaze"><code>actor.gaze</code></a>. XBot and YBot do not support this action.</p>
+<pre class="python"><code>before = env.shoot()
+env.actor.look_at_camera()
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/actor/set_subject_gaze_to_camera-before.jpg?v=df7930d000" alt="set subject gaze to camera · Initial gaze" loading="lazy"><figcaption>Initial gaze</figcaption></figure><figure><img src="assets/reference/actor/set_subject_gaze_to_camera-after.jpg?v=5cf79e5558" alt="set subject gaze to camera · Gaze at camera" loading="lazy"><figcaption>Gaze at camera</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;studio&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: -15, &quot;joints&quot;: {&quot;head&quot;: [2, -3, 2]}})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    cam.dolly(1)
+    cam.dolly(1)
+    cam.zoom(172)
+    cam.look_at(&quot;head&quot;, (0.56, 0.58))
+    cam.set_aperture(4)
+    env.lighting.set_light(&quot;key&quot;, distance=1.5, azimuth=10, elevation=18,
+                           size=1.0, energy=36, color_temperature=4800)
+
+    # Compare
+    before = env.shoot()
+    env.actor.look_at_camera()
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.actor.look_at_camera()</code></pre>
+<h2>Parameters</h2>
+<p>This action takes no parameters.</p>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {},
+  &quot;required&quot;: []
+}</code></pre></details>
+<h2>Results and side effects</h2>
+
+<p>This is a one-time adjustment. After moving the camera, call <code>env.actor.look_at_camera()</code> again to reestablish eye contact. A turn beyond 30° from either eye’s neutral direction leaves the eyes unchanged. Turn the head closer to the lens before retrying.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>actor.gaze</code>. This action requires a <a href="#ref-session/initial_placement">placed actor</a>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>The action is available only for a Genesis 9 (G9) rig. Both eye bones (<code>l_eye</code> and <code>r_eye</code>) must be independently controllable.</p>
+<p><a href="#api/set_subject_gaze_to_camera">View set_subject_gaze_to_camera in the action catalog →</a></p>
+
+</section>
+<section id="ref-lighting-apply-lighting-preset" class="page sdk-ref" data-nav="ref-session" data-ref-group="Lighting" data-guide="sdk-lighting" data-version="0.3.0" hidden>
+<h1>apply_lighting_preset</h1>
+<!-- status: ready -->
+
+<p>Choose a preset to compare the same portrait under different lights. Follow each numbered lamp to its matching entry below the diagram.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><div class="rig-demo"><svg class="rig-symbols" aria-hidden="true" width="0" height="0"><defs>
+    <radialGradient id="rig-fade" gradientUnits="userSpaceOnUse" cx="200" cy="287" r="255" gradientTransform="translate(0 132) scale(1 .54)">
+      <stop stop-color="#54676d"/><stop offset="1" stop-color="#54676d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rig-stone">
+      <stop stop-color="#62767e"/><stop offset=".38" stop-color="#a8bbc1"/><stop offset="1" stop-color="#f4f1e6"/>
+    </linearGradient>
+    <g id="rig-grid">
+      <path d="M46.9 462.3L-352.6 233.1M-12.3 456.7L771.8 339.9M86.1 456.5L-313.4 227.3M-32.2 445.3L751.8 328.4M125.3 450.7L-274.2 221.4M-52.2 433.8L731.9 317.0M164.5 444.8L-235.0 215.6M-72.2 422.3L711.9 305.5M203.7 439.0L-195.8 209.7M-92.2 410.9L691.9 294.1M242.9 433.1L-156.6 203.9M-112.1 399.4L671.9 282.6M282.1 427.3L-117.4 198.1M-132.1 387.9L652.0 271.1M321.3 421.5L-78.2 192.2M-152.1 376.5L632.0 259.7M360.6 415.6L-39.0 186.4M-172.1 365.0L612.0 248.2M399.8 409.8L0.2 180.5M-192.0 353.6L592.0 236.8M439.0 403.9L39.4 174.7M-212.0 342.1L572.1 225.3M478.2 398.1L78.7 168.9M-232.0 330.6L552.1 213.8M517.4 392.3L117.9 163.0M-252.0 319.2L532.1 202.4M556.6 386.4L157.1 157.2M-271.9 307.7L512.1 190.9M595.8 380.6L196.3 151.3M-291.9 296.2L492.2 179.4M635.0 374.7L235.5 145.5M-311.9 284.8L472.2 168.0M674.2 368.9L274.7 139.7M-331.9 273.3L452.2 156.5M713.4 363.1L313.9 133.8M-351.8 261.9L432.2 145.1M752.6 357.2L353.1 128.0M-371.8 250.4L412.3 133.6" stroke="url(#rig-fade)" stroke-width="1"/>
+    </g>
+    <g id="rig-bust">
+      <ellipse cy="84" rx="31" ry="9" fill="#080e11" opacity=".7"/>
+      <ellipse cy="83" rx="17" ry="5" fill="#37474e" stroke="#758891"/>
+      <path d="M-4 44v39q4 2 8 0V44Z" fill="url(#rig-stone)"/>
+      <g transform="scale(.83 .78)">
+      <path d="M-9 9v10c0 5-18 4-21 16l-1 8q26 25 60 5l-1-9c-1-10-18-11-18-16V9Z" fill="url(#rig-stone)"/>
+      <path d="M-20 30L7 39L22 33L8 42Z" fill="#e4efec" opacity=".5"/>
+      </g>
+      <path d="M-8 10L10 15V25L-8 17Z" fill="#44565c" opacity=".55"/>
+      <path d="M-12 9C-24-14-9-23 3-22Q18-21 17-5L20 2L17 3L15 13Q13 18 5 15L-5 10Z" fill="url(#rig-stone)"/>
+      <path d="M5-5L15-6L11-1Z M9 6L16 6L14 8Z M-4 5L-8-3Q-7-7-3-3Z" fill="#647880"/>
+
+    </g>
+    <g id="rig-camera" stroke="#ddec79" stroke-width="1.3">
+      <path d="M-26-10L-9-20L7-14L-10-3Z" fill="#404e39"/>
+      <path d="M-26-10V1L-9 9V-3Z" fill="#303c31"/>
+      <path d="M-17-5L-8-11L11-3L0 5Z" fill="#202a24"/>
+      <path d="M-17-5V13L0 20V3Z" fill="#475437"/>
+      <path d="M0 3L19-9V8L0 20Z" fill="#202a24"/>
+      <path d="M-17-5L1-17L19-9L0 3Z" fill="#65734b"/>
+      <path d="M4 5L15-2V6L4 13Z" fill="#9aac66"/>
+    </g>
+    <g id="rig-area" stroke="currentColor" stroke-width="1.25">
+      <path d="M-14-6H-6L7-18V18L-6 6H-14Z" fill="#243035"/>
+      <path d="M-6-6L7-18V18L-6 6Z" fill="currentColor" opacity=".25"/>
+      <path d="M-6-6V6M-6 0H3"/>
+      <path d="M7-18L15-12V12L7 18Z" fill="currentColor"/>
+    </g>
+    <g id="rig-spot" stroke="currentColor" stroke-width="1.4">
+      <path d="M-16-7H1L10-12V12L1 7H-16Z" fill="#253039"/>
+      <path d="M-10-6V6M-6-6V6M1-7V7"/>
+      <ellipse cx="10" rx="4" ry="12" fill="currentColor"/>
+    </g>
+    </defs></svg><div role="group" aria-label="Lighting preset" class="rig-options"><button type="button" aria-pressed="true">Three Point</button><button type="button" aria-pressed="false">Rembrandt</button><button type="button" aria-pressed="false">Loop</button><button type="button" aria-pressed="false">Split</button><button type="button" aria-pressed="false">Broad</button><button type="button" aria-pressed="false">Short</button><button type="button" aria-pressed="false">Rim</button><button type="button" aria-pressed="false">Butterfly</button><button type="button" aria-pressed="false">Clamshell</button><button type="button" aria-pressed="false">Bottom</button></div><div class="rig-panel"><pre class="python"><code>env.lighting.preset(&quot;three_point&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/three_point-small.jpg?v=df04663383" data-full="assets/reference/lighting/apply_lighting_preset/three_point.jpg?v=cb4cb8203e" alt="Portrait under Three Point lighting"><figcaption>Three Point · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Key, 1.27 m to the subject’s left, 0.85 m in front. 2. Fill, 1.02 m to the subject’s right, 0.85 m in front. 3. Rim, 0.85 m to the subject’s right, 1.27 m behind.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M134.0 138.1V329.5" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="134.0" cy="329.5" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(134.0 138.1) rotate(47.8)"><path d="M8 -7L98.3 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H98.3" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M313.9 147.0V302.7" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="313.9" cy="302.7" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(313.9 147.0) rotate(150.7)"><path d="M8 -7L130.6 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H130.6" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><g stroke="#ceb0fc" stroke-width="1.2"><path d="M215.7 28.8V256.0" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="215.7" cy="256.0" rx="7" ry="2.8" fill="#ceb0fc" fill-opacity=".25"/></g><g transform="translate(215.7 28.8) rotate(94.9)"><path d="M8 -7L182.9 -15V15L8 7Z" fill="#ceb0fc" opacity=".15"/><path d="M10 0H182.9" stroke="#ceb0fc" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Key, 1.27 m to the subject’s left, 0.85 m in front.</title><use href="#rig-area" transform="translate(134.0 138.1) rotate(47.8) scale(1.00)" color="#ffbc78"/><circle cx="105.0" cy="138.1" r="11" fill="#ffbc78"/><text x="105.0" y="142.1" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Fill, 1.02 m to the subject’s right, 0.85 m in front.</title><use href="#rig-area" transform="translate(313.9 147.0) rotate(150.7) scale(1.00)" color="#82cce8"/><circle cx="342.9" cy="147.0" r="11" fill="#82cce8"/><text x="342.9" y="151.0" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g><g><title>3. Rim, 0.85 m to the subject’s right, 1.27 m behind.</title><use href="#rig-spot" transform="translate(215.7 28.8) rotate(94.9) scale(1.00)" color="#ceb0fc"/><circle cx="244.7" cy="28.8" r="11" fill="#ceb0fc"/><text x="244.7" y="32.8" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">3</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Key<span>area · 100 W · +1.28 m</span></li><li style="--lamp:#82cce8"><b>2</b>Fill<span>area · 35 W · +0.85 m</span></li><li style="--lamp:#ceb0fc"><b>3</b>Rim<span>spot · 70 W · +1.70 m</span></li></ol></div></div><p>A front key shapes the face. A weaker fill softens the shadows and a rear spot catches the hair.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;three_point&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;rembrandt&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/rembrandt-small.jpg?v=1ae4724bc4" data-full="assets/reference/lighting/apply_lighting_preset/rembrandt.jpg?v=03da1b9a5f" alt="Portrait under Rembrandt lighting"><figcaption>Rembrandt · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Key, 1.27 m to the subject’s left, 0.85 m in front. 2. Fill, 1.02 m to the subject’s right, 0.85 m in front.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M134.0 138.1V329.5" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="134.0" cy="329.5" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(134.0 138.1) rotate(47.8)"><path d="M8 -7L98.3 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H98.3" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M313.9 147.0V302.7" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="313.9" cy="302.7" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(313.9 147.0) rotate(150.7)"><path d="M8 -7L130.6 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H130.6" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Key, 1.27 m to the subject’s left, 0.85 m in front.</title><use href="#rig-area" transform="translate(134.0 138.1) rotate(47.8) scale(1.00)" color="#ffbc78"/><circle cx="105.0" cy="138.1" r="11" fill="#ffbc78"/><text x="105.0" y="142.1" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Fill, 1.02 m to the subject’s right, 0.85 m in front.</title><use href="#rig-area" transform="translate(313.9 147.0) rotate(150.7) scale(1.00)" color="#82cce8"/><circle cx="342.9" cy="147.0" r="11" fill="#82cce8"/><text x="342.9" y="151.0" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Key<span>area · 100 W · +1.28 m</span></li><li style="--lamp:#82cce8"><b>2</b>Fill<span>area · 30 W · +0.85 m</span></li></ol></div></div><p>Look for a patch of light below the eye on the shadow side. Its shape depends on the turn of the face.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;rembrandt&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;loop&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/loop-small.jpg?v=d70e6d2708" data-full="assets/reference/lighting/apply_lighting_preset/loop.jpg?v=d36470fe3e" alt="Portrait under Loop lighting"><figcaption>Loop · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Key, 0.85 m to the subject’s left, 1.02 m in front. 2. Fill, 0.85 m to the subject’s right, 0.85 m in front.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M174.1 137.0V328.5" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="174.1" cy="328.5" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(174.1 137.0) rotate(70.7)"><path d="M8 -7L78.4 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H78.4" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M300.6 149.0V304.7" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="300.6" cy="304.7" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(300.6 149.0) rotate(148.4)"><path d="M8 -7L118.2 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H118.2" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Key, 0.85 m to the subject’s left, 1.02 m in front.</title><use href="#rig-area" transform="translate(174.1 137.0) rotate(70.7) scale(1.00)" color="#ffbc78"/><circle cx="145.1" cy="137.0" r="11" fill="#ffbc78"/><text x="145.1" y="141.0" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Fill, 0.85 m to the subject’s right, 0.85 m in front.</title><use href="#rig-area" transform="translate(300.6 149.0) rotate(148.4) scale(1.00)" color="#82cce8"/><circle cx="329.6" cy="149.0" r="11" fill="#82cce8"/><text x="329.6" y="153.0" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Key<span>area · 100 W · +1.28 m</span></li><li style="--lamp:#82cce8"><b>2</b>Fill<span>area · 35 W · +0.85 m</span></li></ol></div></div><p>The key moves closer to the camera axis. Watch the shorter shadow beside the nose.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;loop&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;split&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/split-small.jpg?v=cd4f18494e" data-full="assets/reference/lighting/apply_lighting_preset/split.jpg?v=29629c42c1" alt="Portrait under Split lighting"><figcaption>Split · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Key, 1.70 m to the subject’s left, level with the shoulders.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M66.7 145.0V315.0" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="66.7" cy="315.0" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(66.7 145.0) rotate(26.3)"><path d="M8 -7L148.7 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H148.7" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Key, 1.70 m to the subject’s left, level with the shoulders.</title><use href="#rig-area" transform="translate(66.7 145.0) rotate(26.3) scale(1.00)" color="#ffbc78"/><circle cx="37.7" cy="145.0" r="11" fill="#ffbc78"/><text x="37.7" y="149.0" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Key<span>area · 100 W · +1.02 m</span></li></ol></div></div><p>A single light from the side divides the face into light and shadow.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;split&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;broad&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/broad-small.jpg?v=05383c7473" data-full="assets/reference/lighting/apply_lighting_preset/broad.jpg?v=4d0c8760c2" alt="Portrait under Broad lighting"><figcaption>Broad · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Key, 1.27 m to the subject’s right, 0.42 m in front. 2. Fill, 0.85 m to the subject’s left, 0.85 m in front.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M317.0 98.6V290.0" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="317.0" cy="290.0" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(317.0 98.6) rotate(136.1)"><path d="M8 -7L162.2 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H162.2" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M167.3 168.9V324.6" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="167.3" cy="324.6" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(167.3 168.9) rotate(52.2)"><path d="M8 -7L53.3 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H53.3" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Key, 1.27 m to the subject’s right, 0.42 m in front.</title><use href="#rig-area" transform="translate(317.0 98.6) rotate(136.1) scale(1.00)" color="#ffbc78"/><circle cx="346.0" cy="98.6" r="11" fill="#ffbc78"/><text x="346.0" y="102.6" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Fill, 0.85 m to the subject’s left, 0.85 m in front.</title><use href="#rig-area" transform="translate(167.3 168.9) rotate(52.2) scale(1.00)" color="#82cce8"/><circle cx="138.3" cy="168.9" r="11" fill="#82cce8"/><text x="138.3" y="172.9" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Key<span>area · 100 W · +1.28 m</span></li><li style="--lamp:#82cce8"><b>2</b>Fill<span>area · 25 W · +0.85 m</span></li></ol></div></div><p>The key lights the cheek turned toward the camera. Compare the width of the lit cheek with Short.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;broad&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;short&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/short-small.jpg?v=a424c9107e" data-full="assets/reference/lighting/apply_lighting_preset/short.jpg?v=987dec244a" alt="Portrait under Short lighting"><figcaption>Short · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Key, 1.27 m to the subject’s left, 0.42 m in front. 2. Fill, 0.85 m to the subject’s right, 0.85 m in front.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M117.0 128.3V319.8" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="117.0" cy="319.8" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(117.0 128.3) rotate(44.9)"><path d="M8 -7L117.2 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H117.2" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M300.6 149.0V304.7" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="300.6" cy="304.7" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(300.6 149.0) rotate(148.4)"><path d="M8 -7L118.2 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H118.2" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Key, 1.27 m to the subject’s left, 0.42 m in front.</title><use href="#rig-area" transform="translate(117.0 128.3) rotate(44.9) scale(1.00)" color="#ffbc78"/><circle cx="88.0" cy="128.3" r="11" fill="#ffbc78"/><text x="88.0" y="132.3" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Fill, 0.85 m to the subject’s right, 0.85 m in front.</title><use href="#rig-area" transform="translate(300.6 149.0) rotate(148.4) scale(1.00)" color="#82cce8"/><circle cx="329.6" cy="149.0" r="11" fill="#82cce8"/><text x="329.6" y="153.0" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Key<span>area · 100 W · +1.28 m</span></li><li style="--lamp:#82cce8"><b>2</b>Fill<span>area · 25 W · +0.85 m</span></li></ol></div></div><p>The key crosses to the far cheek. The wider cheek facing the camera falls into shadow.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;short&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;rim&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/rim-small.jpg?v=61892d22ef" data-full="assets/reference/lighting/apply_lighting_preset/rim.jpg?v=23ced6bdde" alt="Portrait under Rim lighting"><figcaption>Rim · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Rim Left, 1.27 m to the subject’s left, 1.27 m behind. 2. Rim Right, 1.27 m to the subject’s right, 1.27 m behind.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M49.1 67.9V280.8" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="49.1" cy="280.8" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(49.1 67.9) rotate(43.5)"><path d="M8 -7L208.0 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H208.0" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M249.0 38.1V251.0" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="249.0" cy="251.0" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(249.0 38.1) rotate(105.8)"><path d="M8 -7L179.7 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H179.7" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Rim Left, 1.27 m to the subject’s left, 1.27 m behind.</title><use href="#rig-spot" transform="translate(49.1 67.9) rotate(43.5) scale(1.00)" color="#ffbc78"/><circle cx="20.1" cy="67.9" r="11" fill="#ffbc78"/><text x="20.1" y="71.9" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Rim Right, 1.27 m to the subject’s right, 1.27 m behind.</title><use href="#rig-spot" transform="translate(249.0 38.1) rotate(105.8) scale(1.00)" color="#82cce8"/><circle cx="278.0" cy="38.1" r="11" fill="#82cce8"/><text x="278.0" y="42.1" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Rim Left<span>spot · 100 W · +1.53 m</span></li><li style="--lamp:#82cce8"><b>2</b>Rim Right<span>spot · 100 W · +1.53 m</span></li></ol></div></div><p>Two spots behind the subject trace the hair and shoulders. There is no front light in this rig.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;rim&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;butterfly&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/butterfly-small.jpg?v=fba89f681c" data-full="assets/reference/lighting/apply_lighting_preset/butterfly.jpg?v=6f43445718" alt="Portrait under Butterfly lighting"><figcaption>Butterfly · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Key, centred, 0.68 m in front. 2. Fill, centred, 0.68 m in front.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M227.2 83.5V310.7" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="227.2" cy="310.7" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(227.2 83.5) rotate(102.0)"><path d="M8 -7L130.4 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H130.4" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M227.2 248.0V310.7" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="227.2" cy="310.7" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(227.2 248.0) rotate(-126.3)"><path d="M8 -7L45.9 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H45.9" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Key, centred, 0.68 m in front.</title><use href="#rig-area" transform="translate(227.2 83.5) rotate(102.0) scale(1.00)" color="#ffbc78"/><circle cx="256.2" cy="83.5" r="11" fill="#ffbc78"/><text x="256.2" y="87.5" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Fill, centred, 0.68 m in front.</title><use href="#rig-area" transform="translate(227.2 248.0) rotate(-126.3) scale(0.94)" color="#82cce8"/><circle cx="256.2" cy="248.0" r="11" fill="#82cce8"/><text x="256.2" y="252.0" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Key<span>area · 100 W · +1.70 m</span></li><li style="--lamp:#82cce8"><b>2</b>Fill<span>area · 25 W · -0.26 m</span></li></ol></div></div><p>A high central key casts a shadow under the nose. The fill sits below head level.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;butterfly&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;clamshell&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/clamshell-small.jpg?v=945b579350" data-full="assets/reference/lighting/apply_lighting_preset/clamshell.jpg?v=eae623e7de" alt="Portrait under Clamshell lighting"><figcaption>Clamshell · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Upper, centred, 0.85 m in front. 2. Lower, centred, 0.85 m in front.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M234.0 101.7V314.6" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="234.0" cy="314.6" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(234.0 101.7) rotate(107.3)"><path d="M8 -7L114.5 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H114.5" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><g stroke="#82cce8" stroke-width="1.2"><path d="M234.0 216.2V314.6" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="234.0" cy="314.6" rx="7" ry="2.8" fill="#82cce8" fill-opacity=".25"/></g><g transform="translate(234.0 216.2) rotate(-171.3)"><path d="M8 -7L34.4 -15V15L8 7Z" fill="#82cce8" opacity=".15"/><path d="M10 0H34.4" stroke="#82cce8" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Upper, centred, 0.85 m in front.</title><use href="#rig-area" transform="translate(234.0 101.7) rotate(107.3) scale(1.00)" color="#ffbc78"/><circle cx="263.0" cy="101.7" r="11" fill="#ffbc78"/><text x="263.0" y="105.7" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g><g><title>2. Lower, centred, 0.85 m in front.</title><use href="#rig-area" transform="translate(234.0 216.2) rotate(-171.3) scale(0.70)" color="#82cce8"/><circle cx="263.0" cy="216.2" r="11" fill="#82cce8"/><text x="263.0" y="220.2" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">2</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Upper<span>area · 100 W · +1.53 m</span></li><li style="--lamp:#82cce8"><b>2</b>Lower<span>area · 50 W · +0.17 m</span></li></ol></div></div><p>Two frontal panels share a footprint. The lower one is just above the head pivot and runs at half power.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;clamshell&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div><div class="rig-panel" hidden><pre class="python"><code>env.lighting.preset(&quot;bottom&quot;, energy=100, scale=0.85)
+portrait = env.shoot()</code></pre><div class="rig-layout"><figure class="rig-portrait"><img loading="lazy" width="600" height="750" src="assets/reference/lighting/apply_lighting_preset/bottom-small.jpg?v=74bd80a117" data-full="assets/reference/lighting/apply_lighting_preset/bottom.jpg?v=c7f7146b3a" alt="Portrait under Bottom lighting"><figcaption>Bottom · 145 mm</figcaption></figure><div class="rig-plot"><svg viewBox="0 0 400 350" role="img"><title>Light positions. 1. Lower, centred, 0.38 m in front.</title><use href="#rig-grid"/><path d="M17 20H61M17 16V24M61 16V24" stroke="#a5b7bf" stroke-width="1"/><text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text><path d="M200 211L356.6 300.9" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/><g stroke="#ffbc78" stroke-width="1.2"><path d="M215.3 273.4V303.9" stroke-dasharray="3 4" opacity=".65"/><ellipse cx="215.3" cy="303.9" rx="7" ry="2.8" fill="#ffbc78" fill-opacity=".25"/></g><g transform="translate(215.3 273.4) rotate(-103.8)"><path d="M8 -7L64.2 -15V15L8 7Z" fill="#ffbc78" opacity=".15"/><path d="M10 0H64.2" stroke="#ffbc78" stroke-width="1.3" opacity=".8"/></g><use href="#rig-bust" x="200" y="211"/><use href="#rig-camera" x="356.6" y="300.9"/><text x="356.6" y="337.9" text-anchor="middle" fill="#ddec79" font-size="13">Camera</text><g><title>1. Lower, centred, 0.38 m in front.</title><use href="#rig-area" transform="translate(215.3 273.4) rotate(-103.8) scale(1.00)" color="#ffbc78"/><circle cx="244.3" cy="273.4" r="11" fill="#ffbc78"/><text x="244.3" y="277.4" fill="#101618" text-anchor="middle" font-size="13" font-weight="700">1</text></g></svg><ol><li style="--lamp:#ffbc78"><b>1</b>Lower<span>area · 100 W · -0.64 m</span></li></ol></div></div><p>A small light below the face casts upward shadows. Look at the nose and brow.</p><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;amusement_park&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    width=1440,
+    device=&#x27;gpu&#x27;,
+    seed=42,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {
+        &quot;neck&quot;: [2, -6, 0], &quot;head&quot;: [-3, -10, 2],
+        &quot;left_shoulder&quot;: [4, 0, -78], &quot;left_elbow&quot;: [14, 0, 0],
+        &quot;right_shoulder&quot;: [4, 0, 78], &quot;right_elbow&quot;: [18, 0, 0],
+    }})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    for _ in range(7):
+        cam.dolly(1)
+    cam.zoom(145)
+    cam.look_at(&quot;head&quot;, (0.50, 0.65))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(320)
+
+    # Preset
+    env.lighting.preset(&quot;bottom&quot;, energy=100, scale=0.85)
+    portrait = env.shoot()
+    portrait.image.save(&quot;portrait.jpg&quot;)</code></pre></details></div></div>
+<p>Dashed lines drop from each light to a 0.5 m grid. Heights are relative to the head. The green camera shows the viewing direction. The icons and beams are schematic.</p>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.lighting.preset(preset, **settings)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>preset</td><td>—</td><td>Required</td></tr><tr><td>**settings</td><td>—</td><td>—</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>preset</td><td>string</td><td>Yes</td><td>minLength=1</td></tr><tr><td>body_part</td><td>string</td><td>No</td><td>minLength=1</td></tr><tr><td>energy</td><td>number</td><td>No</td><td>—</td></tr><tr><td>color_temperature</td><td>number</td><td>No</td><td>—</td></tr><tr><td>rotation</td><td>number</td><td>No</td><td>—</td></tr><tr><td>scale</td><td>number</td><td>No</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;preset&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;body_part&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;energy&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;color_temperature&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;rotation&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;scale&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;preset&quot;
+  ]
+}</code></pre></details>
+<p>Choose a <code>preset</code> by name. <code>body_part</code> selects the pivot and defaults to <code>head</code>. The shoulder line sets the horizontal frame and world Z points up. <code>rotation</code> turns the rig around the vertical axis in degrees. <code>scale</code> multiplies lamp offsets and emitter dimensions. These portraits use a scale of 0.85 and no rotation.</p>
+<h2>Results and side effects</h2>
+
+<p><code>energy</code> is the base power in watts. Each lamp has its own multiplier. <code>color_temperature</code> is the base in kelvin, before lamp offsets. The diagrams show the requested layout. A wall or prop can limit placement. Check the receipt for <code>placement_limited</code>. Applying another preset replaces the current rig. To move a rig together, use <code>env.lighting.adjust_group()</code>.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>lighting.deployment</code>, <code>lighting.placement</code>, <code>lighting.power</code>, <code>lighting.temperature</code>, <code>lighting.modifiers</code>. This action requires a <a href="#ref-session/initial_placement">placed actor</a>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>Check <code>env.planner.action_schemas()["apply_lighting_preset"]</code> for the presets available to the current kit and task.</p>
+<p><a href="#api/apply_lighting_preset">View apply_lighting_preset in the action catalog →</a></p>
+
+</section>
+<section id="ref-lighting-set-black-flag" class="page sdk-ref" data-nav="ref-session" data-ref-group="Lighting" data-guide="sdk-lighting" data-version="0.3.0" hidden>
+<h1>set_black_flag</h1>
+<!-- status: ready -->
+
+<p>Watch the shadow return on the right cheek. The white reflector stays in place while a black panel intercepts its bounce.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>before = env.shoot()
+env.lighting.set_black_flag(&quot;flag&quot;, position=[0.31, -0.17, 1.55],
+                            width=0.85, height=1.15, rotation_euler=[0, 0, 60])
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/lighting/set_black_flag-before-small.jpg?v=ec63bb88fd" data-full="assets/reference/lighting/set_black_flag-before.jpg?v=d6f41b6ceb" alt="set black flag · Reflected fill" loading="lazy"><figcaption>Reflected fill</figcaption></figure><figure><img src="assets/reference/lighting/set_black_flag-after-small.jpg?v=73588d8850" data-full="assets/reference/lighting/set_black_flag-after.jpg?v=a9f28709d2" alt="set black flag · Black flag" loading="lazy"><figcaption>Black flag</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;studio&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=1440,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {&quot;head&quot;: [0, -8, 3]}})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    cam.dolly(1)
+    cam.dolly(0.9)
+    cam.zoom(154)
+    cam.look_at(&quot;head&quot;, (0.50, 0.57))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(5.6)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(400)
+    env.lighting.set_light(&quot;key&quot;, distance=1.4, azimuth=-63, elevation=22,
+                           energy=150, size=0.6, color_temperature=4800)
+
+    env.lighting.set_reflector(&quot;bounce&quot;, width=1.2, height=1.4,
+                               distance=0.65, azimuth=50, elevation=0)
+
+    # Compare
+    before = env.shoot()
+    env.lighting.set_black_flag(&quot;flag&quot;, position=[0.31, -0.17, 1.55],
+                                width=0.85, height=1.15, rotation_euler=[0, 0, 60])
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.lighting.set_black_flag(device_id, **settings)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>device_id</td><td>—</td><td>Required</td></tr><tr><td>**settings</td><td>—</td><td>—</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>device_id</td><td>string</td><td>Yes</td><td>minLength=1</td></tr><tr><td>position</td><td>array</td><td>No</td><td>minItems=3 · maxItems=3</td></tr><tr><td>width</td><td>number</td><td>No</td><td>—</td></tr><tr><td>height</td><td>number</td><td>No</td><td>—</td></tr><tr><td>rotation_euler</td><td>array</td><td>No</td><td>minItems=3 · maxItems=3</td></tr><tr><td>enabled</td><td>boolean</td><td>No</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;device_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;position&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;minItems&quot;: 3,
+      &quot;maxItems&quot;: 3,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;number&quot;
+      }
+    },
+    &quot;width&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;height&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;rotation_euler&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;minItems&quot;: 3,
+      &quot;maxItems&quot;: 3,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;number&quot;
+      }
+    },
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;device_id&quot;
+  ]
+}</code></pre></details>
+<p>Give <code>position</code> as world coordinates in metres. The panel spans its local X and Z axes. Set <code>width</code> and <code>height</code> in metres, then rotate it with <code>rotation_euler</code> in XYZ degrees. These coordinates are specific to the studio example.</p>
+<h2>Results and side effects</h2>
+
+<p>The flag absorbs indirect fill. It stays invisible to the camera and casts no direct shadow. Reuse its ID for partial updates or pass <code>enabled=False</code> to remove its effect.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>lighting.modifiers</code>. Compatible equipment includes black_flag. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>See how the <a href="#ref-lighting-set-reflector">reflector</a> adds fill.</p>
+<p><a href="#api/set_black_flag">View set_black_flag in the action catalog →</a></p>
+
+</section>
+<section id="ref-lighting-set-light" class="page sdk-ref" data-nav="ref-session" data-ref-group="Lighting" data-guide="sdk-lighting" data-version="0.3.0" hidden>
+<h1>set_light</h1>
+<!-- status: ready -->
+<!-- lighting/set_light -->
+
+<p>Add a light or adjust one you already placed. In the Record Shop, look at the highlight on XBot’s cheek and the shadow behind the floor lamp. Both frames use 50 mm, f/4, 1/8 s and ISO 100.</p>
+<div class="doc-pair ref-pair"><figure><img src="assets/reference/lighting/set_light-before.jpg?v=9761838bd7" alt="set light · Ambient light" loading="lazy"><figcaption>Ambient light</figcaption></figure><figure><img src="assets/reference/lighting/set_light-after.jpg?v=71b41575c3" alt="set light · 35 W key light" loading="lazy"><figcaption>35 W key light</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;record_shop&#x27;,
+    initial_viewport=&#x27;piano_corner&#x27;,
+    lighting_condition=&#x27;night&#x27;,
+    actor=&#x27;XBot&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=720,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=96,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    cam = env.camera
+    cam.zoom(50)
+    cam.look_at(&quot;head&quot;, (0.33, 0.78))
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(4)
+    cam.set_shutter_speed(&quot;1/8&quot;)
+    before = env.shoot()
+
+    env.lighting.set_light(
+        &quot;key&quot;, distance=1.8, azimuth=40, elevation=25,
+        energy=35, size=1.0, color_temperature=4500,
+    )
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Hard and soft light</h2>
+<p>Increasing the size of the area light softens the shadow under the nose. Position and power stay fixed.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>env.lighting.set_light(&quot;key&quot;, size=0.15)
+before = env.shoot()
+env.lighting.set_light(&quot;key&quot;, size=1.5)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/lighting/set_light_size-before-small.jpg?v=9f2edd19d5" data-full="assets/reference/lighting/set_light_size-before.jpg?v=842f3fca28" alt="set light size · 15 cm source" loading="lazy"><figcaption>15 cm source</figcaption></figure><figure><img src="assets/reference/lighting/set_light_size-after-small.jpg?v=02187ec51d" data-full="assets/reference/lighting/set_light_size-after.jpg?v=edb7b4324f" alt="set light size · 1.5 m source" loading="lazy"><figcaption>1.5 m source</figcaption></figure></div><details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;studio&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=1440,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {&quot;head&quot;: [0, -8, 3]}})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    cam.dolly(1)
+    cam.dolly(0.9)
+    cam.zoom(154)
+    cam.look_at(&quot;head&quot;, (0.50, 0.57))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(5.6)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(400)
+    env.lighting.set_light(&quot;key&quot;, distance=1.25, azimuth=-42,
+                           elevation=32, energy=110, color_temperature=4800)
+
+    # Compare
+    env.lighting.set_light(&quot;key&quot;, size=0.15)
+    before = env.shoot()
+    env.lighting.set_light(&quot;key&quot;, size=1.5)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<p>Explore <a href="#ref-lighting-apply-lighting-preset">ten lighting setups</a> to see where the key, fill and rim lights sit.</p>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.lighting.set_light(device_id, **settings)</code></pre>
+<p>Use <code>env.lighting.set_light("key", energy=25)</code> to change the power of an existing key light. For a new light, also supply <code>distance</code>, <code>azimuth</code> and <code>elevation</code>.</p>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>device_id</td><td>—</td><td>Required</td></tr><tr><td>**settings</td><td>—</td><td>—</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>device_id</td><td>string</td><td>Yes</td><td>minLength=1</td></tr><tr><td>light_type</td><td>string</td><td>No</td><td>minLength=1</td></tr><tr><td>energy</td><td>number</td><td>No</td><td>—</td></tr><tr><td>color_temperature</td><td>number</td><td>No</td><td>—</td></tr><tr><td>size</td><td>number</td><td>No</td><td>—</td></tr><tr><td>distance</td><td>number</td><td>No</td><td>—</td></tr><tr><td>azimuth</td><td>number</td><td>No</td><td>—</td></tr><tr><td>elevation</td><td>number</td><td>No</td><td>—</td></tr><tr><td>enabled</td><td>boolean</td><td>No</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;device_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;light_type&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;energy&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;color_temperature&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;size&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;distance&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;azimuth&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;elevation&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;device_id&quot;
+  ]
+}</code></pre></details>
+<p>Distances and sizes are in metres. The first independent light uses the subject’s head as its pivot. Positive azimuth turns toward the lighting frame’s right axis. Positive elevation raises the light. Both angles use degrees.</p>
+<p>Choose <code>AREA</code>, <code>POINT</code> or <code>SPOT</code> within the host’s <a href="#ref-equipment/portable-devices">portable light inventory</a>. An unrestricted kit defaults to an area light. Energy is in watts and color temperature is in kelvin. Size sets the side length for an area light or radius for a point light. A spot light has no size control.</p>
+<h2>Results and side effects</h2>
+
+<p>A device ID identifies one light across shots. Reuse the ID for partial updates, or pass <code>enabled=False</code> to switch it off. To change its type, remove it first and check the kit for compatible devices.</p>
+<p>Check <code>placement_limited</code> in photographic feedback if the light had to move. If no valid placement fits, handle <a href="#ref-errors-simulation-error">LIGHT_PLACEMENT_BLOCKED</a> and try a different size or direction.</p>
+<h2>Availability</h2>
+<p>Check the current task for availability. This action requires a <a href="#ref-session/initial_placement">placed actor</a>. Compatible equipment includes area, point, spot. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>Creating a new light requires deployment and placement permissions. For changes to an existing light, check the permitted fields for that device.</p>
+<p><a href="#api/set_light">View set_light in the action catalog →</a></p>
+
+</section>
+<section id="ref-lighting-set-reflector" class="page sdk-ref" data-nav="ref-session" data-ref-group="Lighting" data-guide="sdk-lighting" data-version="0.3.0" hidden>
+<h1>set_reflector</h1>
+<!-- status: ready -->
+
+<p>Look at the eye and cheek on the right of the frame. A white panel bounces the key light back into shadow while the camera and lamp stay fixed.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>before = env.shoot()
+env.lighting.set_reflector(&quot;bounce&quot;, width=1.2, height=1.4,
+                           distance=0.52, azimuth=50, elevation=0)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/lighting/set_reflector-before-small.jpg?v=a89bc12dc0" data-full="assets/reference/lighting/set_reflector-before.jpg?v=5bdee8bfe9" alt="set reflector · No reflector" loading="lazy"><figcaption>No reflector</figcaption></figure><figure><img src="assets/reference/lighting/set_reflector-after-small.jpg?v=7d04d2a0fa" data-full="assets/reference/lighting/set_reflector-after.jpg?v=8af603f536" alt="set reflector · White reflector" loading="lazy"><figcaption>White reflector</figcaption></figure></div>
+
+<details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(
+    scene=&#x27;studio&#x27;,
+    actor=&#x27;your_g9_actor&#x27;,
+    initial_placement=&#x27;standing&#x27;,
+    width=1440,
+    seed=42,
+    device=&#x27;gpu&#x27;,
+    preview_preset=&#x27;draft&#x27;,
+    final_preset=&#x27;high&#x27;,
+    final_samples=128,
+    simulation={&#x27;noise&#x27;: False, &#x27;handheld_blur&#x27;: False},
+) as env:
+    env.reset()
+    env.actor.set_pose({&quot;yaw_deg&quot;: 0, &quot;joints&quot;: {&quot;head&quot;: [0, -8, 3]}})
+    cam = env.camera
+    cam.look_at(&quot;head&quot;)
+    cam.dolly(1)
+    cam.dolly(0.9)
+    cam.zoom(154)
+    cam.look_at(&quot;head&quot;, (0.50, 0.57))
+    env.actor.look_at_camera()
+    cam.set_mode(&quot;M&quot;)
+    cam.set_aperture(5.6)
+    cam.set_shutter_speed(&quot;1/60&quot;)
+    cam.set_iso(400)
+    env.lighting.set_light(&quot;key&quot;, distance=1.4, azimuth=-63, elevation=22,
+                           energy=150, size=0.6, color_temperature=4800)
+
+    # Compare
+    before = env.shoot()
+    env.lighting.set_reflector(&quot;bounce&quot;, width=1.2, height=1.4,
+                               distance=0.52, azimuth=50, elevation=0)
+    after = env.shoot()
+    before.image.save(&quot;before.jpg&quot;)
+    after.image.save(&quot;after.jpg&quot;)</code></pre></details>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.lighting.set_reflector(device_id, **settings)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>device_id</td><td>—</td><td>Required</td></tr><tr><td>**settings</td><td>—</td><td>—</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>device_id</td><td>string</td><td>Yes</td><td>minLength=1</td></tr><tr><td>width</td><td>number</td><td>No</td><td>—</td></tr><tr><td>height</td><td>number</td><td>No</td><td>—</td></tr><tr><td>tint</td><td>string</td><td>No</td><td>minLength=1</td></tr><tr><td>roughness</td><td>number</td><td>No</td><td>—</td></tr><tr><td>distance</td><td>number</td><td>No</td><td>—</td></tr><tr><td>azimuth</td><td>number</td><td>No</td><td>—</td></tr><tr><td>elevation</td><td>number</td><td>No</td><td>—</td></tr><tr><td>yaw</td><td>number</td><td>No</td><td>—</td></tr><tr><td>pitch</td><td>number</td><td>No</td><td>—</td></tr><tr><td>roll</td><td>number</td><td>No</td><td>—</td></tr><tr><td>pivot_point</td><td>string</td><td>No</td><td>minLength=1</td></tr><tr><td>enabled</td><td>boolean</td><td>No</td><td>—</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;device_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;width&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;height&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;tint&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;roughness&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;distance&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;azimuth&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;elevation&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;yaw&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;pitch&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;roll&quot;: {
+      &quot;type&quot;: &quot;number&quot;
+    },
+    &quot;pivot_point&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;minLength&quot;: 1
+    },
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;device_id&quot;
+  ]
+}</code></pre></details>
+<p>To place a panel, supply its ID, <code>width</code>, <code>height</code> and <code>distance</code> in metres, plus <code>azimuth</code> and <code>elevation</code> in degrees. It faces the pivot by default. Use <code>yaw</code>, <code>pitch</code> and <code>roll</code> to tilt it. <code>pivot_point</code> can name a body part.</p>
+<h2>Results and side effects</h2>
+
+<p>Choose <code>white</code>, <code>silver</code> or <code>gold</code> for <code>tint</code>. <code>roughness</code> runs from 0 to 1. A reflector has no power setting. It redirects light already in the scene and stays out of the camera view. Reuse its ID to change one field or pass <code>enabled=False</code> to disable it.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>lighting.modifiers</code>. This action requires a <a href="#ref-session/initial_placement">placed actor</a>. Compatible equipment includes reflector. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+<p>Compare this with <a href="#ref-lighting-set-black-flag">negative fill</a>.</p>
+<p><a href="#api/set_reflector">View set_reflector in the action catalog →</a></p>
+
+</section>
+<section id="ref-session-reset" class="page sdk-ref" data-nav="ref-session" data-ref-group="Session controls" data-guide="sdk-loop" data-version="0.3.0" hidden>
+<h1>env.reset</h1>
+<!-- status: ready -->
+<!-- session/reset -->
+
+<p>The host calls <code>reset()</code> to open a fresh scene and render the first preview. To take another preview of the current scene, call <code>env.planner.observe()</code>.</p>
+<h2>Python interface</h2>
+<pre class="python"><code>env.reset()</code></pre>
+
+
+<p>Choose <a href="#ref-session/initial_placement">initial placement</a> when constructing the session.</p>
+<table>
+<thead>
+<tr>
+<th>Starting condition</th>
+<th>First view</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>actor=None</code></td>
+<td>The scene has no rig. The planner cannot add a subject.</td>
+</tr>
+<tr>
+<td>A rig with <code>"deferred"</code> (default)</td>
+<td>The subject stays out of view until a successful pose or staging action places it. AF-C has no subject to track yet.</td>
+</tr>
+<tr>
+<td>A rig with <code>"standing"</code></td>
+<td>The subject starts at the scene’s standing point. Use this for portraits with fixed placement.</td>
+</tr>
+<tr>
+<td>A rig with a <code>set_pose</code> action in <a href="#ref-session/initial_state">initial_state</a></td>
+<td>The host sets the pose before the planner’s task takes effect.</td>
+</tr>
+</tbody>
+</table>
+<h2>Example</h2>
+<p>With the <a href="#docs">XBot asset</a> installed, compare the available actions before and after placing XBot. The default joint task permits placement.</p>
+<pre class="python"><code>from physbooth import PhysBooth
+
+with PhysBooth(actor=&quot;XBot&quot;, preview_preset=&quot;draft&quot;) as env:
+    empty = env.reset()
+    planner = env.planner
+    print(&quot;orbit&quot; in planner.action_schemas())  # False
+    planner.actor.set_pose({&quot;yaw_deg&quot;: 15})
+    portrait = planner.observe()
+    print(&quot;orbit&quot; in planner.action_schemas())  # True</code></pre>
+<h2>Behavior</h2>
+
+<p>The first pose can specify a visible support with <code>target_uv</code> or supply a full SMPL-X pose with translation. A first pose containing just a turn or local joint edits uses the scene’s standing point. The planner needs <code>actor.placement</code> for that first placement.</p>
+<p>Refresh <code>planner.action_schemas()</code> after placement or checkpoint restore. Aiming at a body part, orbiting the subject, subject metering and portrait lights require a placed actor. An earlier checkpoint can return the scene to its empty state.</p>
+<p>Calling <code>reset()</code> again closes the previous worker and discards its checkpoints. The returned observation uses the configured <a href="#ref-session/rendering">preview preset</a> and <a href="#ref-task/observation-policy">observation policy</a>.</p>
+<p><a href="#sdk-loop">Read the related guide →</a></p>
+
+</section>
+<section id="ref-errors-request-error" class="page sdk-ref" data-nav="ref-session" data-ref-group="Exceptions" data-guide="sdk-loop" data-version="0.3.0" hidden>
+<h1>RequestError</h1>
+<!-- status: ready -->
+<!-- errors/request_error -->
+
+<p>Catch <code>RequestError</code> (a <code>ValueError</code>) when the SDK rejects an action batch or malformed checkpoint handle before sending it to Blender. No action in that batch ran.</p>
+<h2>Python interface</h2>
+<pre class="python"><code>RequestError(message, *, code=&#x27;INVALID_REQUEST&#x27;, action_index=None, **details)</code></pre>
+
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>message</td><td>—</td><td>Required</td></tr><tr><td>code</td><td>—</td><td>&#x27;INVALID_REQUEST&#x27;</td></tr><tr><td>action_index</td><td>—</td><td>None</td></tr><tr><td>**details</td><td>—</td><td>—</td></tr></tbody></table>
+<h2>Example</h2>
+<p>The second action omits <code>focal_length</code>. Correct it and submit the whole batch again if you still want both actions.</p>
+<pre class="python"><code>from physbooth import PhysBooth, RequestError
+
+with PhysBooth(actor=None, preview_preset=&quot;draft&quot;) as env:
+    env.reset()
+    try:
+        env.planner.apply([
+            {&quot;action&quot;: &quot;zoom&quot;, &quot;params&quot;: {&quot;focal_length&quot;: 50}},
+            {&quot;action&quot;: &quot;zoom&quot;, &quot;params&quot;: {}},
+        ])
+    except RequestError as exc:
+        print(exc.code, exc.action_index)  # INVALID_REQUEST 1
+        print(exc.to_dict()[&quot;details&quot;])</code></pre>
+<h2>Behavior</h2>
+
+<p>Call <code>exc.to_dict()</code> for the same JSON-compatible fields on both <code>RequestError</code> and <a href="#ref-errors-simulation-error">SimulationError</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code</code></td>
+<td>Machine-readable reason. Use it to decide what to do next.</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>Text to display to the user.</td>
+</tr>
+<tr>
+<td><code>seq</code></td>
+<td>Session request number when assigned.</td>
+</tr>
+<tr>
+<td><code>action_index</code></td>
+<td>Zero-based position in the batch, or <code>None</code> if no individual action was identified.</td>
+</tr>
+<tr>
+<td><code>rolled_back</code></td>
+<td>Whether the worker confirmed a rollback. Local rejections have this set to <code>False</code>.</td>
+</tr>
+<tr>
+<td><code>details</code></td>
+<td>Available constraints, such as <code>parameter</code>, <code>missing</code>, <code>allowed</code>, <code>minimum</code> or <code>maximum</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>For <code>INVALID_REQUEST</code> or <code>INVALID_PARAMETER</code>, check the action name and fields against <code>planner.action_schemas()</code>. For <code>UNSUPPORTED_VALUE</code> or <code>OUT_OF_RANGE</code>, use the allowed choices or bounds in <code>details</code> when present. A request that passes these checks can still fail against the live scene or kit.</p>
+<p><a href="#sdk-loop">Read the related guide →</a></p>
+
+</section>
+<section id="ref-errors-simulation-error" class="page sdk-ref" data-nav="ref-session" data-ref-group="Exceptions" data-guide="sdk-loop" data-version="0.3.0" hidden>
+<h1>SimulationError</h1>
+<!-- status: ready -->
+<!-- errors/simulation_error -->
+
+<p>Catch <code>SimulationError</code> (a <code>RuntimeError</code>) for a rejected operation, invalid checkpoint or interrupted session. Read the <a href="#ref-errors-request-error/behavior">structured fields</a> with <code>exc.to_dict()</code>.</p>
+<h2>Python interface</h2>
+<pre class="python"><code>SimulationError(message, *, code=&#x27;SESSION_CLOSED&#x27;, **kwargs)</code></pre>
+
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>message</td><td>—</td><td>Required</td></tr><tr><td>code</td><td>—</td><td>&#x27;SESSION_CLOSED&#x27;</td></tr><tr><td>**kwargs</td><td>—</td><td>—</td></tr></tbody></table>
+<h2>Example</h2>
+<p>A 24–70 mm lens cannot reach 200 mm. This example tries the longest permitted focal length after the worker confirms that it restored the previous state.</p>
+<pre class="python"><code>from physbooth import Equipment, PhysBooth, SimulationError
+
+kit = Equipment(lens=&quot;standard_24_70_f28&quot;)
+with PhysBooth(actor=None, equipment=kit, preview_preset=&quot;draft&quot;) as env:
+    env.reset()
+    try:
+        env.planner.camera.zoom(200)
+    except SimulationError as exc:
+        if exc.code != &quot;OUT_OF_RANGE&quot; or not exc.rolled_back:
+            raise
+        print(exc.action_index, exc.details[&quot;maximum&quot;])
+        env.planner.camera.zoom(exc.details[&quot;maximum&quot;])</code></pre>
+<h2>Behavior</h2>
+
+<p>When <code>rolled_back=True</code>, the worker restored the entire batch. Include earlier actions again if they are still needed. A false flag alone does not tell you whether an action ran. If the worker connection was lost, reset the session before making a new plan.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Next step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ACTOR_NOT_PLACED</code></td>
+<td>Place the subject if permitted, or have the host <a href="#ref-session/initial_placement">start with a standing subject</a>.</td>
+</tr>
+<tr>
+<td><code>ACTOR_UNAVAILABLE</code>, <code>UNKNOWN_JOINT</code></td>
+<td>Check the selected rig and its available joints.</td>
+</tr>
+<tr>
+<td><code>TASK_PERMISSION_DENIED</code>, <code>ACTION_UNAVAILABLE</code></td>
+<td>Check <code>required_permissions</code> when present and refresh <code>planner.action_schemas()</code>.</td>
+</tr>
+<tr>
+<td><code>OUT_OF_RANGE</code>, <code>UNSUPPORTED_VALUE</code>, <code>UNSUPPORTED_SHUTTER_SPEED</code></td>
+<td>Use the active device’s bounds or allowed values.</td>
+</tr>
+<tr>
+<td><code>EXPOSURE_MODE_CONFLICT</code></td>
+<td>Choose a compatible mode if the task permits it.</td>
+</tr>
+<tr>
+<td><code>FILTER_UNAVAILABLE</code>, <code>FLASH_UNAVAILABLE</code>, <code>LIGHT_DEVICE_UNAVAILABLE</code></td>
+<td>Choose an available device from the <a href="#ref-equipment">host kit</a>.</td>
+</tr>
+<tr>
+<td><code>MISSING_LIGHT_PLACEMENT</code></td>
+<td>Supply the missing placement fields for the new light.</td>
+</tr>
+<tr>
+<td><code>LIGHT_PLACEMENT_BLOCKED</code></td>
+<td>Try another angle, distance or size.</td>
+</tr>
+</tbody>
+</table>
+<h2>Checkpoints and replay</h2>
+<p>Pass the handle from <code>save_state()</code> unchanged. A malformed handle raises <a href="#ref-errors-request-error">RequestError</a>. The SDK rejects an already released handle (<code>CHECKPOINT_EXPIRED</code>) or an unrecognized handle (<code>CHECKPOINT_UNKNOWN</code>) before dispatch. Restoring across a task switch raises <code>CHECKPOINT_TASK_MISMATCH</code>.</p>
+<p><a href="#sdk-replay">Replay</a> checks recorded rejections against the event history. A cross-task restore can be skipped only when the log confirms the checkpoint belongs to an earlier task. Ambiguous outcomes stop replay.</p>
+<p><a href="#sdk-loop">Read the related guide →</a></p>
 
 </section>
 <!-- End SDK reference -->
@@ -1519,17 +3539,25 @@ if &quot;set_white_balance&quot; in planner.action_schemas():
     <div class="reference">
       <h2>Session</h2>
       <dl>
-        <dt>env.reset()</dt><dd>Initialize the scene and return the first observation.</dd>
-        <dt>planner.step(actions)</dt><dd>Apply a permitted action batch and return a fresh observation with execution feedback.</dd>
-        <dt>planner.observe()</dt><dd>Capture a preview with camera readings and a viewfinder image.</dd>
+        <dt>env.reset()</dt><dd>Return the <a href="#ref-session-reset">first observation</a>. With deferred placement, a rig waits for its first pose unless the host has already set one up.</dd>
+        <dt>planner.step(actions)</dt><dd>Apply up to 128 actions and return a preview. The photographic policy includes receipts. For failures, inspect <a href="#ref-errors-request-error/behavior">structured feedback</a>.</dd>
+        <dt>planner.observe()</dt><dd>Capture a preview. The <a href="#ref-task/observation-policy">observation policy</a> controls access to camera readings.</dd>
         <dt>planner.shoot()</dt><dd>Take the photograph using the final render preset. Access the clean RGB output through <code>.image</code>.</dd>
         <dt>env.save_state()</dt><dd>Keep a checkpoint. Use <code>env.restore_state(checkpoint)</code> within the same task, then <code>env.release_state(checkpoint)</code>.</dd>
       </dl>
       <h2>Staging and composition</h2>
       <dl>
-        <dt>planner.actor.set_pose({"yaw_deg": -20})</dt><dd>Turn the subject. Direct joint rotations use local XYZ Euler angles in degrees. The 21 SMPL-X body rotations use axis-angle vectors in radians. For a canonical pose, choose <code>support="auto"</code>, <code>"standing"</code>, <code>"seated"</code> or <code>"none"</code> for visual contact fitting.</dd>
+        <dt>planner.actor.set_pose({"yaw_deg": -20})</dt><dd>Place or turn the subject. Direct joint rotations use local XYZ Euler angles in degrees. The 21 SMPL-X body rotations use axis-angle vectors in radians. For a canonical pose, choose <code>support="auto"</code>, <code>"standing"</code>, <code>"seated"</code> or <code>"none"</code> for visual contact fitting.</dd>
         <dt>planner.camera.zoom(55)</dt><dd>Set focal length in millimeters within the current lens range.</dd>
-        <dt>planner.camera.look_at("head", (0.45, 0.68))</dt><dd>Aim at a body part and place it at the specified normalized image coordinates.</dd>
+        <dt>planner.camera.look_at("head", (0.45, 0.68))</dt><dd>Frame a placed subject using normalized coordinates measured from the bottom left.</dd>
+      </dl>
+      <h2>Focus, filters and color</h2>
+      <dl>
+        <dt>planner.camera.focus_uv((0.45, 0.68))</dt><dd><a href="#ref-camera-focus-uv">Focus once</a> at an image point. A miss leaves focus unchanged.</dd>
+        <dt>planner.camera.set_focus_distance(2.5)</dt><dd>Hold a <a href="#ref-camera-set-focus-distance">fixed distance</a> from the camera in metres. Resume tracking with <code>set_auto_focus(True)</code>.</dd>
+        <dt>planner.camera.set_nd_filter(3)</dt><dd>Fit a <a href="#ref-camera-set-nd-filter">three-stop ND filter</a>. Use <code>Equipment(filters="all")</code> to try both filters. This kit has no portable lights unless you <a href="#ref-equipment/portable-devices">add them</a>.</dd>
+        <dt>planner.camera.set_diffusion_filter("black_mist", "1/4")</dt><dd>Soften highlights with <a href="#ref-camera-set-diffusion-filter">diffusion</a>. It can be combined with ND.</dd>
+        <dt>planner.camera.set_white_balance(kelvin=4200)</dt><dd>Set <a href="#ref-camera-set-white-balance">white balance</a> with the ISP enabled. Use <code>mode="auto"</code> to estimate it per capture.</dd>
       </dl>
       <h2>Lighting and exposure</h2>
       <dl>
@@ -1547,7 +3575,7 @@ if &quot;set_white_balance&quot; in planner.action_schemas():
   <section id="tasks" data-nav="guides" hidden class="page">
     <div class="kicker">Experiment design</div>
     <h1>Choose a task</h1>
-    <p>Pick a preset to see what your planner can change. Run the example to list the available actions.</p>
+    <p>Pick a preset to see what your planner can change. The host <a href="#ref-session/initial_placement">places XBot at startup</a> so the same portrait works across tasks.</p>
     <div class="task-panel">
       <div id="choices" role="group" aria-label="Select a task"></div>
       <div aria-live="polite"><h2 id="task-title"></h2><p id="task-info"></p><pre><code id="task-code"></code></pre><a id="task-reference" href="#ref-task/joint">View preset permissions →</a></div>
@@ -1556,7 +3584,7 @@ if &quot;set_white_balance&quot; in planner.action_schemas():
   <section id="gallery" data-nav="scene" hidden class="page">
     <div class="kicker">Scene gallery</div>
     <h1>Day and night</h1>
-    <p>Compare the same viewpoint under two lighting conditions in eight of the 34 scenes. These are PhysBooth renders. </p>
+    <p>Compare eight pairs of SDK captures. The <a href="#scene">360° viewer</a> includes all ten scenes with day and night lighting.</p>
     <div class="gallery-controls">
       <select id="location" aria-label="Scene"></select>
       <div role="group" aria-label="Lighting condition"><button aria-pressed="true">Day</button><button aria-pressed="false">Night</button></div>

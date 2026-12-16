@@ -1,7 +1,12 @@
-<!-- status: draft -->
-<!-- actor/set_subject_gaze_to_camera -->
+<!-- status: ready -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Aim both eyes at the current camera without moving the head.
+
+<p class="rig-requirement"><strong>Requires Genesis 9 (G9)</strong> Place a <a href="#ref-session/actor">G9 actor</a> with independently controllable eyes and enable <a href="#ref-task/actor.gaze"><code>actor.gaze</code></a>. XBot and YBot do not support this action.</p>
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -11,24 +16,16 @@
 
 {{parameters}}
 
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
-
-{{diagram}}
-
-## Example
-
-{{example}}
-
-{{comparison}}
-
 ## Results and side effects
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+This is a one-time adjustment. After moving the camera, call `env.actor.look_at_camera()` again to reestablish eye contact. A turn beyond 30° from either eye’s neutral direction leaves the eyes unchanged. Turn the head closer to the lens before retrying.
 
 ## Availability
 
 {{permissions}}
+
+The action is available only for a Genesis 9 (G9) rig. Both eye bones (`l_eye` and `r_eye`) must be independently controllable.
 
 {{related}}

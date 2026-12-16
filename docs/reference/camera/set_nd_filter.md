@@ -1,5 +1,10 @@
 <!-- status: ready -->
-Use neutral density to admit less light while keeping the chosen aperture. In aperture priority this can give a longer shutter time.
+
+On a daytime Hong Kong street, compare traffic with and without a five-stop filter. Aperture priority lengthens the exposure to compensate for the light lost through the filter.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -10,12 +15,6 @@ Use neutral density to admit less light while keeping the chosen aperture. In ap
 {{parameters}}
 
 Choose 1–10 whole stops. Zero removes the filter. Each stop halves the incident light.
-
-## Example
-
-Start a joint session with `Equipment(filters="all")` and call `env.reset()` first.
-
-{{example}}
 
 ## Results and side effects
 
