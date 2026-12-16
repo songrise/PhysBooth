@@ -79,6 +79,23 @@ task = Task(
 - 便携灯用唯一 ID 指定 `area`、`point` 或 `spot`，支持 `power_w`、`cct_k`，前两类还支持 `size_m`。引擎功率上限为 200 W。反光板和黑旗用 `reflector` 和 `black_flag`，尺寸为宽高二元组。可通过 `surfaces` 限定反光板表面。
 - 灯光预设按灯型匹配清单，优先匹配同名设备。设备不足时不提供相应预设。多设备共用工具的参数范围涵盖候选设备，执行时还会逐台核验功率、色温和尺寸，包括组调光的结果。任一动作越界会使整批回退。
 
+## 手动与单次对焦
+
+任务允许控制 `camera.focus` 时，Planner 可调用以下接口。
+
+```python
+p = env.planner
+if "focus_uv" in p.action_schemas():
+    p.camera.set_focus_distance(2.5)       # 沿光轴的距离，单位为米
+    result = p.camera.focus_uv((0.35, 0.42))
+    obs = p.observe()
+    p.camera.set_auto_focus(True)          # 恢复 AF-C
+```
+
+两种调整成功后都进入 MF。移动或变焦时保持相对于相机的对焦距离。UV 与点测光一致，坐标范围为 [0, 1]，原点在画面左下角，不含状态栏。JSON 动作参数分别为 `distance_m` 和 `uv_point`。未命中或无法可靠定位时保留原有模式和距离，摄影反馈返回 `applied=False` 和 `reason="target_unavailable"`。对焦不改变测光参考或 AEL。
+
+`camera_only`、`joint` 和 `available_light` 默认允许手动对焦。`composition_only` 保持自动对焦。如需在构图时开放手动对焦，可用 `Task(controllable=["camera"], automatic=["exposure.shutter"])`。
+
 ## 白平衡
 
 白平衡按独立权限 `isp.white_balance` 控制。默认手动 6500 K 保留原有相机增益。可在初始化时指定色温，或传入 `{"mode": "auto"}` 逐张自动估计。

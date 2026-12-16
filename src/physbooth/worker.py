@@ -45,6 +45,8 @@ def receipt(action, value):
             )
         if action == "set_subject_gaze_to_camera":
             result.update(pick(value["eye_gaze"], "applied reason"))
+        if action in ("focus_uv", "set_focus_distance"):
+            result.update(pick(value, "applied reason"))
         if action == "set_pose":
             result.update(pick(value, "applied"))
     return result

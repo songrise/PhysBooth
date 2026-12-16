@@ -868,6 +868,30 @@ class PhotographerAPI:
             "camera_state": self.composed_manager.camera_wrapper.get_state_dict(),
         }
 
+    def set_focus_distance(self, distance_m):
+        """Explicit MF overrides a focus object only after acquiring a distance."""
+        wrapper = self.composed_manager.camera_wrapper
+        dof = wrapper.camera_data.dof
+        if not dof.use_dof:
+            raise ValueError("Manual focus requires depth of field")
+        if (type(distance_m) not in (int, float) or not math.isfinite(distance_m)
+                or not 0 < distance_m <= dof.bl_rna.properties["focus_distance"].hard_max):
+            raise ValueError("Focus distance must be a positive finite distance in metres")
+        wrapper.set_focus_distance(distance_m, apply=True)
+        dof.focus_object = None
+        self.set_auto_focus(False)
+        return {"applied": True}
+
+    def focus_uv(self, uv_point):
+        """Acquire one plane without touching metering, AEL or subject tracking on failure."""
+        from .camera_meter_target import focus_depth
+        scene = self.composed_manager.scene_manager.scene
+        bpy.context.view_layer.update()
+        depth = focus_depth(scene, uv_point)
+        if depth is None:
+            return {"applied": False, "reason": "target_unavailable"}
+        return self.set_focus_distance(depth)
+
     def set_ae_lock(self, locked):
         """Lock/unlock the meter reference independently of camera mode."""
         if type(locked) is not bool:raise ValueError('locked must be boolean')

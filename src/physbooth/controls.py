@@ -82,6 +82,14 @@ class Camera(Controls):
     def set_auto_focus(self, enabled):
         return self._run("set_auto_focus", enabled=enabled)
 
+    def set_focus_distance(self, distance_m: float):
+        """Switch to MF at a positive optical-axis distance in metres."""
+        return self._run("set_focus_distance", distance_m=distance_m)
+
+    def focus_uv(self, uv):
+        """Focus once at bottom-left image UV. Keep current focus on a miss."""
+        return self._run("focus_uv", uv_point=uv)
+
     def meter_uv(self, uv, **options):
         return self._run("camera_meter_uv", uv_point=uv, **options)
 

@@ -1,4 +1,4 @@
-"""Scene-bound spot locators. Geometry queries never meter or adjust exposure.
+"""Scene-bound spot and focus locators. Geometry queries never adjust exposure.
 
 UV is bottom-left throughout. Unsupported/ambiguous geometry is deliberately
 unavailable after reframing; a stale screen coordinate is never a substitute.
@@ -75,24 +75,31 @@ def _ray(scene, uv=None, target=None, target_object=None):
     from mathutils import Vector
     from physbooth._engine.scene_visibility import camera_surface_kind
     camera = scene.camera
-    origin = camera.matrix_world.translation.copy()
+    # Blender camera projection ignores object scale. Clip planes are axial,
+    # even for points away from the centre of the image.
+    world = camera.matrix_world.normalized()
+    origin = world.translation.copy()
     if target is None or camera.data.type == 'ORTHO':
         frame = camera.data.view_frame(scene=scene)
         lo = Vector((min(v.x for v in frame), min(v.y for v in frame), frame[0].z))
         hi = Vector((max(v.x for v in frame), max(v.y for v in frame), frame[0].z))
         local = Vector((lo.x+(hi.x-lo.x)*uv[0], lo.y+(hi.y-lo.y)*uv[1], lo.z))
         if camera.data.type == 'ORTHO':
-            origin = camera.matrix_world @ Vector((local.x, local.y, 0))
-            direction = camera.matrix_world.to_3x3() @ Vector((0, 0, -1))
+            origin = world @ Vector((local.x, local.y, 0))
+            direction = -world.col[2].xyz
         elif camera.data.type == 'PERSP':
-            direction = camera.matrix_world.to_3x3() @ local
+            direction = world.to_3x3() @ local
         else:
             return None, 'unsupported_projection'
     else:
         direction = Vector(target)-origin
     direction.normalize()
+    forward = -world.col[2].xyz
+    cosine = direction.dot(forward)
+    if cosine <= 0:
+        return None, 'out_of_view'
     initial = origin.copy()
-    limit = float(camera.data.clip_end)
+    limit = float(camera.data.clip_end) / cosine
     depsgraph = bpy.context.evaluated_depsgraph_get()
     for _ in range(64):
         remaining = limit-(origin-initial).length
@@ -104,8 +111,7 @@ def _ray(scene, uv=None, target=None, target_object=None):
         obj = evaluated.original
         kind = camera_surface_kind(evaluated)
         if _visible(obj, scene) and kind != 'ignored':
-            local_hit = camera.matrix_world.inverted() @ point
-            if -local_hit.z < camera.data.clip_start:
+            if (point - initial).dot(forward) < camera.data.clip_start:
                 origin = point+direction*1e-5
                 continue
             if kind == 'uncertain':
@@ -127,6 +133,16 @@ def _ray(scene, uv=None, target=None, target_object=None):
                     return (target_object, world_point, int(face), target_object.matrix_world.copy()), None
         origin = point+direction*1e-5
     return None, 'ray_limit'
+
+
+def focus_depth(scene, uv):
+    """Return axial focus distance without creating a persistent metering anchor."""
+    hit, _ = _ray(scene, uv=uv)
+    if hit is None:
+        return None
+    world = scene.camera.matrix_world
+    depth = (hit[1] - world.translation).dot(-world.col[2].xyz.normalized())
+    return depth if math.isfinite(depth) and depth > 0 else None
 
 
 def make_reference(scene, method, uv_point=None, *, origin='automatic'):

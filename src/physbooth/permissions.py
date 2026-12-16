@@ -19,6 +19,8 @@ REQUIRES = {
     "look_at_body_part": "camera.orientation",
     "rule_of_thirds": "camera.orientation",
     "set_auto_focus": "camera.focus",
+    "set_focus_distance": "camera.focus",
+    "focus_uv": "camera.focus",
     "set_subject_gaze_to_camera": "actor.gaze",
     "set_camera_mode": "exposure.mode",
     "set_iso": "exposure.iso",

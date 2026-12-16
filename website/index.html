@@ -1121,7 +1121,7 @@ with PhysBooth(actor=&quot;XBot&quot;, equipment=kit) as env:
 <div data-key="camera.position"><dt><a href="#ref-task/camera.position">camera.position</a><small>camera </small></dt><dd><p>Translate the camera. Orbit also requires orientation.</p></dd></div>
 <div data-key="camera.orientation"><dt><a href="#ref-task/camera.orientation">camera.orientation</a><small>camera </small></dt><dd><p>Pan, tilt, roll and aim at a subject.</p></dd></div>
 <div data-key="camera.focal_length"><dt><a href="#ref-task/camera.focal_length">camera.focal_length</a><small>camera </small></dt><dd><p>Change focal length within the available lens range.</p></dd></div>
-<div data-key="camera.focus"><dt><a href="#ref-task/camera.focus">camera.focus</a><small>camera <code>auto</code></small></dt><dd><p>Toggle autofocus. Automatic focus enables continuous tracking. Fixed focus samples the initial distance and disables tracking.</p></dd></div>
+<div data-key="camera.focus"><dt><a href="#ref-task/camera.focus">camera.focus</a><small>camera <code>auto</code></small></dt><dd><p>Choose continuous subject autofocus, lock the current distance, set a manual distance or focus once at image UV. Automatic permission enables continuous tracking. Fixed permission holds the distance.</p></dd></div>
 <div data-key="isp.white_balance"><dt><a href="#ref-task/isp.white_balance">isp.white_balance</a><small>isp </small></dt><dd><p>Choose a manual temperature or automatic white balance when the ISP is enabled.</p></dd></div>
 <div data-key="exposure.mode"><dt><a href="#ref-task/exposure.mode">exposure.mode</a><small>exposure </small></dt><dd><p>Choose among the compatible exposure modes.</p></dd></div>
 <div data-key="exposure.aperture"><dt><a href="#ref-task/exposure.aperture">exposure.aperture</a><small>exposure <code>auto</code></small></dt><dd><p>Adjust the f-number on a variable lens. Automatic aperture requires S.</p></dd></div>
@@ -1202,6 +1202,55 @@ with PhysBooth(actor=&quot;XBot&quot;, task=task) as env:
     shutter: auto
 </code></pre>
 </section>
+<section id="ref-camera-focus-uv" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>focus_uv</h1>
+<!-- status: ready -->
+<!-- camera/focus_uv -->
+
+<p>Choose a point in the image to focus once, then hold that distance while reframing.</p>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.focus_uv(uv)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>uv</td><td>—</td><td>Required</td></tr></tbody></table>
+<p>Python <code>uv</code> maps to <code>uv_point</code> in the action.</p>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>uv_point</td><td>array</td><td>Yes</td><td>minItems=2 · maxItems=2</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;uv_point&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;minItems&quot;: 2,
+      &quot;maxItems&quot;: 2,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;number&quot;,
+        &quot;minimum&quot;: 0,
+        &quot;maximum&quot;: 1
+      }
+    }
+  },
+  &quot;required&quot;: [
+    &quot;uv_point&quot;
+  ],
+  &quot;description&quot;: &quot;Focus once on a visible surface at normalized image UV (bottom-left origin). Success locks the distance in MF. A miss leaves focus unchanged.&quot;
+}</code></pre></details>
+<p>Pass <code>uv</code> in Python or <code>uv_point</code> in an action record. The image excludes the viewfinder strip. Both coordinates range from 0 to 1, with the origin at bottom left. The centre is <code>(0.5, 0.5)</code>. The simulator uses the nominal camera view and the same surface visibility checks as spot metering.</p>
+<h2>Example</h2>
+<pre class="python"><code>p = env.planner
+if &quot;focus_uv&quot; in p.action_schemas():
+    result = p.camera.focus_uv((0.35, 0.42))
+    if result is not None and not result[&quot;applied&quot;]:
+        print(result[&quot;reason&quot;])
+    frame = p.observe()</code></pre>
+<h2>Results and side effects</h2>
+
+<p>On success the photographic receipt includes <code>applied=True</code>. The camera switches to MF at the surface's axial depth. It tracks neither the selected object nor its screen position. A miss or uncertain surface returns <code>applied=False</code> and <code>reason="target_unavailable"</code>, preserving focus. The action leaves exposure metering and AE lock unchanged. Use <code>set_auto_focus(True)</code> to resume subject tracking.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>camera.focus</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+
+<p><a href="#api/focus_uv">View focus_uv in the action catalog →</a></p>
+
+</section>
 <section id="ref-camera-set-diffusion-filter" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
 <h1>set_diffusion_filter</h1>
 <!-- status: ready -->
@@ -1269,6 +1318,48 @@ env.camera.set_diffusion_filter(&quot;off&quot;)</code></pre>
 <p>Required controls include <code>exposure.diffusion</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
 
 <p><a href="#api/set_diffusion_filter">View set_diffusion_filter in the action catalog →</a></p>
+
+</section>
+<section id="ref-camera-set-focus-distance" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>
+<h1>set_focus_distance</h1>
+<!-- status: ready -->
+<!-- camera/set_focus_distance -->
+
+<p>Set a fixed focus plane, for example to wait for a person to walk into focus.</p>
+<h2>Calling the action</h2>
+<pre class="python"><code>env.planner.camera.set_focus_distance(distance_m: float)</code></pre>
+<h2>Parameters</h2>
+<table><thead><tr><th scope="col">Python argument</th><th scope="col">Annotation</th><th scope="col">Default</th></tr></thead><tbody><tr><td>distance_m</td><td>float</td><td>Required</td></tr></tbody></table>
+<table><thead><tr><th scope="col">JSON parameter</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Schema limits</th></tr></thead><tbody><tr><td>distance_m</td><td>number</td><td>Yes</td><td>exclusiveMinimum=0</td></tr></tbody></table>
+<details class="signature"><summary>Base JSON schema</summary><pre class="json"><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;distance_m&quot;: {
+      &quot;type&quot;: &quot;number&quot;,
+      &quot;exclusiveMinimum&quot;: 0
+    }
+  },
+  &quot;required&quot;: [
+    &quot;distance_m&quot;
+  ],
+  &quot;description&quot;: &quot;Set MF at a fixed distance along the optical axis in metres.&quot;
+}</code></pre></details>
+<p>Pass a positive finite distance in metres along the optical axis. The distance is measured from the camera to the plane perpendicular to that axis. It is independent of the lens focal length in millimetres.</p>
+<h2>Example</h2>
+<pre class="python"><code>p = env.planner
+if &quot;set_focus_distance&quot; in p.action_schemas():
+    p.camera.set_focus_distance(2.5)
+    frame = p.observe()
+    print(frame.camera.get(&quot;focus_distance&quot;))
+    p.camera.set_auto_focus(True)</code></pre>
+<h2>Results and side effects</h2>
+
+<p>Success selects MF. Moving the camera or changing focal length keeps the same distance relative to the camera. Use <code>set_auto_focus(True)</code> to resume continuous subject focus. Photographic observations include <code>focus_mode</code> and <code>focus_distance</code>.</p>
+<h2>Availability</h2>
+<p>Required controls include <code>camera.focus</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
+
+<p><a href="#api/set_focus_distance">View set_focus_distance in the action catalog →</a></p>
 
 </section>
 <section id="ref-camera-set-nd-filter" class="page sdk-ref" data-nav="ref-session" data-ref-group="Camera" data-guide="sdk-camera" data-version="0.3.0" hidden>

@@ -388,6 +388,40 @@
       "enabled"
     ]
   },
+  "set_focus_distance": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "distance_m": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "required": [
+      "distance_m"
+    ],
+    "description": "Set MF at a fixed distance along the optical axis in metres."
+  },
+  "focus_uv": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "uv_point": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "required": [
+      "uv_point"
+    ],
+    "description": "Focus once on a visible surface at normalized image UV (bottom-left origin). Success locks the distance in MF. A miss leaves focus unchanged."
+  },
   "adjust_exposure_compensation": {
     "type": "object",
     "additionalProperties": false,

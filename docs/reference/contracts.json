@@ -451,6 +451,46 @@
     },
     "title": "dolly_zoom"
   },
+  "camera/focus_uv": {
+    "aliases": {
+      "uv": "uv_point"
+    },
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "uv": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.focus"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "description": "Focus once on a visible surface at normalized image UV (bottom-left origin). Success locks the distance in MF. A miss leaves focus unchanged.",
+      "properties": {
+        "uv_point": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "uv_point"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.focus_uv(uv)",
+    "title": "focus_uv"
+  },
   "camera/look_at_body_part": {
     "aliases": {
       "uv": "screen_pos_2d"
@@ -976,6 +1016,38 @@
     },
     "signature": "env.planner.camera.set_exposure_motion(**settings)",
     "title": "set_exposure_motion"
+  },
+  "camera/set_focus_distance": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "distance_m": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "float"
+      }
+    },
+    "requires": [
+      "camera.focus"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "description": "Set MF at a fixed distance along the optical axis in metres.",
+      "properties": {
+        "distance_m": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "distance_m"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_focus_distance(distance_m: float)",
+    "title": "set_focus_distance"
   },
   "camera/set_iso": {
     "aliases": {},

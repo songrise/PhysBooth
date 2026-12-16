@@ -88,6 +88,26 @@ A dictionary, YAML or JSON file also works. Try `PhysBooth.from_config("examples
 
 Setting `sensor=False` disables noise and ISP automatically. Explicitly enabling either in this mode raises an error. Metering, optical effects, flash and intentional camera motion stay available. The previous top-level `handheld_blur` and `motion_blur` keywords still work. Conflicting values in the two forms raise an error.
 
+### Focus
+
+When the task grants `camera.focus`, the planner can set a distance or focus
+once at an image point. Each successful adjustment selects MF. Moving the
+camera or zooming holds the distance relative to the camera. Use the
+photographic observation's `focus_mode` and `focus_distance` to inspect it.
+
+```python
+p = env.planner
+if "focus_uv" in p.action_schemas():
+    p.camera.set_focus_distance(2.5)       # metres along the optical axis
+    result = p.camera.focus_uv((.35, .42))  # normalized, bottom-left origin
+    frame = p.observe()
+    p.camera.set_auto_focus(True)          # resume continuous subject focus
+```
+
+A miss leaves the previous focus intact. The photographic receipt reports
+`applied=False` and `reason="target_unavailable"`. Focusing never requests
+exposure metering. Under the RGB-only policy the calls return no receipts.
+
 ### White balance
 
 With the ISP enabled, manual 6500 K preserves the default color response. For a

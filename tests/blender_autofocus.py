@@ -56,6 +56,45 @@ class AutofocusTests(unittest.TestCase):
                 depth = (head - self.cam.location).dot(axis)
                 self.assertAlmostEqual(self.dof.focus_distance, depth, places=5)
 
+    def test_uv_uses_axial_distance_and_ignores_hidden_geometry(self):
+        # A small off-axis patch at a known depth exercises projection, UV
+        # orientation, object scale and the distinction from radial range.
+        scene = bpy.context.scene
+        self.cam.scale = (1.6, 0.7, 1.3)
+        self.cam.data.shift_x = 0.04
+        bpy.context.view_layer.update()
+        world = self.cam.matrix_world.normalized()
+        frame = self.cam.data.view_frame(scene=scene)
+        uv = (.78, .85)
+        x, y = ([v[i] for v in frame] for i in range(2))
+        for z in (1.5, 0.9):
+            local = Vector((min(x) + uv[0]*(max(x)-min(x)),
+                            min(y) + uv[1]*(max(y)-min(y)), frame[0].z))
+            bpy.ops.mesh.primitive_plane_add(size=.07, location=world @ (local * (-z/local.z)),
+                                             rotation=self.cam.rotation_euler)
+            bpy.context.object.hide_render = z < 1
+        from physbooth._engine.camera_exposure import read_state
+        before = read_state(scene)
+        self.assertTrue(self.api.focus_uv(uv)["applied"])
+        self.assertIsNone(self.dof.focus_object)
+        self.assertAlmostEqual(self.dof.focus_distance, 1.5, places=5)
+        self.assertFalse(self.cam.data["a3pose_auto_focus_enabled"])
+        self.assertEqual(read_state(scene), before)
+
+    def test_miss_preserves_mode_distance_and_focus_object(self):
+        self.cam.data.clip_end = .5
+        distance = self.dof.focus_distance
+        for enabled in (True, False):
+            self.api.set_auto_focus(enabled)
+            self.assertEqual(self.api.focus_uv((.5, .5)),
+                             {"applied": False, "reason": "target_unavailable"})
+            self.assertEqual(self.cam.data["a3pose_auto_focus_enabled"], enabled)
+            self.assertEqual(self.dof.focus_object, self.target)
+            self.assertEqual(self.dof.focus_distance, distance)
+        self.api.set_focus_distance(2.5)
+        self.assertIsNone(self.dof.focus_object)
+        self.assertAlmostEqual(self.dof.focus_distance, 2.5)
+
     def test_keep_authored_focus_until_acquisition(self):
         self.api.set_auto_focus(False)
         self.api._apply_auto_focus()

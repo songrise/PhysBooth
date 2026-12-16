@@ -30,7 +30,7 @@ actor.gaze | actor | Permit gaze control. The dedicated gaze action requires a G
 camera.position | camera | Translate the camera. Orbit also requires orientation.
 camera.orientation | camera | Pan, tilt, roll and aim at a subject.
 camera.focal_length | camera | Change focal length within the available lens range.
-camera.focus | camera | Toggle autofocus. Automatic focus enables continuous tracking. Fixed focus samples the initial distance and disables tracking.
+camera.focus | camera | Choose continuous subject autofocus, lock the current distance, set a manual distance or focus once at image UV. Automatic permission enables continuous tracking. Fixed permission holds the distance.
 isp.white_balance | isp | Choose a manual temperature or automatic white balance when the ISP is enabled.
 exposure.mode | exposure | Choose among the compatible exposure modes.
 exposure.aperture | exposure | Adjust the f-number on a variable lens. Automatic aperture requires S.

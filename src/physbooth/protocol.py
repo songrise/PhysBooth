@@ -34,6 +34,8 @@ _FIELDS = {
     "set_shutter_speed": "speed",
     "set_ae_lock": "locked",
     "set_auto_focus": "enabled",
+    "set_focus_distance": "distance_m",
+    "focus_uv": "uv_point",
     "adjust_exposure_compensation": "ev_compensation",
     "set_camera_flash": "enabled? output_level? sync? ttl_enabled?",
     "set_exposure_motion": "enabled? zoom_delta_mm? pan_delta_deg? tilt_delta_deg? roll_delta_deg?",
@@ -157,6 +159,13 @@ def action_schemas():
         for action, fields in _FIELDS.items()
     }
 
+    manual = specs["set_focus_distance"]
+    manual["description"] = "Set MF at a fixed distance along the optical axis in metres."
+    manual["properties"]["distance_m"]["exclusiveMinimum"] = 0
+    specs["focus_uv"]["description"] = (
+        "Focus once on a visible surface at normalized image UV (bottom-left origin). "
+        "Success locks the distance in MF. A miss leaves focus unchanged."
+    )
     wb = specs["set_white_balance"]
     wb["properties"]["mode"]["enum"] = ["auto", "manual"]
     wb.update({
@@ -193,9 +202,9 @@ def _valid(value, field):
             and all(_valid(x, field["items"]) for x in value)
         )
     if kind == "number":
-        return number(value) and field.get("minimum", -math.inf) <= value <= field.get(
-            "maximum", math.inf
-        )
+        return (number(value)
+                and field.get("minimum", -math.inf) <= value <= field.get("maximum", math.inf)
+                and value > field.get("exclusiveMinimum", -math.inf))
     if kind == "string":
         return isinstance(value, str) and bool(value.strip())
     if kind == "object":
