@@ -98,6 +98,10 @@ if "focus_uv" in p.action_schemas():
 
 `camera_only`、`joint` 和 `available_light` 默认允许手动对焦。`composition_only` 保持自动对焦。如需在构图时开放手动对焦，可用 `Task(controllable=["camera"], automatic=["exposure.shutter"])`。
 
+各镜头的最近对焦距离由模拟器内部限制。目标太近时，AF-C 持续跟踪，手动距离和 UV 对焦则进入 MF 并停在近端。受限时相机读数包含 `focus_limited=True`，`focus_distance` 为 `None`。这与 UV 未命中时原样保留对焦状态不同。
+
+全画幅和 APS-C 可在初始化时通过 `Equipment(lens="prime_85_f14")` 选择[镜头型号](reference/equipment.md#lens-profiles)。各镜头自动模拟轻微暗角，收小光圈可减弱边缘失光。点测光、MULTI 和 TTL 预闪均考虑该效果。
+
 ## 白平衡
 
 白平衡按独立权限 `isp.white_balance` 控制。默认手动 6500 K 保留原有相机增益。可在初始化时指定色温，或传入 `{"mode": "auto"}` 逐张自动估计。

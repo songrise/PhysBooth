@@ -141,6 +141,8 @@ def capture_camera_readout(scene, metadata):
     autofocus = data.get('a3pose_auto_focus_enabled', True) if hasattr(data, 'get') else True
     result['schema_version'] = 3
     result['focus_mode'] = 'AF-C' if autofocus else 'MF'
+    if hasattr(data, 'get') and data.get('pb_focus_limited', False):
+        result['focus_limited'] = True
     result['focus_distance'] = _number(getattr(dof, 'focus_distance', None), positive=True)
     from physbooth._engine.camera_meter_target import resolve_reference
     result['meter_overlay'] = resolve_reference(scene, result.get('meter_reference'))

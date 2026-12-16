@@ -26,7 +26,18 @@ Sensor parameters are based on the Sony A7 for full frame, Sony A6000 for APS-C 
 
 ## Lens profiles
 
-The `full_frame` and `aps_c` bodies accept `generic_zoom` (default), `standard_24_70_f28`, `prime_35_f18` and `prime_50_f14`. Each lens has an approximate base PSF for diffraction, aberration and weak scatter. Added diffusion extends this PSF. The profiles use generic coefficients without calibration to a particular product.
+The `full_frame` and `aps_c` bodies share these profiles. Select one at initialization with `Equipment(lens="prime_85_f14")`.
+
+| Lens family | Profiles |
+|---|---|
+| General purpose | `generic_zoom` (default) |
+| Constant maximum aperture zooms | `ultrawide_16_35_f28`, `standard_24_70_f28`, `telephoto_70_200_f28` |
+| Fixed focal length | `prime_24_f14`, `prime_35_f18`, `prime_50_f14`, `prime_85_f14`, `prime_135_f18` |
+| Close focus | `macro_100_f28` |
+
+Lens profiles apply a near focus limit and mild optical vignetting automatically. Stopping down reduces corner falloff. APS-C captures the central region of the lens image circle. The macro profile models closer focusing without specifying a reproduction ratio.
+
+Each lens has an approximate base PSF for diffraction, aberration and weak scatter. Added diffusion extends this PSF. The profiles use generic coefficients without calibration to a particular product.
 
 The `smartphone` body uses `phone_dual_zoom`. The simulator approximates the two rear cameras with one sensor. Focal length and aperture vary continuously between the two endpoints. This model omits sensor switching, parallax and digital cropping.
 

@@ -48,7 +48,7 @@ def receipt(action, value):
         if action == "set_subject_gaze_to_camera":
             result.update(pick(value["eye_gaze"], "applied reason"))
         if action in ("focus_uv", "set_focus_distance"):
-            result.update(pick(value, "applied reason"))
+            result.update(pick(value, "applied reason focus_limited"))
         if action == "set_pose":
             result.update(pick(value, "applied"))
     return result
@@ -63,6 +63,10 @@ def readout(data):
         "meter_deviation_ev ael_enabled ael_active metering_method focal_length_mm equivalent_focal_length_mm "
         "focus_mode focus_distance profile motion_blur_enabled lens_profile nd_stops diffusion_filter",
     )
+    if state.get("focus_limited"):
+        # Keep the actual focus stop in host metadata only.
+        result["focus_limited"] = True
+        result["focus_distance"] = None
     if state.get("white_balance"):
         result["white_balance"] = pick(state["white_balance"], "mode kelvin fallback")
     if state.get("diffusion_filter"):

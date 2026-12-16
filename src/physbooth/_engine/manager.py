@@ -13,6 +13,7 @@ from .actor import Actor
 from .scene_geometry import SceneGeometry
 from .utils.collision_solver import _RoomBoundary
 from .camera_capture import configure_current_scene
+from .camera_sensor import scene_capture_settings
 from .lighting_tools import LightGroupManager, serialize_light_group_spec
 from .scene_tools import SceneManager
 
@@ -101,6 +102,7 @@ class Manager:
         self._current_collection_name = scene["pb_owner"]
         self.scene_manager = SceneManager(scene)
         self.camera_wrapper = self.scene_manager.camera
+        self._min_focus_m = scene_capture_settings(scene)["lens"]["min_focus_m"]
         if fresh:
             self.scene_manager.load_standard_camera_config()
             if scene.cycles.device != config["device"].upper():
@@ -155,6 +157,18 @@ class Manager:
             raise ValueError("Subject anchor unavailable")
         return self.anchors[body_part]["position"].copy()
 
+    def focus_at_depth(self, depth, *, apply=True):
+        """All focus modes share one physical near stop in camera-axis metres."""
+        limited = depth < self._min_focus_m
+        self.camera_wrapper.set_focus_distance(max(self._min_focus_m, depth), apply=apply)
+        if apply:
+            data = self.camera_wrapper.camera_data
+            data["pb_focus_limited"] = limited
+            # Authored focus objects override numeric distance in Blender.
+            if data.dof.focus_object is not None:
+                data.dof.focus_object = None
+        return limited
+
     def camera_focus_on_human(self, apply=True):
         cam = self.camera_wrapper.camera_obj
         if not self.actor_placed or not cam.data.dof.use_dof:
@@ -166,11 +180,7 @@ class Manager:
         forward = -world.col[2].xyz.normalized()
         depth = (target - world.translation).dot(forward)
         if depth > 0:
-            self.camera_wrapper.set_focus_distance(depth, apply=apply)
-            # Blender ignores focus_distance while an object drives the focus plane.
-            # Detach only on successful AF acquisition in the private session.
-            if apply and cam.data.dof.focus_object is not None:
-                cam.data.dof.focus_object = None
+            self.focus_at_depth(depth, apply=apply)
 
     def camera_meter_human(self, body_part, adjust_exposure):
         self._update_smpl_joint_cache()

@@ -280,7 +280,8 @@ class SceneManager:
                 width, height = tmp_image.size
                 image = np.empty(width * height * tmp_image.channels, dtype=np.float32)
                 tmp_image.pixels.foreach_get(image)
-                rgb = apply(image.reshape(height, width, -1)[..., :3], optics)
+                rgb = apply(image.reshape(height, width, -1)[..., :3], optics,
+                            origin=(left, bottom), frame_height=h, bottom_up=True)
                 spot = rgb[y0-bottom:y1-bottom, x0-left:x1-left]
                 if spot.shape[:2] != (y1-y0, x1-x0):
                     raise ValueError("Incomplete spot metering region")

@@ -95,6 +95,29 @@ class AutofocusTests(unittest.TestCase):
         self.assertIsNone(self.dof.focus_object)
         self.assertAlmostEqual(self.dof.focus_distance, 2.5)
 
+    def test_shared_near_stop(self):
+        # A plane closer than the generic zoom's focus stop.
+        axis = -self.cam.matrix_world.col[2].xyz.normalized()
+        bpy.ops.mesh.primitive_plane_add(size=.1, location=self.cam.location + axis * .18,
+                                         rotation=self.cam.rotation_euler)
+        self.assertTrue(self.api.focus_uv((.5, .5))["focus_limited"])
+        self.assertAlmostEqual(self.dof.focus_distance, .30)
+        self.assertTrue(self.api.set_focus_distance(.05)["focus_limited"])
+        self.assertAlmostEqual(self.dof.focus_distance, .30)
+        self.assertIsNone(self.dof.focus_object)
+        self.api.set_auto_focus(True)
+        self.api._apply_auto_focus()
+        self.assertGreater(self.dof.focus_distance, 1.)
+        self.assertFalse(self.cam.data["pb_focus_limited"])
+        head = self.manager.actor.anchors()["head"]["position"]
+        self.cam.location = head - axis * .15
+        bpy.context.view_layer.update()
+        self.manager.camera_wrapper.sync()
+        self.api._apply_auto_focus()
+        self.assertTrue(self.cam.data["a3pose_auto_focus_enabled"])
+        self.assertTrue(self.cam.data["pb_focus_limited"])
+        self.assertAlmostEqual(self.dof.focus_distance, .30)
+
     def test_keep_authored_focus_until_acquisition(self):
         self.api.set_auto_focus(False)
         self.api._apply_auto_focus()

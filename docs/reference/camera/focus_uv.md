@@ -21,7 +21,7 @@ Pass `uv` in Python or `uv_point` in an action record. The image excludes the vi
 
 {{returns}}
 
-On success the photographic receipt includes `applied=True`. The camera switches to MF at the surface's axial depth. It tracks neither the selected object nor its screen position. A miss or uncertain surface returns `applied=False` and `reason="target_unavailable"`, preserving focus. The action leaves exposure metering and AE lock unchanged. Use `set_auto_focus(True)` to resume subject tracking.
+On success the photographic receipt includes `applied=True`. The camera switches to MF at the surface's axial depth if reachable. A surface too close to focus on still selects MF at the nearest achievable plane, with `focus_limited=True` in photographic feedback. It tracks neither the selected object nor its screen position. A miss or uncertain surface returns `applied=False` and `reason="target_unavailable"`, preserving focus. The action leaves exposure metering and AE lock unchanged. Use `set_auto_focus(True)` to resume subject tracking.
 
 ## Availability
 

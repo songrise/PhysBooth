@@ -24,8 +24,12 @@ def optical_state(camera_data, scene, width):
     frame = camera_data.view_frame(scene=scene)
     span = max(v.x for v in frame) - min(v.x for v in frame)
     focal_pixels = width * abs(frame[0].z) / span
+    vertical = max(v.y for v in frame) - min(v.y for v in frame)
+    # Position of the optical axis in the uncropped frame, bottom-left UV.
+    centre = [-min(v.x for v in frame) / span, -min(v.y for v in frame) / vertical]
     return dict(projection='PERSP', focal_length_mm=float(camera_data.lens),
-                focal_length_pixels=float(focal_pixels))
+                focal_length_pixels=float(focal_pixels), optical_center_uv=centre,
+                pixel_aspect_yx=scene.render.pixel_aspect_y / scene.render.pixel_aspect_x)
 
 
 def _positive(value, name):

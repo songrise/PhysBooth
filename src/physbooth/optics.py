@@ -3,26 +3,43 @@
 Generic optics, not measurements of a particular manufacturer's product.
 """
 from copy import deepcopy
+from typing import NamedTuple
 
 PHONE_LENS = "phone_dual_zoom"
 MIST = ("black_mist", "white_mist")
 STRENGTHS = ("1/8", "1/4", "1/2", "1")
 FILTERS = ("nd", *MIST)
-# Focal range (mm), f-number range, blades, wide-open sigma (µm),
-# fraction of incident light scattered into the broad PSF before any filter.
+
+
+class _Lens(NamedTuple):
+    """Illustrative optical parameters, not measurements of commercial lenses."""
+    focal_mm: tuple[float, float]
+    f_numbers: tuple[float, float]
+    blades: int
+    sigma_um: float
+    scatter: float
+    min_focus_m: float
+    corner_ev: tuple[float, float]  # wide open, at the short and long ends
+
+
 LENSES = {
-    # Preserve the broad focal range of the original simulator by default.
-    "generic_zoom": ([10., 200.], [1.4, 22.], 9, 5., 0.015),
-    "standard_24_70_f28": ([24., 70.], [2.8, 22.], 9, 4., 0.010),
-    "prime_35_f18": ([35., 35.], [1.8, 22.], 9, 3., 0.007),
-    "prime_50_f14": ([50., 50.], [1.4, 16.], 9, 4., 0.009),
-    PHONE_LENS: ([2.125, 4.25], [1.8, 2.4], 0, 0.9, 0.008),
+    "generic_zoom": _Lens((10., 200.), (1.4, 22.), 9, 5., .015, .30, (.32, .20)),
+    "ultrawide_16_35_f28": _Lens((16., 35.), (2.8, 22.), 9, 4.5, .012, .28, (.35, .25)),
+    "standard_24_70_f28": _Lens((24., 70.), (2.8, 22.), 9, 4., .010, .30, (.30, .22)),
+    "telephoto_70_200_f28": _Lens((70., 200.), (2.8, 22.), 11, 4., .010, 1., (.20, .24)),
+    "prime_24_f14": _Lens((24., 24.), (1.4, 16.), 9, 4.5, .010, .25, (.35, .35)),
+    "prime_35_f18": _Lens((35., 35.), (1.8, 22.), 9, 3., .007, .22, (.28, .28)),
+    "prime_50_f14": _Lens((50., 50.), (1.4, 16.), 9, 4., .009, .45, (.30, .30)),
+    "prime_85_f14": _Lens((85., 85.), (1.4, 16.), 11, 4., .009, .80, (.28, .28)),
+    "prime_135_f18": _Lens((135., 135.), (1.8, 22.), 11, 3.5, .008, .90, (.25, .25)),
+    "macro_100_f28": _Lens((100., 100.), (2.8, 32.), 9, 2.5, .006, .30, (.20, .20)),
+    PHONE_LENS: _Lens((2.125, 4.25), (1.8, 2.4), 0, .9, .008, .10, (.32, .20)),
 }
 
 
 def phone_ratio(focal_mm):
     """Relative to the main camera, even when the kit restricts zoom."""
-    return focal_mm / LENSES[PHONE_LENS][0][1]
+    return focal_mm / LENSES[PHONE_LENS].focal_mm[1]
 
 
 def phone_equivalent_mm(focal_mm):
@@ -33,7 +50,8 @@ def linked_aperture(lens, focal_mm):
     """Interpolate on the native lens range, never on a restricted kit range."""
     if lens["profile"] != PHONE_LENS:
         return None
-    (short, long), (fast, slow), *_ = LENSES[PHONE_LENS]
+    short, long = LENSES[PHONE_LENS].focal_mm
+    fast, slow = LENSES[PHONE_LENS].f_numbers
     t = min(1., max(0., (focal_mm - short) / (long - short)))
     return slow + (fast - slow) * t
 
@@ -50,10 +68,12 @@ def lens_profile(name, sensor):
         raise ValueError(f"Unknown lens profile {name!r}")
     if (name == PHONE_LENS) != phone:
         raise ValueError("The smartphone has integrated phone_dual_zoom optics")
-    focal, aperture, blades, aberration, scatter = LENSES[name]
-    return dict(profile=name, focal_length_mm=list(focal), aperture_range=list(aperture),
-                aperture_blades=blades, psf=dict(model="gaussian_mixture_v1",
-                wide_open_sigma_um=aberration, scatter=scatter))
+    spec = LENSES[name]
+    return dict(profile=name, focal_length_mm=list(spec.focal_mm),
+                aperture_range=list(spec.f_numbers), aperture_blades=spec.blades,
+                min_focus_m=spec.min_focus_m, corner_ev=list(spec.corner_ev),
+                psf=dict(model="gaussian_mixture_v1", wide_open_sigma_um=spec.sigma_um,
+                         scatter=spec.scatter))
 
 
 def filter_names(value):

@@ -113,6 +113,12 @@ if "focus_uv" in p.action_schemas():
     p.camera.set_auto_focus(True)          # resume continuous subject focus
 ```
 
+Every lens has a fixed near focus limit. AF-C keeps tracking when a subject
+is too close. Explicit distance and point focus select MF at the nearest
+achievable plane. A limited photographic observation reports
+`focus_limited=True` and `focus_distance=None`. The planner receives no
+numeric lens limit or adjustment control.
+
 A miss leaves the previous focus intact. The photographic receipt reports
 `applied=False` and `reason="target_unavailable"`. Focusing never requests
 exposure metering. Under the RGB-only policy the calls return no receipts.
@@ -151,8 +157,13 @@ and limit the available methods. After reset, inspect
 `env.capabilities["camera"]["body"]` for the active body.
 
 Select a lens independently of the camera body. The default `generic_zoom` retains
-10–200 mm and f/1.4–22 on both larger sensor formats. Other simulated lenses are
-`standard_24_70_f28`, `prime_35_f18` and `prime_50_f14`. The phone requires its
+10–200 mm and f/1.4–22 on both larger sensor formats. Other simulated lenses include
+
+- Zooms — `ultrawide_16_35_f28`, `standard_24_70_f28`, `telephoto_70_200_f28`
+- Primes — `prime_24_f14`, `prime_35_f18`, `prime_50_f14`, `prime_85_f14`, `prime_135_f18`
+- Close focus — `macro_100_f28` approximates a close-focusing prime without modelling focus breathing or calibrated reproduction ratios.
+
+The phone requires its
 integrated `phone_dual_zoom` lens. A mapping such as
 `lens={"profile": "standard_24_70_f28", "focal_length_mm": [35, 50]}`
 restricts a lens further. Focal lengths are actual millimetres.
@@ -186,6 +197,13 @@ and one diffusion filter can be fitted together. Their settings survive captures
 task transitions, checkpoints and replay. The viewfinder marks fitted filters
 with ND, BM or WM. Photographic metadata reports `lens_profile`, `nd_stops`
 and `diffusion_filter`. Clean photos contain no overlays.
+
+Lens shading gently reduces corner exposure before PSF filtering and sensor
+sampling. The effect depends on the lens, nominal focal length, aperture and
+position relative to the optical axis. Stopping down reduces the effect.
+APS-C uses the inner portion of the full-frame image circle. Metering and
+flash probes include the same shading, including when metering a cropped spot.
+These coefficients are illustrative and remain fixed within each exposure.
 
 Every lens has a normalized, spatially invariant point spread function (PSF).
 The core approximates diffraction at 550 nm and an aberration term that falls

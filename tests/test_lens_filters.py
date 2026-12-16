@@ -61,6 +61,27 @@ class EquipmentTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kit(**kwargs)
 
+    def test_extended_lenses(self):
+        from physbooth._engine.camera_sensor import capture_settings
+        for name, limits in {
+            "ultrawide_16_35_f28": [16, 35], "prime_24_f14": [24, 24],
+            "prime_85_f14": [85, 85], "prime_135_f18": [135, 135],
+            "macro_100_f28": [100, 100], "telephoto_70_200_f28": [70, 200],
+        }.items():
+            for body in ("full_frame", "aps_c"):
+                with self.subTest(name=name, body=body):
+                    k = kit(lens=name, body=body)
+                    self.assertEqual(k["camera"]["focal_length_mm"], limits)
+                    self.assertNotIn("min_focus_m", k["camera"])
+                    self.assertNotIn("corner_ev", k["camera"])
+                    cfg = capture_settings(k["settings"])
+                    self.assertEqual(cfg["lens"]["profile"], name)
+                    cfg["lens"]["min_focus_m"] = .001
+                    with self.assertRaises(ValueError):
+                        capture_settings(cfg)
+        with self.assertRaises(ValueError):
+            kit(lens=dict(profile="prime_85_f14", min_focus_m=.1))
+
     def test_phone_zoom(self):
         from physbooth.optics import linked_aperture
         from physbooth._engine.camera_sensor import capture_settings
@@ -133,7 +154,8 @@ class OpticsTests(unittest.TestCase):
         self.assertLess(psf(5.6)["core_sigma_px"], psf(2.8)["core_sigma_px"])
         frames = []
         for kind in (None, "black_mist", "white_mist"):
-            optics = psf(4, kind)
+            # Check PSF energy in isolation from the radial transmission.
+            optics = dict(psf(4, kind), corner_loss_ev=0.)
             frame = apply(src, optics)
             frames.append(frame)
             np.testing.assert_allclose(frame.sum((0, 1)), 100)
@@ -147,6 +169,34 @@ class OpticsTests(unittest.TestCase):
         self.assertLess(a, b)
         self.assertLess(b, c)
         self.assertEqual(src.sum(), 300)
+
+    def test_vignette(self):
+        from physbooth._engine.camera_optics import apply, parameters
+        src = np.ones((401, 601, 3))
+        def flat(body, aperture, focal):
+            cfg = kit(lens="ultrawide_16_35_f28", body=body)["settings"]
+            opt = parameters(cfg, dict(f_stop=aperture, focal_length_mm=focal), 601)
+            return apply(src, opt)
+        wide = flat("full_frame", 2.8, 16)
+        self.assertAlmostEqual(wide[200, 300, 0], 1., places=4)
+        self.assertAlmostEqual(-np.log2(wide[0, 0, 0]), .35, delta=.01)
+        self.assertGreater(flat("full_frame", 8., 16)[0, 0, 0], wide[0, 0, 0])
+        self.assertGreater(flat("full_frame", 2.8, 35)[0, 0, 0], wide[0, 0, 0])
+        self.assertGreater(flat("aps_c", 2.8, 16)[0, 0, 0], wide[0, 0, 0])
+        np.testing.assert_allclose(wide, wide[::-1, ::-1])
+        np.testing.assert_array_equal(src, 1.)
+
+    def test_shifted_spot_matches_frame(self):
+        from physbooth._engine.camera_optics import apply, parameters, support_radius
+        src = np.random.default_rng(17).random((213, 321, 3))
+        opt = parameters(kit()["settings"], dict(f_stop=2.8, optical_center_uv=[.4, .6]), 321)
+        full = apply(src, opt)
+        np.testing.assert_allclose(apply(src[::-1], opt, bottom_up=True), full[::-1])
+        margin = support_radius(opt)
+        y, x = 48, 264
+        crop = src[::-1][y-margin:y+margin+8, x-margin:x+margin+8]
+        spot = apply(crop, opt, origin=(x-margin, y-margin), frame_height=len(src), bottom_up=True)
+        np.testing.assert_allclose(spot[margin:-margin, margin:-margin], full[::-1][y:y+8, x:x+8])
 
     def test_through_lens(self):
         from physbooth._engine.camera_sensor import sensor_capture
@@ -172,6 +222,24 @@ class OpticsTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("PHYSBOOTH_TEST_BLENDER") == "1", "requires Blender")
 class CaptureTests(unittest.TestCase):
+    def test_private_focus_stop(self):
+        with PhysBooth(equipment=Equipment(lens="prime_85_f14"), width=160, samples=1,
+                       preview_preset="draft", simulation={"noise":False, "handheld_blur":False}) as env:
+            env.reset()
+            p = env.planner
+            self.assertNotIn("min_focus_m", str(p.capabilities))
+            self.assertNotIn("min_focus_m", str(p.action_schemas()))
+            self.assertTrue(p.camera.set_focus_distance(.1)["focus_limited"])
+            saved = p.save_state()
+            p.camera.set_focus_distance(1.2)
+            self.assertAlmostEqual(p.observe().camera["focus_distance"], 1.2, places=5)
+            p.restore_state(saved)
+            limited = p.observe().camera
+            self.assertTrue(limited["focus_limited"])
+            self.assertIsNone(limited["focus_distance"])
+            self.assertEqual(limited["focus_mode"], "MF")
+            self.assertEqual(limited["focal_length_mm"], 85.)
+
     def test_phone_composition(self):
         from physbooth.viewfinder import readout_labels
         kit = Equipment(camera=dict(body="smartphone", initial=dict(focal_length_mm=3.4)))

@@ -1,13 +1,13 @@
-"""Photographic lens PSF and ND, in linear light, before photosite sampling.
+"""Photographic vignetting, lens PSF and ND, in linear light, before photosite sampling.
 
-Phenomenological, spatially invariant and achromatic. Cycles already integrates
+The approximate PSF is spatially invariant and achromatic. Cycles already integrates
 defocus. We approximate the central diffraction lobe by a Gaussian with the same
 FWHM, with a separate wide-open aberration term and broad scattering wings.
 """
 import math
 import numpy as np
 
-from physbooth.optics import check_filters, lens_profile
+from physbooth.optics import LENSES, PHONE_LENS, check_filters, linked_aperture
 from physbooth.profiling import span
 
 
@@ -23,11 +23,25 @@ def parameters(settings, state, width):
     aperture = float(state.get("f_stop", 4.))
     psf = lens["psf"]
     # A kit restriction must not redefine the physical maximum aperture.
-    native = lens_profile(lens["profile"], settings["profile"])["aperture_range"][0]
+    spec = LENSES[lens["profile"]]
+    native = spec.f_numbers[0]
     aberration_um = psf["wide_open_sigma_um"] * (native / aperture) ** 2
     diffraction_um = 1.028 * .55 * aperture / 2.355
     core = math.hypot(aberration_um, diffraction_um) * px_mm / 1000
+    # Use image height in millimetres relative to the lens's design format.
+    # APS-C samples the middle of the same image circle as full frame.
+    design = sensor if lens["profile"] == PHONE_LENS else PROFILES["full_frame"]
+    radius_mm = .5 * math.hypot(design.sensor_width_mm, design.sensor_height_mm)
+    short, long = spec.focal_mm
+    focal = float(state.get("focal_length_mm") or lens["focal_length_mm"][0])
+    t = min(1., max(0., (focal - short) / (long - short))) if long > short else 0.
+    a, b = lens["corner_ev"]
+    max_aperture = linked_aperture(lens, focal) or native
+    corner_ev = (a + t * (b - a)) * (.2 + .8 * min(1., max_aperture / aperture) ** 2)
     return dict(lens_profile=lens["profile"], model=psf["model"], **active,
+                corner_loss_ev=corner_ev, image_radius_px=radius_mm * px_mm,
+                optical_center_uv=state.get("optical_center_uv", [.5, .5]),
+                pixel_aspect_yx=state.get("pixel_aspect_yx", 1.),
                 frame_width=width, transmission=2. ** -active["nd_stops"], pixel_pitch_um=1000 / px_mm,
                 core_sigma_px=core, scatter_fraction=psf["scatter"])
 
@@ -91,12 +105,34 @@ def _scatter(image, scale, near, far):
     return out
 
 
+def _vignette(rgb, optics, origin, frame_height, bottom_up):
+    """Mild radial EV falloff in sensor space, also for cropped metering rays."""
+    h, w = rgb.shape[:2]
+    x, y = origin
+    u, v = optics["optical_center_uv"]
+    cx = u * optics["frame_width"]
+    cy = (v if bottom_up else 1. - v) * frame_height
+    radius = optics["image_radius_px"]
+    dx2 = ((np.arange(w) + x + .5 - cx) / radius) ** 2
+    dy2 = ((np.arange(h) + y + .5 - cy) * optics["pixel_aspect_yx"] / radius) ** 2
+    # Keep temporary arrays small for high-resolution captures.
+    out = np.empty_like(rgb)
+    for top in range(0, h, 128):
+        rows = slice(top, top + 128)
+        r2 = np.minimum(1., dy2[rows, None] + dx2)
+        ev = optics["corner_loss_ev"] * r2 * (.4 + .6 * r2)
+        np.multiply(rgb[rows], np.exp2(-ev)[..., None], out=out[rows])
+    return out
+
+
 @span("optics.psf")
-def apply(rgb, optics):
-    """Return fresh linear pixels. ND attenuates both ambient and flash exactly once."""
+def apply(rgb, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
+    """Sensor frames are top-down. Blender meters use bottom-up full-frame offsets."""
     rgb = np.asarray(rgb)
     if rgb.dtype not in (np.float32, np.float64):
         rgb = rgb.astype(np.float32)
+    if optics["corner_loss_ev"]:
+        rgb = _vignette(rgb, optics, origin, frame_height or rgb.shape[0], bottom_up)
     out = _blur(rgb, optics["core_sigma_px"])
     out = _scatter(out, optics["frame_width"], 0., optics["scatter_fraction"])
     mist = optics["diffusion_filter"]
@@ -119,4 +155,4 @@ def scene_parameters(scene, width):
 
 def meter_rgb(scene, pixels):
     """Apply the same lens response to a full, bottom-up metering frame."""
-    return apply(pixels[..., :3], scene_parameters(scene, pixels.shape[1]))
+    return apply(pixels[..., :3], scene_parameters(scene, pixels.shape[1]), bottom_up=True)

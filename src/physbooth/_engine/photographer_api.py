@@ -877,10 +877,9 @@ class PhotographerAPI:
         if (type(distance_m) not in (int, float) or not math.isfinite(distance_m)
                 or not 0 < distance_m <= dof.bl_rna.properties["focus_distance"].hard_max):
             raise ValueError("Focus distance must be a positive finite distance in metres")
-        wrapper.set_focus_distance(distance_m, apply=True)
-        dof.focus_object = None
+        limited = self.composed_manager.focus_at_depth(distance_m)
         self.set_auto_focus(False)
-        return {"applied": True}
+        return {"applied": True, "focus_limited": True} if limited else {"applied": True}
 
     def focus_uv(self, uv_point):
         """Acquire one plane without touching metering, AEL or subject tracking on failure."""

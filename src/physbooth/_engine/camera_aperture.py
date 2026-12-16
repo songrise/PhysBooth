@@ -66,6 +66,11 @@ def apply_camera_optics(data, settings=None):
     data.lens = min(hi, max(lo, data.lens))
     value = initial_aperture(dof.aperture_fstop, config, focal_mm=data.lens)
     dof.aperture_blades = config["lens"]["aperture_blades"]
+    # Also constrain inherited focus when starting without a subject.
+    minimum = config["lens"]["min_focus_m"]
+    if dof.focus_distance < minimum and not math.isclose(dof.focus_distance, minimum, rel_tol=1e-6):
+        dof.focus_distance = minimum
+        data["pb_focus_limited"] = True
     if not math.isclose(data.sensor_width, width, rel_tol=1e-6):
         data.sensor_width = width
     if not math.isclose(data.sensor_height, height, rel_tol=1e-6):

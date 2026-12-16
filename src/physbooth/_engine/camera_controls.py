@@ -25,7 +25,7 @@ def lens_settings(value, profile):
     result = lens_profile(value.get("profile"), profile)
     if value.keys() - result.keys():
         raise ValueError("Unexpected lens fields")
-    for key in ("psf", "aperture_blades"):
+    for key in ("psf", "aperture_blades", "min_focus_m", "corner_ev"):
         if key in value and value[key] != result[key]:
             raise ValueError("Inconsistent lens profile " + key)
     for key in ("focal_length_mm", "aperture_range"):

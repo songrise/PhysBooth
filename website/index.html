@@ -984,7 +984,35 @@ for name, noise, isp in [
 <p>All three bodies support MULTI and SPOT. For example, <code>Equipment(camera={"body": "full_frame", "metering": ["spot", "multi"]})</code> starts with a centered spot and also permits MULTI. After reset, <code>env.capabilities["camera"]["body"]</code> identifies the active body. Photographic observations report the same identifier in <code>obs.camera["profile"]</code>.</p>
 <p>Sensor parameters are based on the Sony A7 for full frame, Sony A6000 for APS-C and iPhone 11 main camera for the smartphone. Each model approximates sensor response and uses the simulator's common ISP.</p>
 <h2>Lens profiles</h2>
-<p>The <code>full_frame</code> and <code>aps_c</code> bodies accept <code>generic_zoom</code> (default), <code>standard_24_70_f28</code>, <code>prime_35_f18</code> and <code>prime_50_f14</code>. Each lens has an approximate base PSF for diffraction, aberration and weak scatter. Added diffusion extends this PSF. The profiles use generic coefficients without calibration to a particular product.</p>
+<p>The <code>full_frame</code> and <code>aps_c</code> bodies share these profiles. Select one at initialization with <code>Equipment(lens="prime_85_f14")</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Lens family</th>
+<th>Profiles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>General purpose</td>
+<td><code>generic_zoom</code> (default)</td>
+</tr>
+<tr>
+<td>Constant maximum aperture zooms</td>
+<td><code>ultrawide_16_35_f28</code>, <code>standard_24_70_f28</code>, <code>telephoto_70_200_f28</code></td>
+</tr>
+<tr>
+<td>Fixed focal length</td>
+<td><code>prime_24_f14</code>, <code>prime_35_f18</code>, <code>prime_50_f14</code>, <code>prime_85_f14</code>, <code>prime_135_f18</code></td>
+</tr>
+<tr>
+<td>Close focus</td>
+<td><code>macro_100_f28</code></td>
+</tr>
+</tbody>
+</table>
+<p>Lens profiles apply a near focus limit and mild optical vignetting automatically. Stopping down reduces corner falloff. APS-C captures the central region of the lens image circle. The macro profile models closer focusing without specifying a reproduction ratio.</p>
+<p>Each lens has an approximate base PSF for diffraction, aberration and weak scatter. Added diffusion extends this PSF. The profiles use generic coefficients without calibration to a particular product.</p>
 <p>The <code>smartphone</code> body uses <code>phone_dual_zoom</code>. The simulator approximates the two rear cameras with one sensor. Focal length and aperture vary continuously between the two endpoints. This model omits sensor switching, parallax and digital cropping.</p>
 <p>Pass physical millimetres to <code>env.camera.zoom()</code> and <code>dolly_zoom</code>. The 0.5× end is 2.125 mm at f/2.4, 0.75× is 3.1875 mm at f/2.1 and 1× is 4.25 mm at f/1.8. The phone starts at the longest permitted focal length unless you set <code>camera.initial.focal_length_mm</code>. The read-only <code>equivalent_focal_length_mm</code> reports the nominal 13–26 mm equivalent range in capabilities and the current equivalent focal length in photographic observations.</p>
 <p>With <code>aperture_coupled_to_zoom</code>, a composition task can zoom while independent aperture control stays disabled. Restrict the phone lens by focal length alone. A mode sets the shutter automatically. M mode holds the selected shutter as the aperture follows zoom. S mode and zoom during exposure are unavailable. Exposure-time rotation remains available.</p>
@@ -1244,7 +1272,7 @@ if &quot;focus_uv&quot; in p.action_schemas():
     frame = p.observe()</code></pre>
 <h2>Results and side effects</h2>
 
-<p>On success the photographic receipt includes <code>applied=True</code>. The camera switches to MF at the surface's axial depth. It tracks neither the selected object nor its screen position. A miss or uncertain surface returns <code>applied=False</code> and <code>reason="target_unavailable"</code>, preserving focus. The action leaves exposure metering and AE lock unchanged. Use <code>set_auto_focus(True)</code> to resume subject tracking.</p>
+<p>On success the photographic receipt includes <code>applied=True</code>. The camera switches to MF at the surface's axial depth if reachable. A surface too close to focus on still selects MF at the nearest achievable plane, with <code>focus_limited=True</code> in photographic feedback. It tracks neither the selected object nor its screen position. A miss or uncertain surface returns <code>applied=False</code> and <code>reason="target_unavailable"</code>, preserving focus. The action leaves exposure metering and AE lock unchanged. Use <code>set_auto_focus(True)</code> to resume subject tracking.</p>
 <h2>Availability</h2>
 <p>Required controls include <code>camera.focus</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
 
@@ -1355,7 +1383,7 @@ if &quot;set_focus_distance&quot; in p.action_schemas():
     p.camera.set_auto_focus(True)</code></pre>
 <h2>Results and side effects</h2>
 
-<p>Success selects MF. Moving the camera or changing focal length keeps the same distance relative to the camera. Use <code>set_auto_focus(True)</code> to resume continuous subject focus. Photographic observations include <code>focus_mode</code> and <code>focus_distance</code>.</p>
+<p>Success selects MF. Moving the camera or changing focal length keeps the same distance relative to the camera. Use <code>set_auto_focus(True)</code> to resume continuous subject focus. Photographic observations include <code>focus_mode</code> and <code>focus_distance</code>. A request closer than the lens can focus stops at its nearest achievable plane. The photographic receipt includes <code>focus_limited=True</code> and the observation withholds the numeric distance while limited.</p>
 <h2>Availability</h2>
 <p>Required controls include <code>camera.focus</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
 
