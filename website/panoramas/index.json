@@ -8,8 +8,8 @@
           "pitch": 4.013,
           "hfov": 73.74,
           "links": {},
-          "maxTiles": 4,
-          "revision": "b6ebbb244da4ab2f"
+          "maxTiles": 6,
+          "revision": "9f4aeb69613c8611"
         }
       },
       "night": {
@@ -18,8 +18,8 @@
           "pitch": 4.013,
           "hfov": 73.74,
           "links": {},
-          "maxTiles": 4,
-          "revision": "76da0c973746f715"
+          "maxTiles": 6,
+          "revision": "e2fcb305d21fdb99"
         }
       }
     }
@@ -38,7 +38,8 @@
               "pitch": -2.253
             }
           },
-          "maxTiles": 6
+          "maxTiles": 6,
+          "revision": "a561606f77e45c0b"
         },
         "piano_corner": {
           "yaw": -63.435,
@@ -50,7 +51,8 @@
               "pitch": 2.253
             }
           },
-          "maxTiles": 6
+          "maxTiles": 6,
+          "revision": "5c5f0aca6edcee77"
         }
       },
       "night": {
@@ -64,7 +66,8 @@
               "pitch": -2.253
             }
           },
-          "maxTiles": 6
+          "maxTiles": 6,
+          "revision": "77caf864c1cf03d7"
         },
         "piano_corner": {
           "yaw": -63.435,
@@ -76,7 +79,8 @@
               "pitch": 2.253
             }
           },
-          "maxTiles": 6
+          "maxTiles": 6,
+          "revision": "0334fa15f63467cd"
         }
       }
     }
@@ -106,7 +110,9 @@
               "yaw": -178.241,
               "pitch": -2.978
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "d6e1da52161e2204"
         },
         "library": {
           "yaw": -90.0,
@@ -129,7 +135,9 @@
               "yaw": 29.197,
               "pitch": -2.73
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "0162e9dcb1b84947"
         },
         "alpine_lake": {
           "yaw": -90.0,
@@ -152,7 +160,9 @@
               "yaw": 171.658,
               "pitch": 0.635
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "2093351e47299811"
         },
         "conservatory": {
           "yaw": -0.0,
@@ -175,7 +185,9 @@
               "yaw": 180.0,
               "pitch": -1.285
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "8b8b6da321d1a4a5"
         },
         "terracotta": {
           "yaw": 180.0,
@@ -198,7 +210,9 @@
               "yaw": 0.0,
               "pitch": 1.285
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "963bfff41105a328"
         }
       }
     }
@@ -217,8 +231,8 @@
               "pitch": -2.916
             }
           },
-          "maxTiles": 4,
-          "revision": "d8888a0cfbb7b5e9"
+          "maxTiles": 6,
+          "revision": "d7d572328c8a2ce6"
         },
         "bar_side": {
           "yaw": 96.127,
@@ -230,8 +244,8 @@
               "pitch": 2.916
             }
           },
-          "maxTiles": 4,
-          "revision": "72734f5d24df8f1a"
+          "maxTiles": 6,
+          "revision": "acb2488bb4400414"
         }
       }
     }
@@ -245,8 +259,8 @@
           "pitch": 30.932,
           "hfov": 90.0,
           "links": {},
-          "maxTiles": 4,
-          "revision": "c748015451cfc7e7"
+          "maxTiles": 6,
+          "revision": "7583cc1da7cb2b5e"
         }
       },
       "night": {
@@ -255,8 +269,8 @@
           "pitch": 30.932,
           "hfov": 90.0,
           "links": {},
-          "maxTiles": 4,
-          "revision": "5bb12f17b56e9298"
+          "maxTiles": 6,
+          "revision": "dc257a206aba5711"
         }
       }
     }
@@ -274,7 +288,9 @@
               "yaw": -10.438,
               "pitch": 3.667
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "bbee43d83fe83bab"
         },
         "near_windows": {
           "yaw": 119.917,
@@ -285,7 +301,9 @@
               "yaw": 169.562,
               "pitch": -3.667
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "d8d9b26a689d3300"
         }
       },
       "night": {
@@ -298,7 +316,9 @@
               "yaw": -10.438,
               "pitch": 3.667
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "ce8475f767401026"
         },
         "near_windows": {
           "yaw": 119.917,
@@ -309,7 +329,9 @@
               "yaw": 169.562,
               "pitch": -3.667
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "3ce8ad7666721280"
         }
       }
     }
@@ -322,7 +344,9 @@
           "yaw": -31.487,
           "pitch": 3.051,
           "hfov": 73.74,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "b049c6368956fa5f"
         }
       }
     }
@@ -335,7 +359,9 @@
           "yaw": -84.806,
           "pitch": 7.734,
           "hfov": 73.74,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "2995b084a2258db3"
         }
       }
     }
@@ -353,7 +379,9 @@
               "yaw": -173.227,
               "pitch": 1.148
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "f9580e5860c887f7"
         },
         "facing_counter": {
           "yaw": -5.414,
@@ -364,7 +392,9 @@
               "yaw": 6.773,
               "pitch": -1.148
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "c171657f0cb0603d"
         }
       },
       "night": {
@@ -377,7 +407,9 @@
               "yaw": -173.227,
               "pitch": 1.148
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "a54b13e564b132fd"
         },
         "facing_counter": {
           "yaw": -5.414,
@@ -388,7 +420,9 @@
               "yaw": 6.773,
               "pitch": -1.148
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "30eedd89ca80a7f2"
         }
       }
     }
@@ -402,8 +436,8 @@
           "pitch": 2.291,
           "hfov": 43.6,
           "links": {},
-          "maxTiles": 4,
-          "revision": "5f2c8f4cf701934b"
+          "maxTiles": 6,
+          "revision": "32ab3fbe544bb765"
         }
       }
     }
@@ -417,8 +451,8 @@
           "pitch": 0.854,
           "hfov": 39.6,
           "links": {},
-          "maxTiles": 4,
-          "revision": "c0f785ea56e1e737"
+          "maxTiles": 6,
+          "revision": "f4ead858dd9a84b3"
         }
       }
     }
@@ -432,8 +466,8 @@
           "pitch": 1.79,
           "hfov": 65.47,
           "links": {},
-          "maxTiles": 4,
-          "revision": "0e146d526dbb0e6c"
+          "maxTiles": 6,
+          "revision": "63ea54147961010c"
         }
       },
       "night": {
@@ -442,8 +476,8 @@
           "pitch": 1.79,
           "hfov": 65.47,
           "links": {},
-          "maxTiles": 4,
-          "revision": "b03aece99b8ff296"
+          "maxTiles": 6,
+          "revision": "95cacf78c0293f31"
         }
       }
     }
@@ -456,7 +490,9 @@
           "yaw": 101.278,
           "pitch": 6.165,
           "hfov": 22.92,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "41851939aa1a9023"
         }
       }
     }
@@ -469,7 +505,9 @@
           "yaw": -90.0,
           "pitch": -0.0,
           "hfov": 54.43,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "69483d1fe20e974e"
         }
       }
     }
@@ -483,8 +521,8 @@
           "pitch": -2.5,
           "hfov": 88.43,
           "links": {},
-          "maxTiles": 4,
-          "revision": "3d1a66530ebcab01"
+          "maxTiles": 6,
+          "revision": "06d49b3a0c38c7cd"
         }
       }
     }
@@ -497,7 +535,9 @@
           "yaw": -1.391,
           "pitch": 0.679,
           "hfov": 61.93,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "dd4fbdbc308105c1"
         }
       }
     }
@@ -511,8 +551,8 @@
           "pitch": -2.182,
           "hfov": 61.93,
           "links": {},
-          "maxTiles": 4,
-          "revision": "f0ff5ce5ed674635"
+          "maxTiles": 6,
+          "revision": "8fd3dab0e500c045"
         }
       },
       "night": {
@@ -521,8 +561,8 @@
           "pitch": -2.182,
           "hfov": 61.93,
           "links": {},
-          "maxTiles": 4,
-          "revision": "69283adefcc7c413"
+          "maxTiles": 6,
+          "revision": "bf4060374a2c5446"
         }
       }
     }
@@ -535,7 +575,9 @@
           "yaw": -0.174,
           "pitch": -3.468,
           "hfov": 82.57,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "c2ae0eb6e8f12ada"
         }
       }
     }
@@ -554,8 +596,8 @@
               "pitch": 3.501
             }
           },
-          "maxTiles": 4,
-          "revision": "55f06a8a541940a5"
+          "maxTiles": 6,
+          "revision": "c6bc599d0fbf29b8"
         },
         "pier_side": {
           "yaw": 167.717,
@@ -567,8 +609,8 @@
               "pitch": -3.501
             }
           },
-          "maxTiles": 4,
-          "revision": "c7c18e41cd4787a9"
+          "maxTiles": 6,
+          "revision": "12c84ee76b8e7a38"
         }
       }
     }
@@ -581,7 +623,9 @@
           "yaw": -0.206,
           "pitch": 1.442,
           "hfov": 76.09,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "0b3c8f509bcfa3c6"
         }
       }
     }
@@ -595,8 +639,8 @@
           "pitch": 1.383,
           "hfov": 54.43,
           "links": {},
-          "maxTiles": 4,
-          "revision": "00a6ad1cc5d272a9"
+          "maxTiles": 6,
+          "revision": "6b951a6132c46acc"
         }
       }
     }
@@ -609,7 +653,9 @@
           "yaw": -180.0,
           "pitch": 6.125,
           "hfov": 78.58,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "df9266c3a4eb8b9e"
         }
       }
     }
@@ -622,23 +668,9 @@
           "yaw": -46.197,
           "pitch": 1.071,
           "hfov": 54.43,
-          "links": {
-            "facing_sofa": {
-              "yaw": -68.234,
-              "pitch": 1.078
-            }
-          }
-        },
-        "facing_sofa": {
-          "yaw": 88.782,
-          "pitch": 4.013,
-          "hfov": 73.74,
-          "links": {
-            "default": {
-              "yaw": 111.766,
-              "pitch": -1.078
-            }
-          }
+          "links": {},
+          "maxTiles": 6,
+          "revision": "3981e3b11d075dbe"
         }
       }
     }
@@ -651,7 +683,9 @@
           "yaw": -169.905,
           "pitch": 0.81,
           "hfov": 83.97,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "172338fbeac2b1d2"
         }
       },
       "night": {
@@ -659,7 +693,9 @@
           "yaw": -169.905,
           "pitch": 0.81,
           "hfov": 83.97,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "5e9b6dd84d62e21b"
         }
       }
     }
@@ -673,8 +709,8 @@
           "pitch": 0.0,
           "hfov": 42.74,
           "links": {},
-          "maxTiles": 4,
-          "revision": "9dd91d5e2b8b0255"
+          "maxTiles": 6,
+          "revision": "073f677d955207ca"
         }
       }
     }
@@ -684,30 +720,30 @@
     "conditions": {
       "authored": {
         "default": {
-          "yaw": -62.0,
-          "pitch": 1.3,
-          "hfov": 96.73,
+          "yaw": -34.224,
+          "pitch": 3.334,
+          "hfov": 81.2,
           "links": {
             "triptych": {
-              "yaw": -106.779,
-              "pitch": -0.95
+              "yaw": -127.949,
+              "pitch": -0.169
             }
           },
-          "maxTiles": 4,
-          "revision": "c41c04ce56494137"
+          "maxTiles": 6,
+          "revision": "ccc791ed75190326"
         },
         "triptych": {
-          "yaw": -83.956,
-          "pitch": -1.539,
-          "hfov": 57.22,
+          "yaw": -59.058,
+          "pitch": -3.277,
+          "hfov": 74.9,
           "links": {
             "default": {
-              "yaw": 73.221,
-              "pitch": 0.95
+              "yaw": 52.051,
+              "pitch": 0.169
             }
           },
-          "maxTiles": 4,
-          "revision": "7f525af5acd170d4"
+          "maxTiles": 6,
+          "revision": "a27d7bbe73423840"
         }
       }
     }
@@ -721,8 +757,8 @@
           "pitch": 1.114,
           "hfov": 78.58,
           "links": {},
-          "maxTiles": 4,
-          "revision": "6c165511acec7206"
+          "maxTiles": 6,
+          "revision": "4085986bf572f8d6"
         }
       },
       "night": {
@@ -731,8 +767,8 @@
           "pitch": 1.114,
           "hfov": 78.58,
           "links": {},
-          "maxTiles": 4,
-          "revision": "a895e99335e4ee9e"
+          "maxTiles": 6,
+          "revision": "57e3e57f6c8eead2"
         }
       }
     }
@@ -745,7 +781,27 @@
           "yaw": -0.0,
           "pitch": 16.356,
           "hfov": 60.28,
-          "links": {}
+          "links": {
+            "sanctuary": {
+              "yaw": 0.0,
+              "pitch": 0.617
+            }
+          },
+          "maxTiles": 6,
+          "revision": "63a318cf46b4e41d"
+        },
+        "sanctuary": {
+          "yaw": -180.0,
+          "pitch": 5.953,
+          "hfov": 85.42,
+          "links": {
+            "default": {
+              "yaw": 180.0,
+              "pitch": -0.617
+            }
+          },
+          "maxTiles": 6,
+          "revision": "66c3cab0f395dc39"
         }
       }
     }
@@ -759,8 +815,8 @@
           "pitch": 1.852,
           "hfov": 39.6,
           "links": {},
-          "maxTiles": 4,
-          "revision": "dbddf7bfc700de8a"
+          "maxTiles": 6,
+          "revision": "900a2adc17a40a5a"
         }
       },
       "night": {
@@ -769,8 +825,8 @@
           "pitch": 1.852,
           "hfov": 39.6,
           "links": {},
-          "maxTiles": 4,
-          "revision": "cee5e1e3d551320b"
+          "maxTiles": 6,
+          "revision": "b769e68ffb047666"
         }
       }
     }
@@ -788,7 +844,9 @@
               "yaw": -64.402,
               "pitch": -7.022
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "4cb04349dd94ced6"
         },
         "by_coffee_table": {
           "yaw": 23.624,
@@ -799,7 +857,9 @@
               "yaw": 115.598,
               "pitch": 7.022
             }
-          }
+          },
+          "maxTiles": 6,
+          "revision": "22d7de8b725bc128"
         }
       }
     }
@@ -812,13 +872,17 @@
           "yaw": 0.408,
           "pitch": -6.785,
           "hfov": 81.2,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "cbb89bdc668a2d5e"
         },
         "foot_of_stairs": {
           "yaw": -4.265,
           "pitch": 2.904,
           "hfov": 73.74,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "cf789411f2c9c1fa"
         }
       }
     }
@@ -832,16 +896,16 @@
           "pitch": -5.007,
           "hfov": 50.69,
           "links": {},
-          "maxTiles": 4,
-          "revision": "a4c96a645bf5ebd3"
+          "maxTiles": 6,
+          "revision": "36b547b36ccea39b"
         },
         "interior": {
           "yaw": 158.384,
           "pitch": -13.483,
           "hfov": 104.25,
           "links": {},
-          "maxTiles": 4,
-          "revision": "16eb512df445e35f"
+          "maxTiles": 6,
+          "revision": "0368adc40277d7cb"
         }
       }
     }
@@ -855,8 +919,8 @@
           "pitch": 9.0,
           "hfov": 67.38,
           "links": {},
-          "maxTiles": 4,
-          "revision": "58ec1a7662555171"
+          "maxTiles": 6,
+          "revision": "b62f0243639c1e22"
         }
       }
     }
@@ -869,7 +933,9 @@
           "yaw": -0.0,
           "pitch": 3.934,
           "hfov": 53.13,
-          "links": {}
+          "links": {},
+          "maxTiles": 6,
+          "revision": "930099c1d2ecf82b"
         }
       }
     }
