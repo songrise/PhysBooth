@@ -12,18 +12,17 @@ OPTIX. Use `--device CPU` for CPU rendering.
 ```sh
 export BLENDER_BIN=/path/to/blender
 work=/path/to/private/panorama-cache
-python scripts/panorama/build.py --work "$work" record_shop
-python scripts/panorama/build.py --work "$work" --width 5120 --samples 48 hong_kong
-python scripts/panorama/build.py --work "$work" --width 4096 --samples 48 yearbook
+python scripts/panorama/build.py --work "$work" --width 9216 --samples 96 record_shop hong_kong yearbook
 ```
 
-Build all remaining scenes with the same settings as the expanded website
-catalog. This command selects scene IDs absent from the website index. It
+The published tours use 9216 × 4608 panoramas and up to 96 Cycles samples
+per pixel with adaptive sampling. Pass both flags to reproduce these settings.
+The following command selects scene IDs absent from the website index. It
 can be repeated after interruption. For a changed scene that is already in
 the index, specify its ID explicitly to refresh the whole scene.
 
 ```sh
-python scripts/panorama/build.py --work "$work" --width 4096 --samples 48 --missing --jobs 2
+python scripts/panorama/build.py --work "$work" --width 9216 --samples 96 --missing --jobs 2
 ```
 
 One process writes the shared index, even with concurrent scene jobs.
@@ -43,18 +42,40 @@ python scripts/panorama/build.py --work "$work" --tiles-only record_shop
 ```
 
 The worker opens the original file without saving. It uses a level panoramic
-camera at each published viewpoint, with no actor, motion blur, depth of field
+camera at each published viewpoint, with no added actor, depth of field
 or viewfinder overlay. The viewer starts with the authored yaw and pitch,
 clamping the initial long-axis field of view to 45–100 degrees. A ray test
-between camera centers determines potential navigation markers. All published
-viewpoints remain available in the bottom selector.
+between camera centers ignores hidden objects and fog volumes when placing
+navigation markers. All published viewpoints remain available in the bottom selector.
+
+## Motion blur
+
+[Motion shutters](motion_shutters.json) lists exposure times in seconds for
+animated scenes. Add an entry when publishing a new scene with moving subjects.
+Scenes without an entry render at the saved instant. All views and lighting
+conditions of a scene use the same duration.
+
+| Motion | Scene | Shutter |
+| --- | --- | --- |
+| Traffic | Hong Kong, Hachiko Shibuya, Westminster | 1/8 s |
+| Pedestrians | Boutique | 1/4 s |
+| Moving exterior | Cable Car | 1/4 s |
+| Ferris wheel | Amusement Park | 1/2 s |
+| Rain and hanging lamps | Rainy Alley | 1/16 s |
+
+The fixed panoramic camera uses the SDK's centered Cycles shutter at the saved
+frame. Cycles integrates motion before tiling, keeping one time interval across
+all cube faces. Display exposure stays independent. Changing a shutter requires
+a fresh render because the cached EXR already contains the motion blur.
 
 ## Exposure presets
 
 Edit [exposures.json](exposures.json) to set the AgX display exposure in
 stops for each scene and lighting condition. Use `authored` for the saved
-lighting of a scene without a day/night selector. The same value applies
-to every viewpoint of the condition. The whole sphere keeps a constant
+lighting of a scene without a day/night selector. A number applies to all
+viewpoints of that condition. To set individual exposures, provide a value
+for each named viewpoint, as in `"authored": {"default": -1.09, "interior": 1.3}`
+for Violet Car. The whole sphere keeps a constant
 exposure when panning. Only the web previews use this table. The scene,
 photographic camera simulation and SDK stills are independent.
 
@@ -75,6 +96,10 @@ conditions. Use `--presets FILE` for an alternate table. An absent or null
 entry enables automatic metering of the starting view and a wide horizontal
 band of each panorama. Pick fixed values after reviewing a new location.
 
+The builder hashes the JPEGs for each panorama and writes a `revision` to
+the index. The viewer uses it in image URLs so updated views refresh while
+unchanged views can stay cached.
+
 Each render stores a linear EXR, the applied exposure in an adjacent `.ev`
 file, a display PNG and camera metadata under the private work directory.
 After editing the table, apply the new exposure and rebuild JPEGs without
@@ -89,12 +114,12 @@ Changes to camera positions, geometry or lighting require a new render.
 
 ## Output
 
-For the Record Shop tour, the 9K preset gives 3,072 px cube faces with a
+The 9K preset gives every tour 3,072 px cube faces with a
 6 × 6 top tier. To render directly at 9K or reuse a larger render, choose
 one of the following commands.
 
 ```sh
-python scripts/panorama/build.py --work "$work/9k" --width 9216 --samples 48 record_shop
+python scripts/panorama/build.py --work "$work/9k" --width 9216 --samples 96 record_shop
 python scripts/panorama/build.py --work "$work/hd" --tiles-only --tile-width 9216 record_shop
 ```
 

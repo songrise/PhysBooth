@@ -40,7 +40,8 @@
     "authored": 1.25
   },
   "chinese_street": {
-    "authored": 1.0
+    "day": 0.85,
+    "night": 8.05
   },
   "corridor": {
     "authored": 1.55
@@ -75,7 +76,8 @@
     "authored": -5.27
   },
   "rainy_alley": {
-    "authored": 4.2
+    "day": 1.05,
+    "night": 3.55
   },
   "record_shop": {
     "day": 2.75,
@@ -98,7 +100,10 @@
     "authored": 1.7
   },
   "violet_car": {
-    "authored": -1.09
+    "authored": {
+      "default": -1.09,
+      "interior": 1.3
+    }
   },
   "westminster": {
     "authored": -3.31

@@ -2,8 +2,14 @@
   "version": 1,
   "id": "rainy_alley",
   "initial_viewports": {
-    "default": "MainCamera",
-    "side_lane": "Camera side angle",
-    "mid_alley": "Camera mid angle"
+    "default": "MainCamera"
+  },
+  "lighting": {
+    "default": "night",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
   }
 }

@@ -101,6 +101,21 @@ def _matches(a, b):
     return type(a) is type(b) and a == b
 
 
+def _camera_matches(a, b):
+    # A diagnostic EV readout is sampled from a render. Keep the normal
+    # comparison for exposure controls, flash settings and every other field.
+    key = "meter_deviation_ev"
+    if key not in a or key not in b:
+        return _matches(a, b)
+    left, right = a[key], b[key]
+    if type(left) not in (int, float) or type(right) not in (int, float):
+        return _matches(a, b)
+    return math.isclose(left, right, rel_tol=1e-5, abs_tol=1e-4) and _matches(
+        {k: v for k, v in a.items() if k != key},
+        {k: v for k, v in b.items() if k != key},
+    )
+
+
 def _compare(source, out, original, repeated):
     require(len(original) == len(repeated), "Replay operation count mismatch")
     states = {None: None}
@@ -118,7 +133,8 @@ def _compare(source, out, original, repeated):
             "Divergent restore",
         )
         for k in (
-            "task", "usage", "actions", "receipts", "new_task", "contacts", "camera_movements"
+            "task", "usage", "actions", "receipts", "new_task", "contacts",
+            "camera_movements", "light_placements",
         ):
             if not _matches(old.get(k), new.get(k)):
                 differences.append(dict(seq=old["seq"], field=k))
@@ -129,7 +145,7 @@ def _compare(source, out, original, repeated):
             source_id=old["capture_id"],
             replay_id=new["capture_id"],
             rgb_exact=old["rgb_sha256"] == new["rgb_sha256"],
-            camera_match=_matches(old["camera"], new["camera"]),
+            camera_match=_camera_matches(old["camera"], new["camera"]),
         )
         if old.get("image", "").endswith(".png"):
             with (

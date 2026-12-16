@@ -15,13 +15,14 @@
   const label = key => titles[key] || key.replaceAll('_',' ').replace(/\b\w/g, c => c.toUpperCase());
   const clamp = (x, lo, hi) => Math.max(lo,Math.min(hi,x));
   const folder = (id, time, view) => 'panoramas/' + [id,time,view].join('/') + '/';
-  let catalog, current, active = false, token = 0, pending, frame, timer;
+  const versionTag = start => start.revision ? '?v=' + start.revision : '';
+  let catalog, current, active = false, indexRequest, pending, frame, timer;
   let yaw, pitch, fov, focal, zoom;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const pointers = new Map();
   // Share decoded JPEGs across viewpoints, including quick day/night switches.
   // A full tile is 1 MiB. Bound retained pixels independently of HTTP caching.
-  const cache = new Map(), decoding = new Map();
+  const cache = new Map();
   const cacheLimit = (compact.matches || navigator.deviceMemory <= 4 ? 32 : 64)*1024*1024;
   let cacheBytes = 0, motionPixels = 440000, renderTime = 0, motionFrames = 0;
 
@@ -67,7 +68,7 @@
       thumb.loading = 'lazy';
       thumb.alt = '';
       thumb.fetchPriority = 'low';
-      thumb.dataset.src = folder(id,info.default,'default') + 'thumb.jpg';
+      thumb.dataset.src = folder(id,info.default,'default') + 'thumb.jpg' + versionTag(info.conditions[info.default].default);
       const name = document.createElement('span');
       name.textContent = label(id);
       const caption = document.createElement('small');
@@ -136,41 +137,90 @@
     button(message,'Retry',retry);
   }
 
-  async function visit(id, time=catalog[id].default, view='default', keep=false) {
-    const version = ++token;
+  function stopLoading() {
+    clearTimeout(timer);
+    timer = 0;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (!current) return;
+    current.controller.abort();
+    for (const request of current.loading.values()) request.abort();
+    current.jobs = [];
+    clearTimeout(current.refresh);
+    cancelFade();
+    pointers.clear();
+  }
+
+  // Reuse the list image without issuing another request or showing a
+  // different lighting preset when the user is comparing day and night.
+  function showThumbnail(cube) {
+    if (cube.view !== 'default' || cube.time !== catalog[cube.id].default) return;
+    const image = list.querySelector('[data-scene="' + CSS.escape(cube.id) + '"] img');
+    const show = () => {
+      if (!image.naturalWidth || !pending || current !== cube) return;
+      const preview = document.createElement('canvas');
+      preview.className = 'tour-preview';
+      preview.width = image.naturalWidth;
+      preview.height = image.naturalHeight;
+      preview.getContext('2d').drawImage(image,0,0);
+      eye.replaceChildren(preview);
+    };
+    if (image.naturalWidth) show();
+    else image.addEventListener('load',show,{once:true,signal:cube.controller.signal});
+  }
+
+  function visit(id, time=catalog[id].default, view='default', keep=false) {
+    stopLoading();
     zoom = null;
     pending = true;
-    clearTimeout(timer);
     message.textContent = 'Loading panorama…';
     const path = folder(id,time,view);
+    const start = catalog[id].conditions[time][view];
     const world = document.createElement('canvas');
     world.className = 'tour-world';
-    const faces = {};
-    try {
-      // A complete low-resolution cube prevents blank areas during a fast turn.
-      await Promise.all(directions.map(async key => {
-        faces[key] = await loadPixels(path + key + '.jpg');
-      }));
-    } catch {
-      if (version === token) {
-        pending = false;
-        failure(() => visit(id,time,view,keep));
-      }
-      return;
-    }
-    if (version !== token) return;
-    current = {id,time,view,path,world,faces,start:catalog[id].conditions[time][view], loading:new Set(), jobs:[], nextLoad:0};
-    current.top = [6,8].includes(current.start.maxTiles) ? current.start.maxTiles : 4;
-    // Use a common subdivision so 4×4 and 6×6 tile edges both align.
-    current.grid = current.top === 6 ? 12 : current.top;
-    current.levels = current.top > 4 ? [1,2,4,current.top] : [1,2,4];
-    pending = false;
     world.dataset.path = path;
-    eye.replaceChildren(world);
-    message.textContent = '';
+    const cube = current = {id,time,view,path,world,start,faces:{}, needed:new Set(),
+      baseLoading:new Set(),controller:new AbortController(),loading:new Map(),jobs:[],nextLoad:0};
+    cube.top = [6,8].includes(start.maxTiles) ? start.maxTiles : 4;
+    // Use a common subdivision so 4×4 and 6×6 tile edges both align.
+    cube.grid = cube.top === 6 ? 12 : cube.top;
+    cube.levels = cube.top > 4 ? [1,2,4,cube.top] : [1,2,4];
+    for (const face of directions) {
+      const url = baseURL(cube,face);
+      if (cache.has(url)) cube.faces[face] = touch(url,cache.get(url));
+    }
+    if (!keep && !directions.every(face => cube.faces[face])) showThumbnail(cube);
     controls();
+    links.hidden = true;
+    if (location.hash.startsWith('#scene/')) {
+      history.replaceState(history.state, '', `#scene/${id}/${time}`);
+    }
     if (!keep) reset();
     else draw();
+  }
+
+  function baseURL(cube,face) {
+    return cube.path + face + '.jpg' + versionTag(cube.start);
+  }
+
+  async function loadFace(cube,face,priority) {
+    if (cube.faces[face] || cube.baseLoading.has(face)) return;
+    cube.baseLoading.add(face);
+    const {signal} = cube.controller;
+    try {
+      cube.faces[face] = await loadPixels(baseURL(cube,face),signal,priority);
+      if (!signal.aborted && cube.needed.delete(face) && !cube.needed.size) draw();
+    } catch {
+      // A missing back face must never discard a usable front view.
+      if (!signal.aborted && cube.needed.has(face)) {
+        failure(() => {
+          message.textContent = 'Loading panorama…';
+          draw();
+        });
+      }
+    } finally {
+      cube.baseLoading.delete(face);
+    }
   }
 
   function touch(url, data) {
@@ -179,13 +229,14 @@
     return data;
   }
 
-  async function loadPixels(url) {
+  async function loadPixels(url,signal,priority='auto') {
     if (cache.has(url)) return touch(url,cache.get(url));
-    if (decoding.has(url)) return decoding.get(url);
-    const img = new Image();
-    img.src = url;
-    const task = img.decode().then(() => {
-      const data = pixels(img);
+    const response = await fetch(url,{signal,priority});
+    if (!response.ok) throw Error(response.status);
+    const bitmap = await createImageBitmap(await response.blob());
+    try {
+      signal.throwIfAborted();
+      const data = pixels(bitmap);
       cacheBytes += data.byteLength;
       while (cacheBytes > cacheLimit) {
         const oldest = cache.keys().next().value;
@@ -194,14 +245,14 @@
       }
       cache.set(url,data);
       return data;
-    }).finally(() => decoding.delete(url));
-    decoding.set(url,task);
-    return task;
+    } finally {
+      bitmap.close();
+    }
   }
 
   function pixels(img) {
     const buffer = document.createElement('canvas');
-    buffer.width = buffer.height = img.naturalWidth;
+    buffer.width = buffer.height = img.width;
     const ctx = buffer.getContext('2d');
     ctx.drawImage(img,0,0);
     return new Uint32Array(ctx.getImageData(0,0,buffer.width,buffer.height).data.buffer);
@@ -216,7 +267,7 @@
   }
 
   function tileURL(face,n,x,y) {
-    return current.path + [face,n,x,y].join('-') + '.jpg';
+    return current.path + [face,n,x,y].join('-') + '.jpg' + versionTag(current.start);
   }
 
   // Interpolate between adjacent samples at rest, including along tile borders.
@@ -266,14 +317,11 @@
     const budget = moving ? motionPixels : level() > 4 ? 4000000 : 2250000;
     const factor = Math.min(moving ? 1 : devicePixelRatio, Math.sqrt(budget/(w*h)));
     const width = Math.max(1,Math.round(w*factor)), height = Math.max(1,Math.round(h*factor));
-    if (world.width !== width || world.height !== height) {
-      world.width = width;
-      world.height = height;
-    }
+    let missing = 0;
     const ctx = world.getContext('2d',{alpha:false});
     const buffer = ctx.createImageData(width,height);
     const output = new Uint32Array(buffer.data.buffer);
-    const maps = directions.map(faceMap);
+    const maps = directions.map(face => current.faces[face] ? faceMap(face) : null);
     const sy = Math.sin(yaw*rad), cy = Math.cos(yaw*rad);
     const sp = Math.sin(pitch*rad), cp = Math.cos(pitch*rad);
     const step = 1/(factor*focal);
@@ -292,6 +340,10 @@
           face = y>0 ? 0 : 2; u = y>0 ? x : -x; v = -z; depth = ay;
         } else {
           face = x>0 ? 1 : 3; u = x>0 ? -y : y; v = -z; depth = ax;
+        }
+        if (!maps[face]) {
+          missing |= 1 << face;
+          continue;
         }
         const map = maps[face];
         const tx = clamp((1+u/depth)*edge/2,0,edge-.001);
@@ -322,8 +374,30 @@
         }
       }
     }
+    // Use the actual projected rays, including thin slivers at cube seams.
+    // Keep the previous complete frame until every visible face is ready.
+    if (missing) {
+      current.jobs = [];
+      current.needed = new Set(directions.filter((_,i) => missing & (1 << i)));
+      for (const face of current.needed) loadFace(current,face,'high');
+      return false;
+    }
+    if (world.width !== width || world.height !== height) {
+      world.width = width;
+      world.height = height;
+    }
     ctx.putImageData(buffer,0,0);
+    current.needed.clear();
+    if (message.textContent) message.textContent = '';
+    const first = pending;
+    if (first) {
+      pending = false;
+      eye.replaceChildren(world);
+      links.hidden = false;
+    }
     if (collect) requestVisible(maps);
+    if (first) for (const face of directions) loadFace(current,face,'low');
+    return true;
   }
 
   // Only request uncovered cells that actually contributed to the viewport.
@@ -331,37 +405,76 @@
     const grid = current.grid, n = level(), span = grid/n;
     const jobs = new Map();
     for (const [face,map] of maps.entries()) {
+      if (!map) continue;
       for (const [i,cell] of map.entries()) {
         if (cell.distance === Infinity) continue;
         if (cell.url) touch(cell.url,cell.data);
         if (cell.scale >= n/grid) continue;
         const url = tileURL(directions[face],n,Math.floor(i%grid/span),Math.floor(i/grid/span));
-        if (!current.loading.has(url)) jobs.set(url,Math.min(cell.distance,jobs.get(url) ?? Infinity));
+        jobs.set(url,Math.min(cell.distance,jobs.get(url) ?? Infinity));
       }
     }
-    current.jobs = [...jobs.keys()].sort((a,b) => jobs.get(a)-jobs.get(b));
+    for (const [url,request] of current.loading) {
+      if (!jobs.has(url)) request.abort();
+    }
+    current.jobs = [...jobs.keys()].filter(url => !current.loading.has(url))
+      .sort((a,b) => jobs.get(a)-jobs.get(b));
     pump(current);
   }
 
   function pump(cube) {
     while (active && current === cube && !pending && cube.loading.size < 3 && cube.jobs.length) {
       const url = cube.jobs.shift();
-      cube.loading.add(url);
-      loadPixels(url).then(() => {
-        if (current !== cube || cube.refresh) return;
-        cube.refresh = setTimeout(() => {
-          cube.refresh = 0;
-          if (active && cube === current && !frame && !timer) paint(false);
-        },50);
+      const request = new AbortController();
+      cube.loading.set(url,request);
+      loadPixels(url,request.signal).then(() => {
+        if (request.signal.aborted) return;
+        cube.dirty = true;
+        if (!cube.refresh && !cube.fade) {
+          cube.refresh = setTimeout(() => {
+            cube.refresh = 0;
+            if (active && current === cube && !timer && !frame && cube.dirty) reveal(cube);
+          },40);
+        }
       }).catch(() => {
-        // Keep the best cached fallback. Retry on the next interaction.
+        // Cancellation or a failed tile leaves the best cached fallback visible.
       }).finally(() => {cube.loading.delete(url); pump(cube)});
     }
   }
 
+  function cancelFade() {
+    if (!current.fade) return;
+    current.fade.effect.target.remove();
+    current.fade.cancel();
+    current.fade = null;
+  }
+
+  // Fade a snapshot over newly resolved tiles. The projection stays fixed
+  // during the transition, so only the changed pixels visibly blend.
+  function reveal(cube,collect=false) {
+    const animate = cube.dirty && !reducedMotion.matches;
+    cube.dirty = false;
+    const previous = animate ? document.createElement('canvas') : null;
+    if (previous) {
+      previous.className = 'tour-fade';
+      previous.width = cube.world.width;
+      previous.height = cube.world.height;
+      previous.getContext('2d').drawImage(cube.world,0,0);
+    }
+    if (!paint(false,collect) || !previous) return;
+    eye.append(previous);
+    const fade = cube.fade = previous.animate({opacity:[1,0]},{duration:200,easing:'ease-out'});
+    fade.onfinish = () => {
+      previous.remove();
+      if (cube.fade !== fade) return;
+      cube.fade = null;
+      if (cube.dirty && current === cube && active && !timer && !frame) reveal(cube);
+    };
+  }
+
   function detail() {
     timer = 0;
-    if (active && current && !pending) paint(false,true);
+    if (active && current && !pending) reveal(current,true);
   }
 
   // Use the same rectilinear projection as paint(). Store the cursor ray in
@@ -408,19 +521,21 @@
 
   function draw() {
     if (!active || !current || frame) return;
+    cancelFade();
     frame = requestAnimationFrame(now => {
       frame = 0;
       if (!active) return;
       if (zoom) updateZoom(now);
       const w = eye.clientWidth, h = eye.clientHeight;
       focal = Math.max(w,h)/(2*Math.tan(fov/2*rad));
-      current.world.dataset.view = [yaw,pitch,fov].join(',');
       // Start fetching during a turn, but skip intermediate zoom levels.
-      const collect = !pending && !zoom && now >= current.nextLoad;
+      const collect = !zoom && now >= current.nextLoad;
       const started = performance.now();
+      if (!collect) current.jobs = [];
+      if (!paint(true,collect)) return;
       if (collect) current.nextLoad = now+110;
-      else current.jobs = [];
-      paint(true,collect);
+      current.world.dataset.view = [yaw,pitch,fov].join(',');
+      current.dirty = false;
       // Adapt over several frames so a single slow decode or resize does
       // not keep changing the canvas resolution during a gesture.
       renderTime += performance.now()-started;
@@ -507,32 +622,38 @@
   });
   new ResizeObserver(draw).observe(eye);
 
-  window.sceneTour = async show => {
+  window.sceneTour = async (show, scene, time) => {
     active = show;
-    const version = ++token;
+    indexRequest?.abort();
     if (!show) {
       zoom = null;
-      clearTimeout(timer);
+      stopLoading();
       if (document.fullscreenElement === page) document.exitFullscreen();
       return;
     }
-    if (current) {
-      pending = false;
-      message.textContent = '';
-      draw();
-      return;
+    if (!catalog) {
+      indexRequest = new AbortController();
+      const {signal} = indexRequest;
+      try {
+        const response = await fetch('panoramas/index.json', {cache:'no-cache',signal});
+        if (!response.ok) throw Error(response.status);
+        const data = await response.json();
+        if (signal.aborted) return;
+        catalog = data;
+        populate();
+      } catch {
+        if (!signal.aborted) failure(() => window.sceneTour(true, scene, time));
+        return;
+      }
     }
-    try {
-      const response = await fetch('panoramas/index.json', {cache:'no-cache'});
-      if (!response.ok) throw Error(response.status);
-      const data = await response.json();
-      if (version !== token) return;
-      catalog = data;
-      populate();
-      visit(catalog.record_shop ? 'record_shop' : Object.keys(catalog)[0]);
-    } catch {
-      if (version === token) failure(() => window.sceneTour(true));
+    if (scene && Object.hasOwn(catalog, scene)) {
+      if (compact.matches) panel(false);
+      const info = catalog[scene];
+      return visit(scene, Object.hasOwn(info.conditions, time) ? time : info.default);
     }
+    if (!current) return visit(catalog.record_shop ? 'record_shop' : Object.keys(catalog)[0]);
+    if (current.controller.signal.aborted) return visit(current.id,current.time,current.view,true);
+    draw();
   };
 })();
 

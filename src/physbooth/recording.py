@@ -59,6 +59,10 @@ def append(path, value):
 def _log(event):
     op = event.get("op")
     name = event["event"]
+    for placement in event.get("light_placements", ()):
+        logging.getLogger("physbooth.lighting").info(
+            "#%d %s placement %s", event["seq"], name, placement
+        )
     if name.startswith("staging."):
         logger = logging.getLogger("physbooth.staging")
         logger.log(
@@ -199,6 +203,8 @@ class EventStream:
             self.state = f"S{seq:06d}"
         if reply.get("contacts"):
             details["contacts"] = reply["contacts"]
+        if reply.get("light_placements"):
+            details["light_placements"] = reply["light_placements"]
         if reply.get("camera_movements"):
             details["camera_movements"] = reply["camera_movements"]
         if reply.get("trace_error"):

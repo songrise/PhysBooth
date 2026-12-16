@@ -1,6 +1,6 @@
 # PhysBooth website
 
-The static site has no build step. Serve over HTTP so the panorama viewer can load its JSON catalog. Run this command from the repository root.
+The static site has no build step. Serve over HTTP so the panorama viewer can load its JSON catalog. For local development including draft Docs, follow the [preview workflow](../docs/templates/README.md#preview-and-publish). To inspect the published files alone, run this command from the repository root when port 6896 is free.
 
 ```sh
 python -m http.server 6896 --bind 127.0.0.1 --directory website
@@ -22,7 +22,9 @@ python scripts/export_web_reference.py
 python scripts/export_web_reference.py --check
 ```
 
-Use separate paragraphs for the exporter directives. Each `@params` block contains one line per argument in the form `name | type | description`. The signature supplies defaults. Use `@fields` for Task permissions. Missing or repeated parameters and changes to the set of permission fields fail the export. The check also detects stale generated HTML. Review prose, types, ranges and validation rules against the current SDK when behavior changes.
+For action and runtime chapters, follow the [template workflow](../docs/templates/README.md). These pages register automatically and stay out of the public reader until reviewed.
+
+For the four configuration pages, use separate paragraphs for the exporter directives. Each `@params` block contains one line per argument in the form `name | type | description`. The signature supplies defaults. Use `@fields` for Task permissions. Missing or repeated parameters and changes to the set of permission fields fail the export. The check also detects stale generated HTML. Review prose, types, ranges and validation rules against the current SDK when behavior changes.
 
 The simulation plates use the exact example in `docs/reference/simulation.md`. To refresh them, run the example in a scratch directory with absolute asset and Blender paths. Check the three JPGs and copy them into `website/assets/reference/` together.
 
@@ -31,12 +33,15 @@ Navigation uses `#ref-session/initial_viewport` for a parameter and `#ref-task/p
 ## Scene tours
 
 Open [Scene](http://127.0.0.1:6896/#scene) to explore the pre-rendered panoramas.
-Browse 34 scenes, 48 named starting views and 59 panoramas across 42 lighting presets.
+Browse 34 scenes, 48 named starting views and 61 panoramas across 44 lighting presets.
+Cycles renders each panorama at 9216 × 4608 with adaptive sampling capped at 96 samples per pixel.
 Choose a scene by name or search by SDK ID. Use the viewpoint buttons to
 visit other camera locations. For scenes with two lighting conditions, the
 sun and moon controls preserve the current direction and zoom. The scene panel also links to the SDK stills gallery.
-The viewer loads six small JPEG faces on entry, then requests detail only in the
-current field of view. Use the viewer with a static server, including GitHub Pages.
+Seven scenes use [motion blur](../scripts/panorama/motion_shutters.json) from the
+original animations. The viewer loads visible JPEG faces first, then fills in
+other directions. When you zoom in, it requests the highest-resolution tiles
+from a 6 × 6 grid on each visible cube face. Use the viewer with a static server, including GitHub Pages.
 No Blender installation or API key is needed to browse.
 
 To add or refresh a scene, follow the offline builder instructions in

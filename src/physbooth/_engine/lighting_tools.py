@@ -313,6 +313,27 @@ def _apply_spherical_delta_to_vector(
     return arm.normalized() * distance_after
 
 
+def aim_matrix(direction):
+    # Blender lights emit along local -Z axis
+    forward = -direction
+    up = Vector((0.0, 0.0, 1.0))
+
+    right = up.cross(forward)
+    if right.length < 0.0001:
+        up = Vector((0.0, 1.0, 0.0))
+        right = up.cross(forward)
+
+    right = right.normalized()
+    up_corrected = forward.cross(right).normalized()
+
+    rot_matrix = Matrix.Identity(4)
+    rot_matrix[0][0], rot_matrix[1][0], rot_matrix[2][0] = right
+    rot_matrix[0][1], rot_matrix[1][1], rot_matrix[2][1] = up_corrected
+    rot_matrix[0][2], rot_matrix[1][2], rot_matrix[2][2] = forward
+
+    return rot_matrix
+
+
 class LightOperators:
     """
     Stateless static methods for basic light manipulation.
@@ -578,23 +599,7 @@ class LightOperators:
         target = Vector(target_pos_3d)
         direction = (target - light_wrapper._location).normalized()
 
-        # Blender lights emit along local -Z axis
-        forward = -direction
-        up = Vector((0.0, 0.0, 1.0))
-
-        right = up.cross(forward)
-        if right.length < 0.0001:
-            up = Vector((0.0, 1.0, 0.0))
-            right = up.cross(forward)
-
-        right = right.normalized()
-        up_corrected = forward.cross(right).normalized()
-
-        rot_matrix = Matrix.Identity(4)
-        rot_matrix[0][0], rot_matrix[1][0], rot_matrix[2][0] = right
-        rot_matrix[0][1], rot_matrix[1][1], rot_matrix[2][1] = up_corrected
-        rot_matrix[0][2], rot_matrix[1][2], rot_matrix[2][2] = forward
-
+        rot_matrix = aim_matrix(direction)
         light_wrapper._set_rotation_from_matrix(rot_matrix)
         if apply:
             light_wrapper.apply()

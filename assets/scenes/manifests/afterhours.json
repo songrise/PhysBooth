@@ -2,6 +2,14 @@
   "version": 1,
   "id": "afterhours",
   "initial_viewports": {
-    "default": "MainCamera"
+    "default": "MainCamera",
+    "bar_side": "AuxCamera_BarSide"
+  },
+  "default_support_xyz": {
+    "AuxCamera_BarSide": [
+      2.22,
+      -1.8,
+      0.0
+    ]
   }
 }

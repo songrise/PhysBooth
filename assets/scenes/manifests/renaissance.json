@@ -2,6 +2,19 @@
   "version": 1,
   "id": "renaissance",
   "initial_viewports": {
-    "default": "MainCamera"
+    "default": "MainCamera",
+    "triptych": "AuxCamera_Triptych"
+  },
+  "default_support_xyz": {
+    "AuxCamera_Triptych": [
+      -5.21,
+      -4.91,
+      0.007865
+    ],
+    "MainCamera": [
+      -0.69,
+      -0.51,
+      0.007931
+    ]
   }
 }

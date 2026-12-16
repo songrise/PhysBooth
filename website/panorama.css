@@ -13,7 +13,7 @@
 #tour-list span{overflow-wrap:anywhere}
 #tour-list button{min-width:0}
 #tour-list button{gap:.9rem;text-align:left;border-radius:.65rem;padding:.58rem;border:1px solid transparent;font-weight:550}
-#tour-list img{flex:none;width:34%;aspect-ratio:1.6;object-fit:cover;border-radius:.34rem}
+#tour-list img{flex:none;width:34%;aspect-ratio:1.6;object-fit:cover}
 #tour-list small{display:block;color:#b2bbc0;font-size:.82rem;font-weight:400;margin-top:.26rem}
 #tour-list button:hover,#tour-views button:hover{background:#ffffff14}
 #tour-list [aria-pressed=true],#tour-views [aria-pressed=true]{color:var(--lime);border-color:#dff45b73;background:#dff45b0d}
@@ -23,10 +23,12 @@
 .tour-notes summary:hover,.tour-notes a:hover,#tour-close:hover{color:var(--lime)}
 .tour-notes p{color:var(--muted);margin-top:1em}
 .tour-notes pre{padding:3em .8em .65em;font-size:.8rem}
-#tour-stage{flex:1;position:relative;overflow:hidden;isolation:isolate;background:#0f1416;min-width:0}
+#tour-stage{border-radius:var(--image-radius);flex:1;position:relative;overflow:hidden;isolation:isolate;background:#0f1416;min-width:0}
 #tour-eye,#tour-links,#tour-stage:after{position:absolute;inset:0}
 #tour-eye{cursor:grab;touch-action:none;overflow:hidden;user-select:none;outline-offset:-3px}
 #tour-eye:active{cursor:grabbing}
+.tour-preview,.tour-fade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tour-preview{object-fit:cover;filter:blur(6px);transform:scale(1.05)}
 .tour-world{display:block;width:100%;height:100%;pointer-events:none}
 #tour-stage:after{content:"";pointer-events:none;background:linear-gradient(#05090bb3,transparent 19%,transparent 76%,#05090b99);z-index:1}
 #tour-links,.tour-top,.tour-bottom{pointer-events:none}
@@ -38,7 +40,14 @@
 #tour-links button:hover i{color:var(--lime);transform:scale(1.16)}
 .tour-top,.tour-bottom,#tour-tools,#tour-message{position:absolute;z-index:2}
 .tour-top{inset:1.4rem 1.6rem auto;gap:.85rem}
-.tour-top h2{margin-right:auto;font:600 2rem/1.1 var(--serif);letter-spacing:-.03em;text-shadow:0 1px 8px #000}
+.tour-top h2{position:relative;margin-right:auto;font:600 2rem/1.1 var(--serif);letter-spacing:-.03em;text-shadow:0 1px 8px #000}
+.tour-top h2:not(:empty)::before{
+  content:"";position:absolute;z-index:-1;inset:-1.6em -3em -2.1em -4em;pointer-events:none;
+  background:rgba(5,9,11,.17);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  --feather:radial-gradient(ellipse 60% 64% at 40% 36%,#000 20%,rgba(0,0,0,.82) 47%,rgba(0,0,0,.25) 76%,transparent 100%);
+  -webkit-mask-image:var(--feather);mask-image:var(--feather);
+}
 .tour-top .segments{background:#101619e8;flex:none}
 .tour-top .segments button,.tour-top>button,#tour-close,#tour-tools button{width:42px;height:42px;display:grid;place-items:center;padding:0}
 .tour-top .segments button{height:34px}

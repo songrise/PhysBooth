@@ -1,35 +1,35 @@
 scene_id,display_name,blend_filename,file_bytes,same_name_collision_json,credits_dir_present,historical_config_review,release_status
 victoria,Victoria,victoria.blend,537066656,victoria.json,0,,unreviewed
-minimalist,Minimalist,minimalist.blend,156733834,minimalist.json,0,,unreviewed
-bedroom,Bedroom,bedroom.blend,1117734623,bedroom.json,1,,unreviewed
+minimalist,Minimalist,minimalist.blend,156733295,minimalist.json,0,,unreviewed
+bedroom,Bedroom,bedroom.blend,1117804432,bedroom.json,1,,unreviewed
 attic,Attic,attic.blend,659315085,attic.json,0,,unreviewed
-stairs,Stairs,stairs.blend,12607936,stairs.json,0,,unreviewed
-bakery,Bakery,bakery.blend,397278907,bakery.json,0,cross-scene rules,unreviewed
-afterhours,Afterhours,afterhours.blend,31607759,,1,,unreviewed
-record_shop,Record Shop,record_shop.blend,84413016,record_shop.json,0,,unreviewed
+stairs,Stairs,stairs.blend,32850344,stairs.json,0,,unreviewed
+bakery,Bakery,bakery.blend,415104305,bakery.json,0,cross-scene rules,unreviewed
+afterhours,Afterhours,afterhours.blend,32424475,,1,,unreviewed
+record_shop,Record Shop,record_shop.blend,102167474,record_shop.json,0,,unreviewed
 gym,Gym,gym.blend,58621749,gym.json,0,,unreviewed
-american_classroom,American Classroom,american_classroom.blend,86024565,american_classroom.json,0,camera spelling,unreviewed
+american_classroom,American Classroom,american_classroom.blend,105006305,american_classroom.json,0,camera spelling,unreviewed
 corridor,Corridor,corridor.blend,401310904,,0,,unreviewed
 brutalist,Brutalist,brutalist.blend,22584464,brutalist.json,1,,unreviewed
-tokyo_church,Tokyo Church,tokyo_church.blend,207110819,tokyo_church.json,1,,unreviewed
-renaissance,Renaissance,renaissance.blend,33370588,renaissance.json,0,,unreviewed
+tokyo_church,Tokyo Church,tokyo_church.blend,218975730,tokyo_church.json,1,,unreviewed
+renaissance,Renaissance,renaissance.blend,43234605,renaissance.json,0,,unreviewed
 yearbook,Yearbook,yearbook.blend,34242540,yearbook.json,0,,unreviewed
 hong_kong,Hong Kong,hong_kong.blend,523360364,hong_kong.json,1,cross-scene rules,unreviewed
-japanese,Japanese,japanese.blend,867044390,japanese.json,0,cross-scene rules,unreviewed
-chinese_street,Chinese Street,chinese_street.blend,632490536,chinese_street.json,0,,unreviewed
-rainy_alley,Rainy Alley,rainy_alley.blend,593144007,rainy_alley.json,0,,unreviewed
+japanese,Japanese,japanese.blend,886003240,japanese.json,0,cross-scene rules,unreviewed
+chinese_street,Chinese Street,chinese_street.blend,653797463,chinese_street.json,0,,unreviewed
+rainy_alley,Rainy Alley,rainy_alley.blend,684553939,rainy_alley.json,0,,unreviewed
 bookstore,Bookstore,bookstore.blend,667351476,bookstore.json,1,,unreviewed
 boutique,Boutique,boutique.blend,110120106,boutique.json,0,,unreviewed
-pisa,Pisa,pisa.blend,138136705,pisa.json,0,,unreviewed
-westminster,Westminster,westminster.blend,490140307,westminster.json,1,,unreviewed
+pisa,Pisa,pisa.blend,138515065,pisa.json,0,,unreviewed
+westminster,Westminster,westminster.blend,490393816,westminster.json,1,,unreviewed
 hachiko_shibuya,Hachiko Shibuya,hachiko_shibuya.blend,313805610,,1,,unreviewed
-beforeshutter_arena,BeforeShutter Arena,beforeshutter_arena.blend,252611276,,1,,unreviewed
+beforeshutter_arena,BeforeShutter Arena,beforeshutter_arena.blend,252888504,beforeshutter_arena.json,1,,unreviewed
 garden_gate,Garden Gate,garden_gate.blend,130042900,garden_gate.json,0,,unreviewed
-amusement_park,Amusement Park,amusement_park.blend,66695256,amusement_park.json,0,cross-scene rules,unreviewed
+amusement_park,Amusement Park,amusement_park.blend,84971344,amusement_park.json,0,cross-scene rules,unreviewed
 bamboo,Bamboo,bamboo.blend,889378859,bamboo.json,0,,unreviewed
 windmills,Windmills,windmills.blend,428660710,windmills.json,1,,unreviewed
-fisherman,Fisherman,fisherman.blend,1233172302,fisherman.json,0,,unreviewed
+fisherman,Fisherman,fisherman.blend,1233185654,fisherman.json,0,,unreviewed
 tree_walk,Tree Walk,tree_walk.blend,953072997,tree_walk.json,0,,unreviewed
-violet_car,Violet Car,violet_car.blend,172541442,violet_car.json,0,,unreviewed
+violet_car,Violet Car,violet_car.blend,180676556,violet_car.json,0,,unreviewed
 metro,Metro,metro.blend,155339034,metro.json,0,,unreviewed
 cable_car,Cable Car,cable_car.blend,89035040,cable_car.json,0,,unreviewed

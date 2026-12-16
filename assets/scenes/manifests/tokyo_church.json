@@ -2,6 +2,14 @@
   "version": 1,
   "id": "tokyo_church",
   "initial_viewports": {
-    "default": "MainCamera"
+    "default": "MainCamera",
+    "sanctuary": "AuxCamera_Sanctuary"
+  },
+  "default_support_xyz": {
+    "AuxCamera_Sanctuary": [
+      0.0,
+      13.65,
+      0.848
+    ]
   }
 }

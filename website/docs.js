@@ -8,11 +8,19 @@
     ['Configuration', ['ref-session','ref-simulation','ref-equipment','ref-task']],
     ['Planner interface', ['api']]
   ];
-  const books = [...guides, ...references];
   const related = {
     'ref-session':'docs', 'ref-simulation':'sdk-capture',
     'ref-equipment':'sdk-lighting', 'ref-task':'tasks', api:'sdk-loop'
   };
+  const extraChapters = new Map();
+  for (const page of document.querySelectorAll('section[data-ref-group]')) {
+    const group = page.dataset.refGroup;
+    if (!extraChapters.has(group)) extraChapters.set(group, []);
+    extraChapters.get(group).push(page.id);
+    related[page.id] = page.dataset.guide;
+  }
+  references.push(...extraChapters);
+  const books = [...guides, ...references];
   const lookups = {
     manual: ['ref-equipment/camera-profiles','Camera profiles'],
     'manual-exposure': ['ref-equipment/camera-settings','ISO and shutter options'],
@@ -152,10 +160,11 @@
       if (!isRef) sidebar.append(link('guides','← All guides'));
       for (const [name,items] of options) {
         const group = document.createElement('details');
-        group.open = isRef || name === book;
+        group.open = name === book || (isRef && !extraChapters.has(name));
         group.append(element('summary','',name));
         for (const chapter of items) {
           const a = link(chapter,titles.get(chapter));
+          if (extraChapters.has(name)) a.textContent = a.textContent.replaceAll('_', '_\u200b');
           if (id === chapter) a.setAttribute('aria-current','page');
           group.append(a);
         }

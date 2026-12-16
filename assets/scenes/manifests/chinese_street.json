@@ -2,7 +2,14 @@
   "version": 1,
   "id": "chinese_street",
   "initial_viewports": {
-    "default": "MainCamera",
-    "by_bicycles": "AddCamera_1"
+    "default": "MainCamera"
+  },
+  "lighting": {
+    "default": "day",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
   }
 }

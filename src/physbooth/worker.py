@@ -18,7 +18,7 @@ from physbooth.rendering import render_capture
 from physbooth.tasks import Task
 from physbooth._engine.task_runtime import TaskRuntime
 from physbooth.protocol import VERSION, encode, receive, validate
-from physbooth._engine import camera_exposure
+from physbooth._engine import camera_exposure, lighting_placement
 from physbooth._engine.manager import Manager, usable_camera
 from physbooth._engine.execution_contract import camera_action_segments
 from physbooth._engine.photographer_api import PhotographerAPI
@@ -145,7 +145,7 @@ class Session:
         self.runtime.verify(before)
         return dict(image=name, camera=self.runtime.obs.camera(readout(data)))
 
-    def action(self, record, *, setup=False):
+    def action(self, record, before, index, *, setup=False):
         name = record["action"]
         args = self.runtime.normalize(record, setup=setup)
         if name == "set_pose":
@@ -159,7 +159,18 @@ class Session:
             value = getattr(self.api, name)(**args)
             if name == "apply_lighting_preset":
                 self.runtime.reconcile_preset(args["preset"])
-        return receipt(name, value)
+        result = receipt(name, value)
+        if name in lighting_placement.ACTIONS:
+            placements = []
+            try:
+                lighting_placement.resolve(self.manager, name, args, before, placements)
+            finally:
+                self.light_placements.extend(
+                    dict(action_index=index, action=name, **item) for item in placements
+                )
+            if any(item["placement_limited"] for item in placements):
+                result["placement_limited"] = True
+        return result
 
     def run_actions(self, actions, *, setup=False):
         validate(actions)
@@ -171,7 +182,7 @@ class Session:
                     with span("action." + record["action"]):
                         camera = self.manager.camera_wrapper
                         camera.last_movement = None
-                        result = self.action(record, setup=setup)
+                        result = self.action(record, before, len(results), setup=setup)
                         movement = camera.last_movement
                         if movement is not None:
                             self.camera_movements.append(dict(
@@ -205,6 +216,7 @@ class Session:
         camera_exposure.start_trace(None, enabled=False)
         self.contacts = []
         self.camera_movements = []
+        self.light_placements = []
         op = request["op"]
         if op in ("initialize", "inspect_scene"):
             self.bind(True)
@@ -323,6 +335,8 @@ class Session:
                 reply["contacts"] = self.contacts
             if self.camera_movements:
                 reply["camera_movements"] = self.camera_movements
+            if self.light_placements:
+                reply["light_placements"] = self.light_placements
             return reply
         except Exception:
             if rt:
@@ -366,6 +380,9 @@ def main():
                     if isinstance(exc, (ValueError, TypeError))
                     else "EXECUTION_FAILED"
                 )
+                if isinstance(exc, lighting_placement.PlacementBlocked):
+                    error = "LIGHT_PLACEMENT_BLOCKED"
+                    response["light_placements"] = session.light_placements
                 if request["op"] in ("initialize", "inspect_scene"):
                     if isinstance(exc, SceneError):
                         error = exc.code

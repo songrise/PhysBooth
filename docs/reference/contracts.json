@@ -1,0 +1,2112 @@
+{
+  "actor/set_pose": {
+    "aliases": {
+      "support": "pose.support"
+    },
+    "devices": [],
+    "needs_actor": true,
+    "parameters": {
+      "pose": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "support": {
+        "default": "'auto'",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      }
+    },
+    "requires": [],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "pose": {
+          "additionalProperties": false,
+          "dependentRequired": {
+            "support": [
+              "smplx"
+            ]
+          },
+          "minProperties": 1,
+          "not": {
+            "required": [
+              "joints",
+              "body_pose"
+            ]
+          },
+          "properties": {
+            "anatomical": {
+              "type": "boolean"
+            },
+            "body_pose": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "maxItems": 21,
+              "minItems": 21,
+              "type": "array"
+            },
+            "collision": {
+              "type": "boolean"
+            },
+            "joints": {
+              "additionalProperties": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "smplx": {
+              "additionalProperties": false,
+              "properties": {
+                "betas": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 10,
+                  "minItems": 10,
+                  "type": "array"
+                },
+                "body_pose": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "maxItems": 21,
+                  "minItems": 21,
+                  "type": "array"
+                },
+                "expression": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 10,
+                  "minItems": 10,
+                  "type": "array"
+                },
+                "global_orient": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "jaw_pose": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "left_eye_pose": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "left_hand_pose": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "maxItems": 15,
+                  "minItems": 15,
+                  "type": "array"
+                },
+                "right_eye_pose": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "right_hand_pose": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "maxItems": 15,
+                  "minItems": 15,
+                  "type": "array"
+                },
+                "translation": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "betas",
+                "body_pose",
+                "expression",
+                "global_orient",
+                "jaw_pose",
+                "left_eye_pose",
+                "left_hand_pose",
+                "right_eye_pose",
+                "right_hand_pose"
+              ],
+              "type": "object"
+            },
+            "support": {
+              "enum": [
+                "auto",
+                "standing",
+                "seated",
+                "none"
+              ],
+              "type": "string"
+            },
+            "target_uv": {
+              "items": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "yaw_deg": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "pose"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.actor.set_pose(pose, *, support='auto')",
+    "title": "set_pose"
+  },
+  "actor/set_subject_gaze_to_camera": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": true,
+    "parameters": {},
+    "requires": [
+      "actor.gaze"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "signature": "env.planner.actor.look_at_camera()",
+    "title": "set_subject_gaze_to_camera"
+  },
+  "camera/adjust_exposure_compensation": {
+    "devices": [],
+    "needs_actor": false,
+    "requires": [
+      "exposure.compensation"
+    ],
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "ev_compensation": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "ev_compensation"
+      ],
+      "type": "object"
+    },
+    "title": "adjust_exposure_compensation"
+  },
+  "camera/camera_meter_human": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": true,
+    "parameters": {
+      "adjust_exposure": {
+        "default": "False",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "subject": {
+        "default": "'head'",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "adjust_exposure": {
+          "type": "boolean"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.meter_human(subject='head', adjust_exposure=False)",
+    "title": "camera_meter_human"
+  },
+  "camera/camera_meter_matrix": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {},
+    "requires": [
+      "exposure.metering"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.meter_matrix()",
+    "title": "camera_meter_matrix"
+  },
+  "camera/camera_meter_spot": {
+    "aliases": {
+      "uv": "uv_point"
+    },
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "uv": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "exposure.metering"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "uv_point": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "uv_point"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.meter_spot(uv)",
+    "title": "camera_meter_spot"
+  },
+  "camera/camera_meter_uv": {
+    "aliases": {
+      "uv": "uv_point"
+    },
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "options": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      },
+      "uv": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "adjust_exposure": {
+          "type": "boolean"
+        },
+        "include_luminance": {
+          "type": "boolean"
+        },
+        "lock_exposure": {
+          "type": "boolean"
+        },
+        "uv_point": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "uv_point"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.meter_uv(uv, **options)",
+    "title": "camera_meter_uv"
+  },
+  "camera/dolly": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "distance": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.position"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "distance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "distance"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.dolly(distance)",
+    "title": "dolly"
+  },
+  "camera/dolly_zoom": {
+    "devices": [],
+    "needs_actor": true,
+    "requires": [
+      "camera.position",
+      "camera.focal_length"
+    ],
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "focal_length": {
+          "type": "number"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "focal_length"
+      ],
+      "type": "object"
+    },
+    "title": "dolly_zoom"
+  },
+  "camera/look_at_body_part": {
+    "aliases": {
+      "uv": "screen_pos_2d"
+    },
+    "devices": [],
+    "needs_actor": true,
+    "parameters": {
+      "subject": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "uv": {
+        "default": "(0.5, 0.5)",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.orientation"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "screen_pos_2d": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.look_at(subject, uv=(0.5, 0.5))",
+    "title": "look_at_body_part"
+  },
+  "camera/orbit": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": true,
+    "parameters": {
+      "degree": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "direction": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "subject": {
+        "default": "'full_body'",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.position",
+      "camera.orientation"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "degree": {
+          "type": "number"
+        },
+        "direction": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "direction",
+        "degree"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.orbit(direction, degree, subject='full_body')",
+    "title": "orbit"
+  },
+  "camera/pan": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "degree": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "direction": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.orientation"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "degree": {
+          "type": "number"
+        },
+        "direction": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "direction",
+        "degree"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.pan(direction, degree)",
+    "title": "pan"
+  },
+  "camera/pedestal": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "distance": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.position"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "distance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "distance"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.pedestal(distance)",
+    "title": "pedestal"
+  },
+  "camera/place_spherical": {
+    "devices": [],
+    "needs_actor": true,
+    "requires": [
+      "camera.position",
+      "camera.orientation"
+    ],
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "azimuth": {
+          "type": "number"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "pivot_point": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "radius": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "title": "place_spherical"
+  },
+  "camera/roll": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "degree": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "direction": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.orientation"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "degree": {
+          "type": "number"
+        },
+        "direction": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "direction",
+        "degree"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.roll(direction, degree)",
+    "title": "roll"
+  },
+  "camera/rule_of_thirds": {
+    "devices": [],
+    "needs_actor": true,
+    "requires": [
+      "camera.orientation"
+    ],
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "grid_index": {
+          "type": "integer"
+        },
+        "subject": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject",
+        "grid_index"
+      ],
+      "type": "object"
+    },
+    "title": "rule_of_thirds"
+  },
+  "camera/set_ae_lock": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "locked": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "exposure.metering"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "locked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "locked"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_ae_lock(locked)",
+    "title": "set_ae_lock"
+  },
+  "camera/set_aperture": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "f_stop": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "exposure.aperture"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "f_stop": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "f_stop"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_aperture(f_stop)",
+    "title": "set_aperture"
+  },
+  "camera/set_auto_focus": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "enabled": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.focus"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_auto_focus(enabled)",
+    "title": "set_auto_focus"
+  },
+  "camera/set_camera_flash": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "settings": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "output_level": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sync": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "ttl_enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_flash(**settings)",
+    "title": "set_camera_flash"
+  },
+  "camera/set_camera_mode": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "mode": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "exposure.mode"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_mode(mode)",
+    "title": "set_camera_mode"
+  },
+  "camera/set_exposure_motion": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "settings": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "pan_delta_deg": {
+          "type": "number"
+        },
+        "roll_delta_deg": {
+          "type": "number"
+        },
+        "tilt_delta_deg": {
+          "type": "number"
+        },
+        "zoom_delta_mm": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_exposure_motion(**settings)",
+    "title": "set_exposure_motion"
+  },
+  "camera/set_iso": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "iso": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "exposure.iso"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "iso": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "iso"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_iso(iso)",
+    "title": "set_iso"
+  },
+  "camera/set_shutter_speed": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "speed": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "exposure.shutter"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "speed": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "speed"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_shutter_speed(speed)",
+    "title": "set_shutter_speed"
+  },
+  "camera/tilt": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "degree": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "direction": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.orientation"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "degree": {
+          "type": "number"
+        },
+        "direction": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "direction",
+        "degree"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.tilt(direction, degree)",
+    "title": "tilt"
+  },
+  "camera/truck": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "distance": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.position"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "distance": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "distance"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.truck(distance)",
+    "title": "truck"
+  },
+  "camera/zoom": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "focal_length": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "camera.focal_length"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "focal_length": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "focal_length"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.zoom(focal_length)",
+    "title": "zoom"
+  },
+  "checkpoints/release_state": {
+    "parameters": {
+      "handle": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.release_state(handle)",
+    "title": "env.release_state"
+  },
+  "checkpoints/restore_state": {
+    "parameters": {
+      "handle": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.restore_state(handle)",
+    "title": "env.restore_state"
+  },
+  "checkpoints/save_state": {
+    "parameters": {},
+    "returns": null,
+    "signature": "env.save_state()",
+    "title": "env.save_state"
+  },
+  "errors/scene_error": {
+    "parameters": {
+      "code": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "message": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "SceneError(code, message)",
+    "title": "SceneError"
+  },
+  "errors/simulation_error": {
+    "parameters": {
+      "code": {
+        "default": "'SESSION_CLOSED'",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "message": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "rolled_back": {
+        "default": "False",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "seq": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "SimulationError(message, *, rolled_back=False, code='SESSION_CLOSED', seq=None)",
+    "title": "SimulationError"
+  },
+  "lighting/apply_lighting_preset": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": true,
+    "parameters": {
+      "preset": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "settings": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "lighting.deployment",
+      "lighting.placement",
+      "lighting.power",
+      "lighting.temperature",
+      "lighting.modifiers"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "body_part": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "color_temperature": {
+          "type": "number"
+        },
+        "energy": {
+          "type": "number"
+        },
+        "preset": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "scale": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.lighting.preset(preset, **settings)",
+    "title": "apply_lighting_preset"
+  },
+  "lighting/control_light_group": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "settings": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "brightness_delta_ev": {
+          "type": "number"
+        },
+        "color_temperature": {
+          "type": "number"
+        },
+        "distance_delta": {
+          "type": "number"
+        },
+        "horizontal_angle_delta": {
+          "type": "number"
+        },
+        "scale_delta": {
+          "type": "number"
+        },
+        "vertical_angle_delta": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "signature": "env.planner.lighting.adjust_group(**settings)",
+    "title": "control_light_group"
+  },
+  "lighting/remove_lighting_device": {
+    "aliases": {},
+    "devices": [
+      "area",
+      "black_flag",
+      "point",
+      "reflector",
+      "spot"
+    ],
+    "needs_actor": false,
+    "parameters": {
+      "device_id": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "lighting.deployment"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "device_id"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.lighting.remove(device_id)",
+    "title": "remove_lighting_device"
+  },
+  "lighting/set_black_flag": {
+    "aliases": {},
+    "devices": [
+      "black_flag"
+    ],
+    "needs_actor": false,
+    "parameters": {
+      "device_id": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "settings": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "lighting.modifiers"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "height": {
+          "type": "number"
+        },
+        "position": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "rotation_euler": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "device_id"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.lighting.set_black_flag(device_id, **settings)",
+    "title": "set_black_flag"
+  },
+  "lighting/set_light": {
+    "aliases": {},
+    "devices": [
+      "area",
+      "point",
+      "spot"
+    ],
+    "needs_actor": true,
+    "parameters": {
+      "device_id": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "settings": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "azimuth": {
+          "type": "number"
+        },
+        "color_temperature": {
+          "type": "number"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "distance": {
+          "type": "number"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "energy": {
+          "type": "number"
+        },
+        "light_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "size": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "device_id"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.lighting.set_light(device_id, **settings)",
+    "title": "set_light"
+  },
+  "lighting/set_reflector": {
+    "aliases": {},
+    "devices": [
+      "reflector"
+    ],
+    "needs_actor": true,
+    "parameters": {
+      "device_id": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "settings": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "lighting.modifiers"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "azimuth": {
+          "type": "number"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "distance": {
+          "type": "number"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "height": {
+          "type": "number"
+        },
+        "pitch": {
+          "type": "number"
+        },
+        "pivot_point": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "roll": {
+          "type": "number"
+        },
+        "roughness": {
+          "type": "number"
+        },
+        "tint": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "width": {
+          "type": "number"
+        },
+        "yaw": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "device_id"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.lighting.set_reflector(device_id, **settings)",
+    "title": "set_reflector"
+  },
+  "observation/action_schemas": {
+    "parameters": {},
+    "returns": null,
+    "signature": "env.action_schemas()",
+    "title": "env.action_schemas"
+  },
+  "observation/apply": {
+    "parameters": {
+      "actions": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.apply(actions)",
+    "title": "env.apply"
+  },
+  "observation/available_actions": {
+    "parameters": {},
+    "returns": null,
+    "signature": "env.available_actions()",
+    "title": "env.available_actions"
+  },
+  "observation/deployed_devices": {
+    "returns": null,
+    "signature": "env.deployed_devices",
+    "title": "env.deployed_devices"
+  },
+  "observation/observation": {
+    "fields": {
+      "camera": "dict",
+      "image": "PIL.Image.Image",
+      "results": "list",
+      "scene_options": "physbooth.catalog.SceneOptions | None"
+    },
+    "parameters": {
+      "camera": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "dict"
+      },
+      "image": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "PIL.Image.Image"
+      },
+      "results": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "list"
+      },
+      "scene_options": {
+        "default": "None",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "physbooth.catalog.SceneOptions | None"
+      }
+    },
+    "properties": [
+      "viewfinder"
+    ],
+    "returns": null,
+    "signature": "Observation(image: PIL.Image.Image, camera: dict, results: list, scene_options: physbooth.catalog.SceneOptions | None = None)",
+    "title": "Observation"
+  },
+  "observation/observation_policy": {
+    "choices": {
+      "PHOTOGRAPHIC": "photographic",
+      "RGB_ONLY": "rgb_only"
+    },
+    "signature": "ObservationPolicy",
+    "title": "ObservationPolicy"
+  },
+  "observation/observe": {
+    "parameters": {},
+    "returns": null,
+    "signature": "env.observe()",
+    "title": "env.observe"
+  },
+  "observation/scene_options": {
+    "fields": {
+      "initial_viewport": "str | None",
+      "initial_viewports": "tuple[str, ...]",
+      "lighting_condition": "str | None",
+      "lighting_conditions": "tuple[str, ...]"
+    },
+    "parameters": {
+      "initial_viewport": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str | None"
+      },
+      "initial_viewports": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple[str, ...]"
+      },
+      "lighting_condition": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str | None"
+      },
+      "lighting_conditions": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple[str, ...]"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "SceneOptions(initial_viewports: tuple[str, ...], lighting_conditions: tuple[str, ...], initial_viewport: str | None, lighting_condition: str | None)",
+    "title": "SceneOptions"
+  },
+  "observation/shoot": {
+    "parameters": {},
+    "returns": null,
+    "signature": "env.shoot()",
+    "title": "env.shoot"
+  },
+  "observation/step": {
+    "parameters": {
+      "actions": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.step(actions)",
+    "title": "env.step"
+  },
+  "observation/task_usage": {
+    "returns": null,
+    "signature": "env.task_usage",
+    "title": "env.task_usage"
+  },
+  "observation/usage": {
+    "returns": null,
+    "signature": "env.usage",
+    "title": "env.usage"
+  },
+  "replay/profiler": {
+    "parameters": {},
+    "returns": null,
+    "signature": "Profiler()",
+    "title": "Profiler"
+  },
+  "replay/recorder": {
+    "parameters": {
+      "diagnostics": {
+        "default": "False",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "image_format": {
+        "default": "'png'",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "images": {
+        "default": "'final'",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "output_dir": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "profiling": {
+        "default": "False",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "worker_log": {
+        "default": "'on_error'",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "Recorder(output_dir, *, images='final', image_format='png', diagnostics=False, worker_log='on_error', profiling=False)",
+    "title": "Recorder"
+  },
+  "replay/replay": {
+    "parameters": {
+      "assets": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "blender": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "output_dir": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "source": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "strict_pixels": {
+        "default": "False",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "timeout": {
+        "default": "600",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "work_root": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "replay(source, output_dir, *, assets=None, blender=None, work_root=None, timeout=600, strict_pixels=False)",
+    "title": "replay"
+  },
+  "replay/summary": {
+    "returns": null,
+    "signature": "profiler.summary",
+    "title": "profiler.summary"
+  },
+  "replay/visualize": {
+    "parameters": {
+      "comparison": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "output": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "source": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "visualize(source, output, *, comparison=None)",
+    "title": "visualize"
+  },
+  "session/attach": {
+    "parameters": {
+      "listener": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.attach(listener)",
+    "title": "env.attach"
+  },
+  "session/close": {
+    "parameters": {},
+    "returns": null,
+    "signature": "env.close()",
+    "title": "env.close"
+  },
+  "session/from_config": {
+    "parameters": {
+      "host_options": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      },
+      "source": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "PhysBooth.from_config(source, **host_options)",
+    "title": "PhysBooth.from_config"
+  },
+  "session/initial_viewport": {
+    "returns": null,
+    "signature": "env.initial_viewport",
+    "title": "env.initial_viewport"
+  },
+  "session/lighting_condition": {
+    "returns": null,
+    "signature": "env.lighting_condition",
+    "title": "env.lighting_condition"
+  },
+  "session/reset": {
+    "parameters": {},
+    "returns": null,
+    "signature": "env.reset()",
+    "title": "env.reset"
+  },
+  "session/scene_options": {
+    "returns": "physbooth.catalog.SceneOptions",
+    "signature": "env.scene_options",
+    "title": "env.scene_options"
+  },
+  "session/set_task": {
+    "parameters": {
+      "task": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.set_task(task)",
+    "title": "env.set_task"
+  },
+  "session/validate": {
+    "parameters": {
+      "blender": {
+        "default": "False",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      }
+    },
+    "returns": "physbooth.catalog.SceneInfo",
+    "signature": "env.validate(*, blender=False) -> physbooth.catalog.SceneInfo",
+    "title": "env.validate"
+  },
+  "staging/from_proposal": {
+    "parameters": {
+      "image": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "target_uv": {
+        "default": null,
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.planner.actor.from_proposal(image, *, target_uv)",
+    "title": "env.planner.actor.from_proposal"
+  },
+  "staging/generate": {
+    "parameters": {
+      "image": {
+        "default": null,
+        "kind": "KEYWORD_ONLY",
+        "type": "PIL.Image.Image"
+      },
+      "instruction": {
+        "default": null,
+        "kind": "KEYWORD_ONLY",
+        "type": "str"
+      },
+      "reference": {
+        "default": null,
+        "kind": "KEYWORD_ONLY",
+        "type": "PIL.Image.Image | None"
+      },
+      "target_uv": {
+        "default": null,
+        "kind": "KEYWORD_ONLY",
+        "type": "tuple | None"
+      }
+    },
+    "returns": "PIL.Image.Image",
+    "signature": "physbooth.staging.ProposalProvider.generate(*, instruction: str, image: PIL.Image.Image, target_uv: tuple | None, reference: PIL.Image.Image | None) -> PIL.Image.Image",
+    "title": "ProposalProvider.generate"
+  },
+  "staging/lift": {
+    "parameters": {
+      "cameras": {
+        "default": null,
+        "kind": "KEYWORD_ONLY",
+        "type": "dict"
+      },
+      "images": {
+        "default": null,
+        "kind": "KEYWORD_ONLY",
+        "type": "list[PIL.Image.Image]"
+      }
+    },
+    "returns": "physbooth.pose.SMPLXPose",
+    "signature": "physbooth.staging.LiftingProvider.lift(*, images: list[PIL.Image.Image], cameras: dict) -> physbooth.pose.SMPLXPose",
+    "title": "LiftingProvider.lift"
+  },
+  "staging/openai_proposal": {
+    "fields": {
+      "model": "str",
+      "quality": "str"
+    },
+    "parameters": {
+      "model": {
+        "default": "'gpt-image-2.5-sunburst'",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str"
+      },
+      "quality": {
+        "default": "'medium'",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "physbooth.staging.OpenAIProposal(model: str = 'gpt-image-2.5-sunburst', quality: str = 'medium')",
+    "title": "OpenAIProposal"
+  },
+  "staging/pose_correction": {
+    "fields": {
+      "anatomical": "bool",
+      "collision": "bool",
+      "contact": "bool"
+    },
+    "parameters": {
+      "anatomical": {
+        "default": "True",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "bool"
+      },
+      "collision": {
+        "default": "True",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "bool"
+      },
+      "contact": {
+        "default": "True",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "bool"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "PoseCorrection(anatomical: bool = True, collision: bool = True, contact: bool = True)",
+    "title": "PoseCorrection"
+  },
+  "staging/rokoko": {
+    "fields": {},
+    "parameters": {},
+    "properties": [],
+    "returns": null,
+    "signature": "Rokoko()",
+    "title": "Rokoko"
+  },
+  "staging/smplestx": {
+    "fields": {
+      "_lease": "object",
+      "device": "str",
+      "endpoint": "str | None",
+      "startup_timeout": "float",
+      "timeout": "float"
+    },
+    "parameters": {
+      "device": {
+        "default": "'cuda:0'",
+        "kind": "KEYWORD_ONLY",
+        "type": "str"
+      },
+      "endpoint": {
+        "default": "None",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str | None"
+      },
+      "startup_timeout": {
+        "default": "180",
+        "kind": "KEYWORD_ONLY",
+        "type": "float"
+      },
+      "timeout": {
+        "default": "180",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "float"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "physbooth.staging.SMPLestX(endpoint: str | None = None, timeout: float = 180, *, device: str = 'cuda:0', startup_timeout: float = 180)",
+    "title": "SMPLestX"
+  },
+  "staging/smplx_pose": {
+    "fields": {
+      "betas": "tuple",
+      "body_pose": "tuple",
+      "expression": "tuple",
+      "global_orient": "tuple",
+      "jaw_pose": "tuple",
+      "left_eye_pose": "tuple",
+      "left_hand_pose": "tuple",
+      "right_eye_pose": "tuple",
+      "right_hand_pose": "tuple",
+      "translation": "tuple | None"
+    },
+    "parameters": {
+      "betas": {
+        "default": "(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "body_pose": {
+        "default": "((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0))",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "expression": {
+        "default": "(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "global_orient": {
+        "default": "(0.0, 0.0, 0.0)",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "jaw_pose": {
+        "default": "(0.0, 0.0, 0.0)",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "left_eye_pose": {
+        "default": "(0.0, 0.0, 0.0)",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "left_hand_pose": {
+        "default": "((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0))",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "right_eye_pose": {
+        "default": "(0.0, 0.0, 0.0)",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "right_hand_pose": {
+        "default": "((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0))",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple"
+      },
+      "translation": {
+        "default": "None",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple | None"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "SMPLXPose(body_pose: tuple = ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)), global_orient: tuple = (0.0, 0.0, 0.0), translation: tuple | None = None, left_hand_pose: tuple = ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)), right_hand_pose: tuple = ((0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)), jaw_pose: tuple = (0.0, 0.0, 0.0), left_eye_pose: tuple = (0.0, 0.0, 0.0), right_eye_pose: tuple = (0.0, 0.0, 0.0), betas: tuple = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), expression: tuple = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0))",
+    "title": "SMPLXPose"
+  },
+  "staging/stage": {
+    "parameters": {
+      "instruction": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "support": {
+        "default": "'auto'",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "target_uv": {
+        "default": "None",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": null,
+    "signature": "env.planner.actor.stage(instruction, target_uv=None, *, support='auto')",
+    "title": "env.planner.actor.stage"
+  },
+  "staging/stage_result": {
+    "fields": {
+      "applied": "bool",
+      "views": "int"
+    },
+    "parameters": {
+      "applied": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "bool"
+      },
+      "views": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "int"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "physbooth.staging.StageResult(applied: bool, views: int)",
+    "title": "StageResult"
+  },
+  "staging/staging": {
+    "fields": {
+      "lifting": "physbooth.staging.LiftingProvider",
+      "proposal": "physbooth.staging.ProposalProvider",
+      "views": "int"
+    },
+    "parameters": {
+      "lifting": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "physbooth.staging.LiftingProvider"
+      },
+      "proposal": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "physbooth.staging.ProposalProvider"
+      },
+      "views": {
+        "default": "2",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "int"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "physbooth.staging.Staging(proposal: physbooth.staging.ProposalProvider, lifting: physbooth.staging.LiftingProvider, views: int = 2)",
+    "title": "Staging"
+  }
+}

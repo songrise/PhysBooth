@@ -118,6 +118,23 @@ def _material(obj, tint, roughness):
     obj.data.materials.append(material)
 
 
+def panel_rotation(arm, forward, up, angles):
+    normal = -arm.normalized()
+    panel_up = up - normal * up.dot(normal)
+    if panel_up.length < 1e-6:
+        panel_up = forward - normal * forward.dot(normal)
+    panel_up.normalize()
+    panel_right = normal.cross(panel_up).normalized()
+    rotation = Matrix((panel_right, normal, panel_up)).transposed().to_quaternion()
+    for axis, value in zip(((0,0,1),(1,0,0),(0,1,0)), angles):
+        rotation = rotation @ Quaternion(axis, math.radians(value))
+    return rotation
+
+
+def panel_frame(obj):
+    return _frame(json.loads(obj[_FRAME])), [obj[k] for k in (_YAW, _PITCH, _ROLL)]
+
+
 def set_light_reflector(collection_name, reflector_id, *, frame_resolver, width=None, height=None,
                         tint=None, roughness=None, distance=None, azimuth=None, elevation=None,
                         yaw=None, pitch=None, roll=None, pivot_point=None, enabled=None):
@@ -155,17 +172,9 @@ def set_light_reflector(collection_name, reflector_id, *, frame_resolver, width=
     ar, er = math.radians(angle), math.radians(elev)
     right, forward, up = (Vector(reference[k]) for k in ("right","forward","up"))
     arm = radius * (right * (math.cos(er)*math.sin(ar)) + forward * (math.cos(er)*math.cos(ar)) + up * math.sin(er))
-    normal = -arm.normalized()
-    panel_up = up - normal * up.dot(normal)
-    if panel_up.length < 1e-6:
-        panel_up = forward - normal * forward.dot(normal)
-    panel_up.normalize()
-    panel_right = normal.cross(panel_up).normalized()
-    rotation = Matrix((panel_right, normal, panel_up)).transposed().to_quaternion()
     angles = [values.get(k, float(obj.get(prop, 0)) if obj is not None else 0)
               for k,prop in (("yaw",_YAW),("pitch",_PITCH),("roll",_ROLL))]
-    for axis, value in zip(((0,0,1),(1,0,0),(0,1,0)), angles):
-        rotation = rotation @ Quaternion(axis, math.radians(value))
+    rotation = panel_rotation(arm, forward, up, angles)
     selected_tint = tint if tint is not None else (obj[_TINT] if obj is not None else "white")
     # Changing only finish retains the existing explicitly adjustable roughness.
     selected_roughness = values.get("roughness", float(obj[_ROUGHNESS]) if obj is not None else _FINISHES[selected_tint][2])

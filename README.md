@@ -116,6 +116,16 @@ Choose `observation="photographic"` for images, camera readings and receipts or 
 
 Camera motion follows the scene collision rules used for the subject. A pure volume boundary lets the camera pass. Solid obstacles can stop or redirect it. If the endpoint misses the target by at least 0.1 mm, the photographic receipt adds `"movement_limited": true`. Only host counters (`env.usage` and `env.task_usage`) include `camera_travel_m`. The `physbooth.camera` logger and recorder events (`camera_movements`) report each move's requested distance, actual displacement and endpoint error in metres. Distances are straight-line displacements even for orbits and slides.
 
+### Portable lighting placement
+
+The worker checks enabled emitters, reflectors and black flags when deployed, moved, resized or re-enabled. It checks each emitter in a preset or group move separately. Power and color changes leave positions alone. The camera flash stays mounted.
+
+- The worker sweeps from the lighting pivot toward the requested position. Reflectors use their saved frame. World-space flags use the subject's head, or the camera in an empty scene. Only the final position must clear the subject.
+- An obstacle first shortens the distance along the requested direction. If that leaves less than half the reach or no usable placement, the worker checks up to three nearby directions within 15° azimuth and 10° elevation. It keeps the feasible endpoint closest to the request. Lamp power stays as requested.
+- Collision proxies use 90% of panel width and height or 90% of the point/spot radius (minimum nominal housing radius 5 cm), with 3 cm clearance around the proxy. Rendered dimensions stay unchanged. Small edge overlaps are possible. The model omits stands, cables, device-to-device interference and the route a person would take to carry equipment.
+
+A constrained photographic receipt adds `"placement_limited": true`. If no candidate fits, `LIGHT_PLACEMENT_BLOCKED` rolls back the action batch. The host logger `physbooth.lighting` and recorder field `light_placements` include per-device positions, distances, angle changes, obstacle and method. Replay compares these records.
+
 ### Experiment limits
 
 The external planner or benchmark runner decides when to stop and which checkpoints to keep. Read `planner.usage` for session totals and `planner.task_usage` for the current task. Both report the number of live checkpoints across the session. A successful nonempty action batch counts as one step, even if the planner made several model calls. Count planner rounds separately when needed.
@@ -152,7 +162,7 @@ with PhysBooth("american_classroom", initial_viewport=start,
 
 Use `initial_viewport` for the starting position and `camera` for the simulated camera profile. Supply the planner with `catalog.options(scene)` to let it choose a starting viewpoint and lighting condition before launch. The [scene manifest](docs/scene-catalog.md) binds each semantic ID to a camera in the asset. Unlabeled scenes report an empty lighting list and keep the saved lighting. Unsupported choices fail before Blender starts. Use `env.validate(blender=True)` for optional host-side binding checks.
 
-Six paired assets support `lighting_condition="day"` or `"night"` at session creation. American Classroom, Bakery and Japanese default to day. Record Shop, Boutique and Hong Kong default to night. Use the [matching manifests and Blender assets](docs/scene-catalog.md#paired-day-and-night-lighting). Omitting the option preserves the authored default.
+Ten paired assets support `lighting_condition="day"` or `"night"` at session creation. American Classroom, Amusement Park, Bakery, Chinese Street, Japanese and Stairs default to day. Record Shop, Boutique, Hong Kong and Rainy Alley default to night. Use the [matching manifests and Blender assets](docs/scene-catalog.md#paired-day-and-night-lighting). Omitting the option preserves the authored default.
 
 ### Local assets
 
@@ -254,4 +264,4 @@ Use trusted recordings, including the asset library. SHA-256 checks detect accid
 
 Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes and, for 0.2.5 recordings, resolved scene metadata before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.
 
-`replay.json` compares action batches, task transitions, counters, public receipts and camera values using a numeric tolerance of 1e-5 (absolute and relative). Pixel verification uses the SHA-256 of the original uncompressed RGB bytes, including when images were omitted. Retain PNGs to also measure mean and maximum absolute channel differences on the 8-bit scale. GPU and denoiser variability can change pixels. Use `--strict-pixels` to fail after writing the report on any RGB mismatch. The HTML reports pre-JPEG differences. Source recordings remain untouched.
+`replay.json` compares action batches, task transitions, counters, public receipts and camera values using a numeric tolerance of 1e-5 (absolute and relative). Only the rendered meter deviation (`meter_deviation_ev`) allows an absolute tolerance of 0.0001 EV. A rejected cross-task restore is skipped only when the log confirms the target belongs to an earlier task generation. Pixel verification uses the SHA-256 of the original uncompressed RGB bytes, including when images were omitted. Retain PNGs to also measure mean and maximum absolute channel differences on the 8-bit scale. GPU and denoiser variability can change pixels. Use `--strict-pixels` to fail after writing the report on any RGB mismatch. The HTML reports pre-JPEG differences. Source recordings remain untouched.

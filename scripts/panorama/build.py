@@ -1,5 +1,6 @@
 """Build static panorama tiles. Run with the host Python, not Blender Python."""
 import argparse
+import hashlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
 import json
@@ -14,6 +15,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 WORKER = Path(__file__).with_name("render.py")
 EXPOSURES = Path(__file__).with_name('exposures.json')
+SHUTTERS = Path(__file__).with_name('motion_shutters.json')
 FACES = {
     "front": lambda u, v: (u, 1, -v),
     "right": lambda u, v: (1, -u, -v),
@@ -34,13 +36,18 @@ def project(source, x, y, z):
                      borderMode=cv2.BORDER_WRAP)
 
 
-def jpg(path, image, quality):
-    if not cv2.imwrite(str(path), image, [cv2.IMWRITE_JPEG_QUALITY, quality,
-                                         cv2.IMWRITE_JPEG_OPTIMIZE, 1]):
-        raise OSError(path)
-
-
 def tiles(src, dest, tile_width=None):
+    # Version only this view so unchanged panoramas stay in the browser cache.
+    revision = hashlib.blake2s(digest_size=8)
+
+    def jpg(path, image, quality):
+        ok, data = cv2.imencode('.jpg', image, [cv2.IMWRITE_JPEG_QUALITY, quality,
+                                                 cv2.IMWRITE_JPEG_OPTIMIZE, 1])
+        if not ok:
+            raise OSError(path)
+        revision.update(data)
+        path.write_bytes(data)
+
     view = json.loads(src.with_suffix('.json').read_text())
     image = cv2.imread(str(src.with_suffix('.png')))
     if image is None or image.shape[1] != 2 * image.shape[0]:
@@ -80,6 +87,7 @@ def tiles(src, dest, tile_width=None):
                 for x in range(count):
                     patch = level[y*512:(y+1)*512, x*512:(x+1)*512]
                     jpg(dest / f'{name}-{count}-{x}-{y}.jpg', patch, quality)
+    view['revision'] = revision.hexdigest()
     return view
 
 
@@ -95,16 +103,22 @@ def build(args, scene):
         work = args.work.resolve() / scene / condition
         work.mkdir(parents=True, exist_ok=True)
         ev = args.presets.get(scene, {}).get(condition) if args.ev is None else args.ev
-        if ev is not None and (type(ev) not in (int, float) or not -16 <= ev <= 16):
-            raise ValueError(f'Invalid display EV for {scene}/{condition}: {ev}')
+        if isinstance(ev, dict) and ev.keys() != views.keys():
+            raise ValueError(f'Expected EV per viewport for {scene}/{condition}: {list(views)}')
+        for value in ev.values() if isinstance(ev, dict) else [ev]:
+            if value is not None and (type(value) not in (int, float) or not -16 <= value <= 16):
+                raise ValueError(f'Invalid display EV for {scene}/{condition}: {value}')
         job = dict(blend=str((args.assets / f'{scene}.blend').resolve()), condition=condition,
                    default=light.get('default'), viewports=views, render=list(views),
                    out=str(work), device=args.device, width=args.width, samples=args.samples, ev=ev,
-                   develop_only=args.develop_only)
+                   shutter_seconds=args.shutters.get(scene), develop_only=args.develop_only)
         job_path = work / 'job.json'
         if args.tiles_only or args.develop_only:
-            if json.loads(job_path.read_text())['viewports'] != views:
+            cached = json.loads(job_path.read_text())
+            if cached['viewports'] != views:
                 raise ValueError(f"Camera bindings changed, render again: {scene}")
+            if cached.get('shutter_seconds') != job['shutter_seconds']:
+                raise ValueError(f"Motion shutter changed, render again: {scene}")
         if args.develop_only:
             for key in views:
                 if not (work / f'{key}.exr').is_file():
@@ -142,6 +156,7 @@ def main():
     reuse.add_argument('--develop-only', action='store_true', help='Apply updated display EV to cached EXRs and retile')
     args = parser.parse_args()
     args.presets = json.loads(args.presets.read_text())
+    args.shutters = json.loads(SHUTTERS.read_text())
     if args.tiles_only and args.ev is not None:
         parser.error('Use --develop-only to apply --ev to cached EXRs')
     if args.work.resolve().is_relative_to(args.output.resolve()):

@@ -152,9 +152,19 @@ def read_recording(source):
         )
         req, pending = pending, None
         last = seq
-        if status == "failed" and e.get("rolled_back") and not e.get("fatal"):
-            skipped.append(seq)
-            continue
+        if status == "failed" and not e.get("fatal"):
+            # Session.dispatch rejects an old-generation handle before load().
+            # Confirm it from the validated history, never from the error alone.
+            checkpoint = req.get("checkpoint")
+            rejected_restore = (
+                op == "restore" and e.get("code") == "INVALID_ACTION"
+                and isinstance(checkpoint, str) and checkpoint in live
+                and req.get("target_state") == live[checkpoint][0]
+                and live[checkpoint][1] != generation
+            )
+            if e.get("rolled_back") or rejected_restore:
+                skipped.append(seq)
+                continue
         require(
             status == "completed",
             f"Unconfirmed outcome at request {seq}. Replay stopped.",

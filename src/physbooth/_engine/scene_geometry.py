@@ -137,6 +137,44 @@ class SceneGeometry:
             kind == "solid" and self._visible_hit(obj, matrix, graph)
         )
 
+    def _blocks_support(self, obj):
+        return any(
+            r.get("blocks_support") and r.get("enabled", True)
+            and fnmatchcase(obj.name, r["exclude_pattern"]) for r in self.rules
+        )
+
+    def _support_without_actor(self, graph, origin, ray, max_distance):
+        # A sole and its floor can coincide exactly. Advancing the ray past
+        # the sole would also skip the floor. Recast against evaluated scene
+        # meshes without touching object visibility or the dependency graph.
+        direction = ray.normalized()
+        bounds = None
+        if max_distance is not None:
+            end = origin + direction * max_distance
+            bounds = [(min(a, b), max(a, b)) for a, b in zip(origin, end)]
+        nearest = None
+        distance = max_distance if max_distance is not None else float("inf")
+        for item in self._placements(graph, bounds, support=True, blockers=True):
+            world = item.matrix_world
+            inverse = world.inverted()
+            local_ray = inverse.to_3x3() @ direction
+            hit, point, normal, _ = item.source.ray_cast(
+                inverse @ origin, local_ray, depsgraph=graph
+            )
+            if not hit:
+                continue
+            point = world @ point
+            depth = (point - origin).dot(direction)
+            if depth < 0 or depth > distance:
+                continue
+            distance = depth
+            normal = (inverse.to_3x3().transposed() @ normal).normalized()
+            # A closer wall or water surface must still mask deeper floors.
+            nearest = None if self._blocks_support(item.source) or normal.z < 0.7 else (
+                item.source, point, normal, world
+            )
+        return nearest
+
     def support_hit(self, origin, ray, *, max_distance=None, epsilon=1e-5):
         graph = bpy.context.evaluated_depsgraph_get()
         start = origin
@@ -144,15 +182,13 @@ class SceneGeometry:
             hit, point, normal, _, obj, matrix = self.scene.ray_cast(graph, origin, ray)
             if not hit or (max_distance is not None and (point - start).length > max_distance):
                 return None
-            if not self._owned(obj):
-                blocks = any(
-                    r.get("blocks_support") and r.get("enabled", True)
-                    and fnmatchcase(obj.name, r["exclude_pattern"]) for r in self.rules
-                )
-                if (blocks or role(obj, self.rules) == "solid") and self._visible_hit(obj, matrix, graph):
-                    if blocks or normal.z < 0.7:
-                        return None
-                    return obj, point, normal, matrix
+            if self._owned(obj):
+                return self._support_without_actor(graph, start, ray, max_distance)
+            blocks = self._blocks_support(obj)
+            if (blocks or role(obj, self.rules) == "solid") and self._visible_hit(obj, matrix, graph):
+                if blocks or normal.z < 0.7:
+                    return None
+                return obj, point, normal, matrix
             origin = point + ray * epsilon
         return None
 
@@ -162,7 +198,7 @@ class SceneGeometry:
             if "a3pose_room_boundary_v1" in obj and role(obj, self.rules) == "collision_only"
         )
 
-    def _placements(self, graph, bounds, *, support):
+    def _placements(self, graph, bounds, *, support, blockers=False):
         visibility = _Visibility(self.scene, self.rules)
         kinds = {}
         for index, item in enumerate(graph.object_instances):
@@ -171,7 +207,12 @@ class SceneGeometry:
                 continue
             source = obj.original
             if source not in kinds:
-                kinds[source] = "nonphysical" if self._owned(source) else role(source, self.rules)
+                if self._owned(source):
+                    kinds[source] = "nonphysical"
+                elif blockers and self._blocks_support(source):
+                    kinds[source] = "blocker"
+                else:
+                    kinds[source] = role(source, self.rules)
             kind = kinds[source]
             if kind == "nonphysical" or "a3pose_room_boundary_v1" in source:
                 continue
@@ -196,6 +237,9 @@ class SceneGeometry:
 
     def support_surfaces(self, graph, bounds):
         return self._placements(graph, bounds, support=True)
+
+    def lighting_obstacles(self, graph, bounds):
+        return self._placements(graph, bounds, support=False)
 
     def obstacles(self, rig):
         graph = bpy.context.evaluated_depsgraph_get()

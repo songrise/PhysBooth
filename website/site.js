@@ -65,7 +65,7 @@ document.fonts.ready.then(queueScroll);
 function route() {
   const pages = all('main > section');
   const target = chapters.find(p => p.id === location.hash.slice(1));
-  const [pageId, anchor] = location.hash.slice(1).split('/');
+  const [pageId, anchor, time] = location.hash.slice(1).split('/');
   const routeId = pageId === 'doc' ? 'guides' : pageId;
   const current = pages.find(p => p.id === routeId) || home;
   const section = anchor && document.getElementById(pageId + '/' + anchor);
@@ -77,7 +77,7 @@ function route() {
   document.title = current === home ? 'PhysBooth — Agentic Photography Simulator'
     : current.querySelector('h1').textContent + ' — PhysBooth';
   document.documentElement.classList.remove('start-tour');
-  window.sceneTour(current.id === 'scene');
+  window.sceneTour(current.id === 'scene', anchor, time);
   if (current.id === 'gallery') showScene();
   if (section && current.contains(section)) {
     if (section.matches('details.try-code')) section.open = true;
@@ -268,6 +268,7 @@ const samples = [
   ["Cabinet", 91, 393, 77, 150]
 ];
 const labFrame = one('#probe-photo');
+const probes = one('#probes');
 let labPhoto = one('#probe-photo img');
 let keyOn = true, extraStop = true, displayedKey = true, chosen = 0;
 const pins = [], meters = [];
@@ -283,7 +284,7 @@ samples.forEach(([label, x, y], i) => {
   pins.push(pin);
   meters.push(meter);
   labFrame.append(pin);
-  one('#probes').append(meter);
+  probes.append(meter);
 });
 function showReadings() {
   samples.forEach(([name, x, y, off, on], i) => {
@@ -296,6 +297,28 @@ function showReadings() {
   const [name, , , off, on] = samples[chosen];
   one('#reading').textContent = name + ' · ' + (displayedKey ? on : off) + ' lx at both exposures. ' +
     'The key light adds about ' + (on - off) + ' lx here.';
+}
+// Reveal the bars once per page load. Later changes keep the measured lengths.
+function fadeBars(first = false) {
+  if (reduced.matches || !Element.prototype.animate) return;
+  meters.forEach((meter, i) => {
+    const bar = meter.querySelector('i');
+    for (const animation of bar.getAnimations()) animation.cancel();
+    bar.animate(first
+      ? [{opacity:0, transform:'scaleX(0)'}, {opacity:1, transform:'scaleX(1)'}]
+      : [{opacity:.35}, {opacity:1}],
+      {duration:first ? 540 : 320, delay:i * (first ? 65 : 24), easing:'ease-out', fill:'backwards'});
+  });
+}
+if (window.IntersectionObserver && Element.prototype.animate && !reduced.matches) {
+  probes.classList.add('waiting');
+  const entrance = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.intersectionRatio >= .25)) return;
+    entrance.disconnect();
+    probes.classList.remove('waiting');
+    fadeBars(true);
+  }, {threshold:.25});
+  entrance.observe(probes);
 }
 let labRequest = 0;
 const labCache = new Map([[13, labPhoto]]);
@@ -322,14 +345,17 @@ async function updateLab() {
       labFrame.removeAttribute('aria-busy');
       displayedKey = keyOn;
       showReadings();
+      if (!probes.classList.contains('waiting')) fadeBars();
     }
   }
 }
 buttonPair('.lab-inputs div:first-child button', i => {
+  if (keyOn === Boolean(i) && !labPhoto.hidden) return;
   keyOn = Boolean(i);
   updateLab();
 });
 buttonPair('.lab-inputs div:last-child button', i => {
+  if (extraStop === Boolean(i) && !labPhoto.hidden) return;
   extraStop = Boolean(i);
   updateLab();
 });
@@ -405,12 +431,12 @@ function sampleScenes(i) {
   one('.contact').replaceChildren();
   for (const key of sampleIds) {
     const a = document.createElement('a');
-    a.href = '#gallery';
-    a.innerHTML = `<img loading="lazy" src="scenes/${key}-${lighting}.jpg" alt="${scenes[key]} by ${lighting}"><span>${scenes[key]}</span>`;
-    a.onclick = () => {
-      selector.value = key;
-      switches.forEach((b,j) => b.setAttribute('aria-pressed',String(i===j)));
-    };
+    a.href = `#scene/${key}/${lighting}`;
+    a.setAttribute('aria-label', `Explore ${scenes[key]} by ${lighting} in 360°`);
+    a.innerHTML = `<span class="scene-thumb">
+      <img loading="lazy" src="scenes/${key}-${lighting}.jpg" alt="">
+      <span class="scene-hint" aria-hidden="true">Explore 360° <svg><use href="#arrow"/></svg></span>
+    </span><span class="scene-caption">${scenes[key]}</span>`;
     one('.contact').append(a);
   }
 }

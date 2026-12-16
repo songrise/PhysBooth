@@ -9,15 +9,15 @@
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="fonts/source-serif-4.woff2" as="font" crossorigin>
   <link rel="preload" href="fonts/inter.woff2" as="font" crossorigin>
-  <script>if (location.hash === '#scene') document.documentElement.classList.add('start-tour')</script>
+  <script>if (location.hash === '#scene' || location.hash.startsWith('#scene/')) document.documentElement.classList.add('start-tour')</script>
   <style>.start-tour #home{display:none}</style>
-  <link rel="stylesheet" href="site.css?v=pills1">
-  <link rel="stylesheet" href="panorama.css?v=catalog">
+  <link rel="stylesheet" href="site.css?v=meters1">
+  <link rel="stylesheet" href="panorama.css?v=progressive1">
   <script defer src="readings.js"></script>
-  <script defer src="panorama.js?v=detail9k"></script>
-  <link rel="stylesheet" href="docs.css?v=3">
-  <script defer src="docs.js?v=4"></script>
-  <script defer src="site.js?v=tour3"></script>
+  <script defer src="panorama.js?v=progressive2"></script>
+  <link rel="stylesheet" href="docs.css?v=rounded1">
+  <script defer src="docs.js?v=5"></script>
+  <script defer src="site.js?v=meters1"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -102,7 +102,7 @@
             <div class="simulator">
               <span class="eyebrow">Simulation environment</span>
               <h3>PhysBooth</h3>
-              <img loading="lazy" src="assets/plan.svg" width="380" height="216" alt="A camera and key light aimed at the pianist in the Record Shop.">
+              <img loading="lazy" src="assets/plan.svg?v=devices" width="380" height="216" alt="A camera and key light aimed at the pianist in the Record Shop.">
             </div>
           </div>
           <p class="example-note" data-reveal><span><strong>BeforeTheShutter</strong> is an external planner that uses the <a href="#controls" id="joint-link">joint task</a> to coordinate subject staging, camera control and lighting.</span></p>
@@ -261,6 +261,7 @@
                     <pattern id="pixel-grid" width="12" height="12" patternUnits="userSpaceOnUse">
                       <path d="M0 12V0H12" stroke="#fff" stroke-width="1" opacity=".42"/>
                     </pattern>
+                    <clipPath id="isp-frame"><rect width="120" height="96" rx="4"/></clipPath>
                     <g id="channel">
                       <rect width="120" height="96" rx="4" fill="currentColor" fill-opacity=".42" stroke="currentColor" stroke-width="1.6"/>
                       <rect width="120" height="96" rx="4" fill="url(#pixel-grid)"/>
@@ -271,8 +272,8 @@
                     <use class="rgb-plane" href="#channel" x="39" y="-9" color="#77e59f"/>
                     <use class="rgb-plane" href="#channel" x="78" y="-18" color="#79b5ff"/>
                     <g class="rgb-result" transform="translate(39 -9)" opacity="0">
-                      <image href="assets/camera/flow-isp.jpg" width="120" height="96" preserveAspectRatio="xMidYMid slice"/>
-                      <rect width="120" height="96" fill="url(#pixel-grid)" stroke="#b6ced9"/>
+                      <image clip-path="url(#isp-frame)" href="assets/camera/flow-isp.jpg" width="120" height="96" preserveAspectRatio="xMidYMid slice"/>
+                      <rect width="120" height="96" rx="4" fill="url(#pixel-grid)" stroke="#b6ced9"/>
                     </g>
                   </g>
                 </svg></div>
@@ -282,11 +283,14 @@
                 <h3>Image</h3>
                 <div class="capture-stage"><svg class="capture-art" viewBox="0 0 224 168" aria-hidden="true">
                   <defs>
+                    <clipPath id="photo-frame"><rect x="14" y="27" width="196" height="114" rx="5"/></clipPath>
                     <clipPath id="developed"><rect class="image-wipe" x="14" y="27" width="196" height="114"/></clipPath>
                   </defs>
-                  <image href="assets/camera/flow-isp.jpg" x="14" y="27" width="196" height="114"/>
-                  <image href="assets/camera/flow-image.jpg" x="14" y="27" width="196" height="114" clip-path="url(#developed)"/>
-                  <path class="scan-line" d="M14 27V141" opacity="0" stroke="#fff" stroke-width="1.25"/>
+                  <g clip-path="url(#photo-frame)">
+                    <image href="assets/camera/flow-isp.jpg" x="14" y="27" width="196" height="114"/>
+                    <image href="assets/camera/flow-image.jpg" x="14" y="27" width="196" height="114" clip-path="url(#developed)"/>
+                    <path class="scan-line" d="M14 27V141" opacity="0" stroke="#fff" stroke-width="1.25"/>
+                  </g>
                   <path d="M8 38V21H25M199 21H216V38M216 130V147H199M25 147H8V130" stroke="#f9f4e9" stroke-width="1.5"/>
                 </svg></div>
                 Your planner sees the finished photograph and can choose its next action.
@@ -358,7 +362,7 @@
         <section id="scenes">
           <div data-reveal>
             <h2><small>05</small>Scenes</h2>
-            <p>The library spans 34 interiors and outdoor locations. Start from a named viewpoint, then move the camera. Eight scenes offer paired day and night lighting.</p>
+            <p>The library spans 34 interiors and outdoor locations. Start from a named viewpoint, then move the camera. Ten scenes offer paired day and night lighting.</p>
           </div>
           <div data-reveal>
             <div class="contact-head">
@@ -377,8 +381,8 @@
                 </button>
               </div>
             </div>
-            <div class="contact" aria-label="Gallery links"></div>
-            <a class="inline" href="#gallery">View SDK captures and settings <svg><use href="#arrow"/></svg></a>
+            <div class="contact" aria-label="Scene panoramas"></div>
+            <a class="inline" href="#scene">Explore all 34 scenes in 360° <svg><use href="#arrow"/></svg></a>
           </div>
         </section>
         <section id="session">

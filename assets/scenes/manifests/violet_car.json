@@ -2,6 +2,14 @@
   "version": 1,
   "id": "violet_car",
   "initial_viewports": {
-    "default": "MainCamera"
+    "default": "MainCamera",
+    "interior": "AuxCamera_Interior"
+  },
+  "default_support_xyz": {
+    "AuxCamera_Interior": [
+      0.61,
+      -3.86,
+      -0.16569
+    ]
   }
 }

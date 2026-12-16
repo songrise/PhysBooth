@@ -159,13 +159,14 @@ _ANATOMICAL_CONSTRAINTS: Dict[str, "AnatomicalJointLimit"] = {
         z_max=math.radians(60),
     ),
     # --- Left arm -----------------------------------------------------------
-    # Shoulder: ball-and-socket — large swing, limited axial twist.
+    # SMPL-X starts in a T-pose. Lowering the arms to the sides needs a
+    # quarter turn around local Z, negative on the left and positive on the right.
     "left_shoulder": AnatomicalJointLimit(
         x_min=math.radians(-45),
         x_max=math.radians(135),
         y_min=math.radians(-90),
         y_max=math.radians(90),
-        z_min=math.radians(-45),
+        z_min=math.radians(-90),
         z_max=math.radians(45),
     ),
     # Elbow: hinge — flex/extension only; minimal valgus/varus.
@@ -193,7 +194,7 @@ _ANATOMICAL_CONSTRAINTS: Dict[str, "AnatomicalJointLimit"] = {
         y_min=math.radians(-90),
         y_max=math.radians(90),
         z_min=math.radians(-45),
-        z_max=math.radians(45),
+        z_max=math.radians(90),
     ),
     "right_elbow": AnatomicalJointLimit(
         x_min=math.radians(0),

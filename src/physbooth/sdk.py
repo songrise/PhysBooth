@@ -505,7 +505,7 @@ class PhysBooth:
             def elapsed():
                 return round(1000 * (time.monotonic() - started), 3)
 
-            def failure(code, kind="failed", fatal=False, rolled_back=False):
+            def failure(code, kind="failed", fatal=False, rolled_back=False, **diagnostics):
                 events.error = True
                 if not tracked and not fatal:
                     if stage is not None:
@@ -518,6 +518,7 @@ class PhysBooth:
                     code=code,
                     fatal=fatal,
                     rolled_back=rolled_back,
+                    **diagnostics,
                     state_before=events.state,
                     **timing(),
                 )
@@ -582,12 +583,17 @@ class PhysBooth:
             if not message["ok"]:
                 code = message["error"]
                 rollback = message.get("rolled_back", False)
-                failure(code, fatal=message.get("fatal", False), rolled_back=rollback)
+                diagnostics = {}
+                if message.get("light_placements"):
+                    diagnostics["light_placements"] = message["light_placements"]
+                failure(code, fatal=message.get("fatal", False), rolled_back=rollback, **diagnostics)
                 why = (
                     "Invalid action or unavailable operation"
                     if code == "INVALID_ACTION"
                     else "Simulation execution failed"
                 )
+                if code == "LIGHT_PLACEMENT_BLOCKED":
+                    why = "No clear position for portable lighting"
                 if op in ("initialize", "inspect_scene"):
                     why = f"{self._scene} ({self._selection.camera}): {message.get('diagnostic', why)}"
                 raise SimulationError(

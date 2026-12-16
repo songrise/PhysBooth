@@ -104,8 +104,16 @@ Select a condition once per session. For example, `PhysBooth("record_shop", ligh
 
 | Default | Paired scene IDs |
 | --- | --- |
-| Day | `american_classroom`, `bakery`, `japanese` |
-| Night | `record_shop`, `boutique`, `hong_kong` |
+| Day | `american_classroom`, `amusement_park`, `bakery`, `chinese_street`, `japanese`, `stairs` |
+| Night | `record_shop`, `boutique`, `hong_kong`, `rainy_alley` |
+
+Amusement Park keeps its late-afternoon sky by default. The night preset switches off the sun and sky fill and adjusts the wheel, carousel, plaza and concession lights. In Stairs, the night preset lights the handrails and changes the existing pendant, shelf and architectural lights. Both presets leave camera exposure settings unchanged.
+
+Chinese Street retains only the original 30 mm gate view (`default`). At night, two pole-mounted sodium lamps illuminate the entrance. Three more alternate along the street behind the camera, and selected apartment windows light up.
+
+Rainy Alley uses the 50 mm `default` view in both conditions. The default `night` retains the rainy twilight and the existing lantern and sign intensities. The `day` preset uses the overcast sky with the lamps and illuminated signs off. Both start at frame 856 with the same wet paving and rain.
+
+The six optional night presets use packed 2K EXR skies by Greg Zaal and Jarod Guest from Poly Haven (CC0). American Classroom, Chinese Street, Japanese and Stairs use [Kloppenheim 02](https://polyhaven.com/a/kloppenheim_02_puresky). Amusement Park and Bakery use [Qwantani Moonrise](https://polyhaven.com/a/qwantani_moonrise_puresky). Each scene sets its own rotation, tint and intensity. The same environment drives reflections, illumination and background rays. The American Classroom and Japanese daytime sky domes pass rays through at night.
 
 Install each updated blend together with its matching manifest. Older files without the binding can still use their original manifests. For example, the Record Shop manifest includes this field.
 

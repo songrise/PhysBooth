@@ -9,7 +9,9 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from physbooth._engine.camera_motion import motion_settings
 from physbooth._engine.environment_lighting import bind_lighting
+from physbooth._engine.scene_visibility import camera_surface_kind
 
 
 def direction(v):
@@ -18,8 +20,35 @@ def direction(v):
                 pitch=round(math.degrees(math.asin(z)), 3))
 
 
+def navigation_links(scene, graph, cameras, key):
+    """Skip fog volumes and hidden helpers, but keep solid obstructions."""
+    point = cameras[key][0]
+    links = {}
+    for target, (other, _) in cameras.items():
+        delta = other - point
+        if delta.length < .1:
+            continue
+        ray = delta.normalized()
+        origin = point
+        for _ in range(64):
+            remaining = (other - origin).dot(ray) - .05
+            hit = scene.ray_cast(graph, origin, ray, distance=remaining) if remaining > 0 else None
+            if not hit or not hit[0]:
+                links[target] = direction(delta)
+                print('SIGHT', key, target, 'visible', flush=True)
+                break
+            obj = hit[4]
+            if not obj.hide_render and camera_surface_kind(obj) != 'ignored':
+                print('SIGHT', key, target, obj.name, flush=True)
+                break
+            origin = hit[1] + ray * .0001
+    return links
+
+
 def expose(scene, base, start, ev):
     """Choose one display exposure from the linear panorama, then apply AgX."""
+    if isinstance(ev, dict):
+        ev = ev[base.name]
     image = bpy.data.images.load(str(base.with_suffix(".exr")), check_existing=False)
     try:
         w, h = image.size
@@ -126,7 +155,7 @@ def render(job):
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = .022
     scene.cycles.max_bounces = 7
-    r.use_compositing = r.use_sequencer = r.use_motion_blur = False
+    r.use_compositing = r.use_sequencer = False
     r.use_border = r.film_transparent = False
     r.use_persistent_data = True
     r.pixel_aspect_x = r.pixel_aspect_y = 1
@@ -137,15 +166,7 @@ def render(job):
         point, start = cameras[key]
         camera.location = point
         bpy.context.view_layer.update()
-        links = {}
-        for target, (other, _) in cameras.items():
-            delta = other - point
-            if delta.length < .1:
-                continue
-            hit = scene.ray_cast(graph, point, delta.normalized(), distance=delta.length-.05)
-            print('SIGHT', key, target, hit[4].name if hit[0] else 'visible', flush=True)
-            if not hit[0]:
-                links[target] = direction(delta)
+        links = navigation_links(scene, graph, cameras, key)
         base = Path(job['out']) / key
         print('RENDER', base, flush=True)
         r.image_settings.file_format = 'OPEN_EXR'
@@ -153,7 +174,13 @@ def render(job):
         r.image_settings.color_depth = '16'
         r.image_settings.exr_codec = 'ZIPS'
         r.filepath = str(base.with_suffix('.exr'))
-        bpy.ops.render.render(write_still=True)
+        # The panorama camera stays fixed. Integrate authored scene motion
+        # once, before projecting the sphere into faces and tile levels.
+        seconds = job.get('shutter_seconds')
+        with motion_settings(scene, seconds=seconds):
+            print('SHUTTER', seconds, 'seconds', 'frame', scene.frame_current,
+                  'blur', r.use_motion_blur, 'frames', r.motion_blur_shutter, flush=True)
+            bpy.ops.render.render(write_still=True)
         ev = expose(scene, base, start, job['ev'])
         base.with_suffix('.ev').write_text(str(ev))
         base.with_suffix('.json').write_text(json.dumps(dict(**start, links=links)))

@@ -16,8 +16,19 @@ def bind_lighting(scene, condition, default):
     require(default == root.get("pb_default") and condition in ("day", "night"),
             "Manifest and authored lighting disagree")
     common = root.children.get("PB_Common")
-    require(common and not root.hide_render and not root.hide_viewport,
-            "Expected accessible PB_Lighting with PB_Common")
+    layer = bpy.context.view_layer
+    root_layer = layer.layer_collection.children.get(root.name)
+    require(root_layer and not root_layer.exclude and not root_layer.hide_viewport
+            and not root.hide_render and not root.hide_viewport,
+            "PB_Lighting is hidden or excluded from the active view layer")
+    require(common and not common.hide_render and not common.hide_viewport,
+            "Expected visible PB_Common in PB_Lighting")
+    # The selected variant can be inactive in the saved file. Only its
+    # collection flags are managed below, never per-layer visibility.
+    for group_name in ("PB_Common", "PB_" + condition.title()):
+        branch = root_layer.children.get(group_name)
+        require(branch and not branch.exclude and not branch.hide_viewport,
+                f"{group_name} is missing, hidden or excluded in the active view layer")
     variants = {}
     for name in ("day", "night"):
         group = root.children.get("PB_" + name.title())

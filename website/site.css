@@ -5,11 +5,17 @@
 @font-face{font-family:BoothMono;src:url(fonts/dejavu-sans-mono.woff2) format('woff2');font-display:swap}
 :root{
   --mono:BoothMono,monospace;
+  --image-radius:clamp(6px,.5rem,10px);
   --bg:#0e1316;--ink:#f9f4e9;--orange:#ff8317;--lime:#dff45b;--muted:#c6c9c9;--line:#ffffff30;
   --serif:Source,Georgia,serif;--pad:3.5vw;--nav:4.125rem;
   color-scheme:dark;background:var(--bg);color:var(--ink);font:clamp(13px,1.042vw,21px)/1.5 Inter,sans-serif
 }
 *{box-sizing:border-box}
+img{border-radius:var(--image-radius)}
+/* Clip stacked photos and their overlays once at the outer edge. */
+.art,.pair>div,.comparison,.scene-thumb{border-radius:var(--image-radius);overflow:hidden}
+:is(.art,.pair,.comparison,.scene-thumb) img{border-radius:0}
+#probe-photo{border-radius:var(--image-radius)}
 body,h1,h2,p,figure,dl,dd,pre{margin:0}
 [hidden],.sprites,#menu{display:none}
 a,button,select{color:inherit;text-decoration:none;cursor:pointer;font:inherit}
@@ -79,7 +85,7 @@ h1{font:680 4.75rem/1.08 var(--serif);letter-spacing:-.044em}
 .facts strong{color:var(--orange);font-size:1.72rem;line-height:1.08;font-weight:680}
 .facts b{font-size:1.23rem;margin-bottom:.12rem;font-weight:580}
 /* Documentation and scene viewer */
-.example img{display:block;width:100%;border-radius:.65rem}
+.example img{display:block;width:100%}
 .example figcaption{margin:.4em 0 1.4em}
 #gallery{padding-top:2.65rem}
 #gallery .gallery-controls{margin-top:1.3rem}
@@ -276,20 +282,24 @@ figcaption{margin-top:1em;color:var(--muted);white-space:normal}
 .axis{margin:1.5em 0 .6em;color:#a4b0b4}
 .axis span+span{font-weight:400;letter-spacing:.04em;text-transform:none}
 #probes button{display:grid;grid-template-columns:9em 1fr 4.8em;width:100%;align-items:center;padding:.56em 0;text-align:left;font-size:.89em}
-#probes button i{height:.36em;background:#293235}
+#probes button i{height:.36em;background:#293235;transform-origin:left}
 #probes button i:after{content:'';display:block;width:var(--value);height:100%;background:#bc7a41}
 #probes button[aria-pressed=true] i:after{background:var(--lime)}
 #probes button:hover{color:var(--lime)}
 #probes output{font:1em var(--mono);text-align:right}
 .chapters #reading{font-size:.84em;line-height:1.52;margin-top:.85em;color:#ced6d6}
-@media(prefers-reduced-motion:no-preference){#probes button i:after{transition:width .32s ease-out}}
+@media screen and (prefers-reduced-motion:no-preference){
+  #probes.waiting button i{opacity:0}
+  #probes button i:after{transition:width .38s ease-out,background-color .22s}
+  .lab[data-reveal]>.measurements:has(#probes:not(.waiting)){opacity:1;translate:0 0}
+}
 .workbench{display:grid;grid-template-columns:24% 1fr;gap:4%;margin:1.6em 0}
 .toggles button,.settings summary,.inline,.contact-head,.contact-head div,footer{display:flex;align-items:center}
 .toggles [role=switch]{width:100%;gap:1rem;justify-content:space-between;padding:.86em 0;border-bottom:1px solid var(--line);font-size:.96em;letter-spacing:-.01em;text-align:left}
 .toggles [role=switch]:after{content:'';background:radial-gradient(circle at .63em,#faf7f1 .40em,transparent .45em) #465053;width:2.2em;height:1.24em;border-radius:1em;flex:none;transition:background-position .22s;background-size:100% 100%;background-repeat:no-repeat}
 .toggles [aria-checked=true]:after{background-color:var(--orange);background-position:.94em 0}
 .toggles>div{display:flex;justify-content:space-between;padding-top:.95em;font-size:.84em;color:var(--muted)}
-.toggles button:hover,.settings summary:hover,.contact a:hover span{color:var(--orange)}
+.toggles button:hover,.settings summary:hover{color:var(--orange)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 .65em;align-content:start}
 .pair div{position:relative}
 .pair [aria-busy=true] img{opacity:.48}
@@ -337,7 +347,7 @@ figcaption{margin-top:1em;color:var(--muted);white-space:normal}
   .camera-studies .values span:last-child{text-align:right}
   .camera-studies .divider{font-size:.8em}
 }
-.comparison{--split:50%;position:relative;overflow:hidden;aspect-ratio:4/3;background:#1c2326;user-select:none}
+.comparison{--split:50%;position:relative;aspect-ratio:4/3;background:#1c2326;user-select:none}
 .comparison img{position:absolute;inset:0;height:100%;pointer-events:none}
 .comparison img:nth-child(2){clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 .comparison input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y;appearance:none}
@@ -365,8 +375,26 @@ html:has(#camera-detail[open]){overflow:hidden}
 .manual button[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
 .contact-head{justify-content:space-between;margin:1.6rem 0 .88rem}
 .contact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
-.contact img{aspect-ratio:16/10;object-fit:cover}
-.contact span{display:block;color:#bec4c6;font-size:.8em;margin-top:.55em}
+.scene-thumb{display:block;position:relative;aspect-ratio:16/10;background:var(--bg)}
+.scene-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.scene-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.45em;background:#09101466;color:var(--ink);font-size:.9em;font-weight:560;opacity:0;pointer-events:none}
+.scene-hint svg{width:1.2em;height:1.2em;color:var(--orange);transform:translateX(-.3em)}
+.scene-caption{display:block;color:#bec4c6;font-size:.8em;margin-top:.55em}
+@media(prefers-reduced-motion:no-preference){
+  .scene-thumb img{transition:filter .26s ease,transform .32s ease}
+  .scene-hint{transition:opacity .24s ease}
+  .scene-hint svg{transition:transform .28s ease}
+  .scene-caption{transition:color .2s ease}
+}
+.contact a:focus-visible .scene-hint{opacity:1}
+.contact a:focus-visible .scene-hint svg{transform:none}
+.contact a:focus-visible .scene-caption{color:var(--orange)}
+@media(hover:hover){
+  .contact a:hover .scene-thumb img{filter:blur(2.5px);transform:scale(1.055)}
+  .contact a:hover .scene-hint{opacity:1}
+  .contact a:hover .scene-hint svg{transform:none}
+  .contact a:hover .scene-caption{color:var(--orange)}
+}
 #session .split{grid-template-columns:.95fr 1.25fr}
 #session pre{margin:0;padding:1.4em 1.25em 1em;border-radius:.35rem;font-size:.92em}
 #session pre button{background:#161e22;padding:.2em}
