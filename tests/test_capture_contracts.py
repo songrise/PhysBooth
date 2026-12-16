@@ -4,6 +4,7 @@ import unittest
 from copy import deepcopy
 
 from physbooth import PhysBooth
+from physbooth.optics import lens_profile
 from physbooth._engine import camera_exposure as exposure
 from physbooth._engine import camera_exposure_motion as motion
 from physbooth._engine import camera_flash as flash
@@ -55,7 +56,7 @@ class ExposureTests(unittest.TestCase):
 
     def test_zoom_both_endpoints_and_rotation_bounds(self):
         state = dict(motion.default_state(), enabled=True, zoom_delta_mm=-5)
-        settings = {"lens": {"focal_length_mm": [24, 70]}}
+        settings = {"lens": lens_profile("standard_24_70_f28", "full_frame")}
         motion.validate_path(state, 65, settings)
         with self.assertRaises(ValueError):
             motion.validate_path(state, 66, settings)

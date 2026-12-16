@@ -4,7 +4,7 @@ No sensor readout or camera/flash state is changed by metering. The reference is
 an isolated on-camera light pass, scaled by the actual finite pulse fluence.
 """
 from physbooth.profiling import span as _timed
-from contextlib import contextmanager
+from .render_state import probe_quality
 from copy import deepcopy
 import math
 import time
@@ -118,24 +118,6 @@ def validate_receipt(receipt, signature):
             raise ValueError('Invalid recorded preflash EV')
     if receipt.get('effective_output_level') not in signature['profile']['output_levels']:
         raise ValueError('Invalid recorded effective flash level')
-
-
-@contextmanager
-def probe_quality(scene):
-    render=scene.render
-    old={key:getattr(render,key) for key in ('resolution_x','resolution_y','resolution_percentage','use_motion_blur')}
-    quality={key:getattr(scene.cycles,key) for key in ('samples','use_denoising','use_adaptive_sampling')}
-    try:
-        width=max(1,round(render.resolution_x*render.resolution_percentage/100))
-        height=max(1,round(render.resolution_y*render.resolution_percentage/100))
-        scale=min(1.,320/width)
-        render.resolution_x=max(1,round(width*scale));render.resolution_y=max(1,round(height*scale))
-        render.resolution_percentage=100;render.use_motion_blur=False
-        scene.cycles.samples=8;scene.cycles.use_denoising=False;scene.cycles.use_adaptive_sampling=False
-        yield
-    finally:
-        for key,value in old.items():setattr(render,key,value)
-        for key,value in quality.items():setattr(scene.cycles,key,value)
 
 
 @_timed("meter.preflash")

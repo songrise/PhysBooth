@@ -1,6 +1,6 @@
 """Worker-local render resources. Only Blender allocation is reused, never a reading."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from pathlib import Path
 
 import bpy
@@ -19,12 +19,13 @@ def read_pixels(image):
 
 
 class RenderBuffers:
-    """Owned by one SceneManager, never included in a user checkpoint."""
+    """Session resources. Serialized scratch IDs are stripped before rebinding."""
 
     def __init__(self, scene):
         self.scene = scene
         self.images = {}
         self.flash = None
+        self.flash_rig = ExitStack()
         self.nodes = []
         self.layer = self.output = self.denoise = None
 
@@ -60,6 +61,10 @@ class RenderBuffers:
         node = self.scene.node_tree.nodes.new(kind)
         self.nodes.append(node)
         return node
+
+    def release_flash(self):
+        self.flash = None
+        self.flash_rig.close()
 
     def flash_denoise(self):
         if self.denoise is None:
@@ -116,6 +121,10 @@ class RenderBuffers:
         nodes = [node.name for node in self.nodes]
         images = {image.name for image in self.images.values()}
 
+        flash = None
+        if self.flash is not None:
+            flash = self.flash.name, self.flash.data.name, self.flash.lightgroup
+
         def cleanup(scene):
             tree = scene.node_tree
             if tree is not None:
@@ -123,6 +132,18 @@ class RenderBuffers:
                     node = tree.nodes.get(name)
                     if node is not None:
                         tree.nodes.remove(node)
+            if flash is not None:
+                name, data_name, group_name = flash
+                obj = scene.objects[name]
+                if obj.type != "LIGHT" or obj.data.name != data_name or obj.lightgroup != group_name:
+                    raise RuntimeError("Invalid internal flash binding")
+                data = obj.data
+                bpy.data.objects.remove(obj, do_unlink=True)
+                if not data.users:
+                    bpy.data.lights.remove(data)
+                layer = scene.view_layers[0]
+                layer.lightgroups.remove(layer.lightgroups[group_name])
+                layer.update_render_passes()
             # Unused images are generally already omitted by Blender.
             for image in list(bpy.data.images):
                 if image.library is None and image.name in images and not image.users:
@@ -131,6 +152,7 @@ class RenderBuffers:
         return cleanup
 
     def clear(self):
+        self.release_flash()
         for node in reversed(self.nodes):
             self.scene.node_tree.nodes.remove(node)
         self.nodes.clear()

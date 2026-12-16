@@ -4,12 +4,14 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from physbooth._engine.render_buffers import RenderBuffers, read_pixels
+from physbooth._engine.scene_tools import SceneManager
 from physbooth._engine.camera_flash import _flash_source, flash_settings, shared_flash
 
 
@@ -26,6 +28,36 @@ class BufferTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name)
+
+    def test_meter_restores_image_format(self):
+        manager = SceneManager(self.scene)
+        self.addCleanup(manager.buffers.clear)
+        render = self.scene.render
+        render.resolution_x = render.resolution_y = 64
+        render.resolution_percentage = 100
+        fmt = render.image_settings
+
+        def settings():
+            return fmt.file_format, fmt.color_mode, fmt.color_depth, fmt.exr_codec
+
+        def fail_render(**kwargs):
+            self.assertEqual(fmt.file_format, "OPEN_EXR")
+            raise RuntimeError("injected meter failure")
+
+        for file_format, depth in (("PNG", "8"), ("PNG", "16"), ("OPEN_EXR", "32")):
+            with self.subTest(file_format=file_format, depth=depth):
+                fmt.file_format = file_format
+                fmt.color_mode = "RGBA"
+                fmt.color_depth = depth
+                fmt.exr_codec = "PIZ"
+                before = settings()
+                for meter in (manager.point_meter, manager.matrix_meter):
+                    meter()
+                    self.assertEqual(settings(), before)
+                    with patch.object(manager, "_render_with_context", fail_render):
+                        with self.assertRaisesRegex(RuntimeError, "injected meter failure"):
+                            meter()
+                    self.assertEqual(settings(), before)
 
     def test_reload_and_resize(self):
         path = self.path / "meter.exr"
@@ -77,15 +109,43 @@ class BufferTest(unittest.TestCase):
         self.assertEqual(len(scene.view_layers[0].lightgroups), groups)
         self.assertIsNone(self.cache.flash)
 
+    def test_flash_reuse(self):
+        profile = flash_settings({})
+        lights = len(bpy.data.lights)
+        layer = self.scene.view_layers[0]
+        groups = len(layer.lightgroups)
+        with self.cache.capture_nodes(str(self.path)), shared_flash(self.cache, profile):
+            original = self.cache.flash.as_pointer()
+        self.scene.camera.location.x += 1
+        for selected in (profile, None, profile):
+            with self.cache.capture_nodes(str(self.path)) as pair, shared_flash(self.cache, selected):
+                self.assertEqual(self.cache.flash.as_pointer(), original)
+                self.assertEqual(self.cache.flash.data.energy, 0)
+                self.assertEqual(len(layer.lightgroups), groups + 1)
+                if selected:
+                    with _flash_source(self.scene, profile, layer=pair[0], output=pair[1],
+                                       buffers=self.cache):
+                        self.assertGreater(self.cache.flash.data.energy, 0)
+            self.assertEqual(self.cache.flash.data.energy, 0)
+        self.cache.release_flash()
+        self.assertEqual(len(bpy.data.lights), lights)
+        self.assertEqual(len(layer.lightgroups), groups)
+        self.cache.clear()
+
     def test_internal_rollback_cleanup(self):
-        with self.cache.capture_nodes(str(self.path)):
+        lights = set(bpy.data.lights.keys())
+        groups = set(self.scene.view_layers[0].lightgroups.keys())
+        with self.cache.capture_nodes(str(self.path)), shared_flash(self.cache, flash_settings({})):
             self.cache.display(8, 8)
         original = {node.name for node in self.original}
         cleanup = self.cache.rollback_cleanup()
         path = str(self.path / "undo.blend")
         bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+        self.cache.clear()
         bpy.ops.wm.open_mainfile(filepath=path, use_scripts=False)
         cleanup(bpy.context.scene)
+        self.assertEqual(set(bpy.data.lights.keys()), lights)
+        self.assertEqual(set(bpy.context.scene.view_layers[0].lightgroups.keys()), groups)
         self.assertEqual({n.name for n in bpy.context.scene.node_tree.nodes}, original)
         self.assertNotIn("A3PoseSensorCapture", bpy.data.images)
 

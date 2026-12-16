@@ -1,5 +1,6 @@
 """Compile one task into both the planner tool schemas and the worker allowlist."""
 
+from .action_registry import ACTION_REGISTRY
 from .errors import RequestError
 from .protocol import action_schemas, parameter_error, validate
 from .optics import MIST
@@ -7,59 +8,8 @@ from .equipment import EMITTERS
 from ._engine.lighting_limits import MIN_LIGHT_ENERGY_W, MAX_LIGHT_ENERGY_W
 from ._engine.utils.lighting_presets import PRESET_REGISTRY
 
-REQUIRES = {
-    "pan": "camera.orientation",
-    "tilt": "camera.orientation",
-    "roll": "camera.orientation",
-    "dolly": "camera.position",
-    "truck": "camera.position",
-    "pedestal": "camera.position",
-    "zoom": "camera.focal_length",
-    "dolly_zoom": "camera.position camera.focal_length",
-    "orbit": "camera.position camera.orientation",
-    "place_spherical": "camera.position camera.orientation",
-    "look_at_body_part": "camera.orientation",
-    "rule_of_thirds": "camera.orientation",
-    "set_auto_focus": "camera.focus",
-    "set_focus_distance": "camera.focus",
-    "focus_uv": "camera.focus",
-    "set_subject_gaze_to_camera": "actor.gaze",
-    "set_camera_mode": "exposure.mode",
-    "set_iso": "exposure.iso",
-    "set_white_balance": "isp.white_balance",
-    "set_nd_filter": "exposure.nd",
-    "set_diffusion_filter": "exposure.diffusion",
-    "set_aperture": "exposure.aperture",
-    "set_shutter_speed": "exposure.shutter",
-    "set_ae_lock": "exposure.metering",
-    "adjust_exposure_compensation": "exposure.compensation",
-    "camera_meter_matrix": "exposure.metering",
-    "camera_meter_spot": "exposure.metering",
-    "camera_meter_uv": "",
-    "camera_meter_human": "",
-    "set_pose": "",
-    "set_camera_flash": "",
-    "set_exposure_motion": "",
-    "apply_lighting_preset": "lighting.deployment lighting.placement lighting.power lighting.temperature lighting.modifiers",
-    "control_light_group": "",
-    "set_light": "",
-    "set_reflector": "lighting.modifiers",
-    "set_black_flag": "lighting.modifiers",
-    "remove_lighting_device": "lighting.deployment",
-}
-NEEDS_ACTOR = {
-    "camera_meter_human",
-    "orbit",
-    "place_spherical",
-    "look_at_body_part",
-    "rule_of_thirds",
-    "dolly_zoom",
-    "set_subject_gaze_to_camera",
-    "set_pose",
-    "apply_lighting_preset",
-    "set_reflector",
-    "set_light",
-}
+REQUIRES = {a.name: a.requires for a in ACTION_REGISTRY}
+NEEDS_ACTOR = {a.name for a in ACTION_REGISTRY if a.needs_actor}
 DEVICE_KINDS = {
     "set_light": EMITTERS,
     "set_black_flag": ("black_flag",),
@@ -390,11 +340,7 @@ def _explain_rejection(name, args, spec, task, kit, actor, joints, deployed, pla
         )
 
 
-_MODE_REQUIREMENTS = {
-    "set_shutter_speed": ("M", "S"),
-    "set_aperture": ("A", "M"),
-    "adjust_exposure_compensation": ("A", "S"),
-}
+_MODE_REQUIREMENTS = {a.name: a.modes for a in ACTION_REGISTRY if a.modes}
 
 
 def check_mode(name, current, task, kit):

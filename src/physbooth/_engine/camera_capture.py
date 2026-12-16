@@ -1,7 +1,7 @@
 """Blender RGB adapter: optional shutter-linked motion, sensor response and sRGB output.
 
 Raw EXRs and metering bypass this adapter. Private nodes and images live only
-in the worker and are discarded before user checkpoints.
+in the worker and are excluded when rebinding a serialized branch.
 """
 from physbooth.profiling import span as _timed
 import json
@@ -13,6 +13,7 @@ from .camera_optics import meter_rgb
 from physbooth._engine.camera_motion import motion_settings, scene_time, shutter_frames
 
 import bpy
+from .render_state import DISPLAY, OUTPUT, PIPELINE, RenderStateGuard, probe_quality, set_if_changed
 from .render_buffers import read_pixels
 import numpy as np
 
@@ -50,31 +51,12 @@ def _motion_meter(manager, output, temporary, method, cache=None, uv_point=None)
     """Fresh bounded instantaneous meter; its caller owns the exposure trace."""
     from physbooth._engine.camera_metering import evaluate_auto_exposure
     scene = manager.scene
-    render = scene.render
-    old = {key: getattr(render, key) for key in
-           ('resolution_x', 'resolution_y', 'resolution_percentage')}
-    quality = {key: getattr(scene.cycles, key) for key in
-               ('samples', 'use_denoising', 'use_adaptive_sampling')}
-    try:
-        width = max(1, round(render.resolution_x * render.resolution_percentage / 100))
-        height = max(1, round(render.resolution_y * render.resolution_percentage / 100))
-        scale = min(1., 320 / width)
-        render.resolution_x = max(1, round(width * scale))
-        render.resolution_y = max(1, round(height * scale))
-        render.resolution_percentage = 100
-        scene.cycles.samples = 8
-        scene.cycles.use_denoising = False
-        scene.cycles.use_adaptive_sampling = False
+    with probe_quality(scene):
         pixels = _linear_pixels(manager, output, temporary, 'meter')
         if cache is not None:
             from physbooth._engine.flash_metering import stationary_signature
             cache.update(pixels=pixels,signature=stationary_signature(scene))
         return evaluate_auto_exposure(meter_rgb(scene, pixels), method, uv_point)
-    finally:
-        for key, value in old.items():
-            setattr(render, key, value)
-        for key, value in quality.items():
-            setattr(scene.cycles, key, value)
 
 
 def _manual_meter_selection(scene, settings):
@@ -112,7 +94,6 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
     scene = manager.scene
     settings = scene_capture_settings(scene)
     from physbooth._engine.camera_aperture import apply_scene_aperture
-    apply_scene_aperture(scene)
     from physbooth._engine.camera_exposure import capture_boundary, STATE_KEY, LOCK_KEY, read_state
     from physbooth._engine.camera_metering import evaluate_auto_exposure
     capture_state = None
@@ -130,7 +111,6 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
     from physbooth._engine.camera_flash import describe as describe_flash, shared_flash
     flash_state = describe_flash(scene)
     pre_resolve = settings["exposure_model"] == "physical" and (flash_state['enabled'] or explicit_motion or settings["motion_blur"] or read_state(scene)["mode"] in {"S","M"})
-    completed = False
     started = time.monotonic()
     motion = settings["motion_blur"]
     flash_pixels = None
@@ -144,20 +124,21 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
         raise ValueError("Physical motion blur requires the Cycles render engine")
     timing = dict(metering_prepass_count=0, metering_seconds=0., render_count=0, render_seconds=0.)
     view = scene.view_settings
-    old_view = {key: getattr(view, key) for key in ("view_transform", "look", "exposure", "gamma", "use_curve_mapping")}
-    old_display = scene.display_settings.display_device
-    old_flags = dict(use_compositing=scene.render.use_compositing,
-                     use_sequencer=scene.render.use_sequencer,
-                     use_file_extension=scene.render.use_file_extension)
+    incoming_exposure = view.exposure
+    if explicit_motion:
+        # The pulse must follow the temporary camera, never its nominal parent.
+        manager.buffers.release_flash()
     shared_profile = settings["flash"] if flash_state["enabled"] and not explicit_motion else None
-    with (tempfile.TemporaryDirectory(prefix="a3pose_sensor_") as temporary,
-          motion_settings(scene), manager.buffers.capture_nodes(temporary) as (layer, output),
-          shared_flash(manager.buffers, shared_profile)):
-        try:
+    try:
+        apply_scene_aperture(scene)
+        with (RenderStateGuard(scene, DISPLAY, OUTPUT, PIPELINE),
+              tempfile.TemporaryDirectory(prefix="a3pose_sensor_") as temporary,
+              motion_settings(scene), manager.buffers.capture_nodes(temporary) as (layer, output),
+              shared_flash(manager.buffers, shared_profile)):
             scene.render.use_compositing = True
             scene.render.use_sequencer = False
             # Private EXR lookup and the returned capture path require suffixes.
-            scene.render.use_file_extension = True
+            set_if_changed(scene.render, "use_file_extension", True)
             if pre_resolve:
                 def meter_reading():
                     before = time.monotonic()
@@ -229,7 +210,7 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
             alpha = frame[..., 3:4]
             rgb = np.divide(frame[..., :3], alpha, out=np.zeros_like(frame[..., :3]), where=alpha > 1e-8)
             captured, diagnostics = sensor_capture(
-                rgb, exposure_ev=old_view["exposure"], settings=settings, capture_state=sensor_state,
+                rgb, exposure_ev=incoming_exposure, settings=settings, capture_state=sensor_state,
                 flash_rgb=flash_pixels[::-1] if flash_pixels is not None else None,
                 flash_time_window=flash_diagnostics.get("handheld_time_window"))
             frame[..., :3] = captured * alpha
@@ -260,35 +241,26 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
             result = manager.buffers.display(width, height)
             result.pixels.foreach_set(pixels.reshape(-1))
             result.update()
-            if old_display != "sRGB":
-                scene.display_settings.display_device = "sRGB"
+            set_if_changed(scene.display_settings, "display_device", "sRGB")
             view.view_transform = "Standard"
             view.look = "None"
             view.exposure = 0.
             view.gamma = 1.
             view.use_curve_mapping = False
             result.save_render(str(filepath), scene=scene)
-            completed = True
             if motion:
                 diagnostics["motion_blur"]["capture_seconds"] = time.monotonic() - started
-            return diagnostics
-        finally:
-            if not completed:
-                scene.camera.data.dof.aperture_fstop = original_aperture
-                for owner, key, value in saved_properties:
-                    if value is None:
-                        if key in owner:
-                            del owner[key]
-                    else:
-                        owner[key] = value
-            elif capture_state is not None:
-                from physbooth._engine.camera_exposure import exposure_ev
-                old_view["exposure"] = exposure_ev(capture_state["shutter_seconds"], capture_state["f_stop"])
-            scene.render.use_compositing = old_flags["use_compositing"]
-            scene.render.use_sequencer = old_flags["use_sequencer"]
-            scene.render.use_file_extension = old_flags["use_file_extension"]
-            if scene.display_settings.display_device != old_display:
-                scene.display_settings.display_device = old_display
-            # Restore transform before its dependent look enumeration.
-            for key, value in old_view.items():
-                setattr(view, key, value)
+        # Only a successful physical capture commits the achieved exposure.
+        if capture_state is not None:
+            from physbooth._engine.camera_exposure import exposure_ev
+            set_if_changed(view, "exposure", exposure_ev(capture_state["shutter_seconds"], capture_state["f_stop"]))
+        return diagnostics
+    except BaseException:
+        set_if_changed(scene.camera.data.dof, "aperture_fstop", original_aperture)
+        for owner, key, value in saved_properties:
+            if value is None:
+                if key in owner:
+                    del owner[key]
+            else:
+                owner[key] = value
+        raise

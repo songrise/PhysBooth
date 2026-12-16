@@ -1,5 +1,7 @@
 """Capture action ordering and UV validation."""
 
+from ..action_registry import ACTION_REGISTRY
+
 
 def validate_spot_metering(uv_point, *, adjust_exposure=False, lock_exposure=False):
     """Validate normalized bottom-left UV and explicit exposure-control flags."""
@@ -18,10 +20,7 @@ def validate_spot_metering(uv_point, *, adjust_exposure=False, lock_exposure=Fal
 
 # Only consecutive geometry controls may defer implicit AE. Every other action
 # (including meters, AEL/mode changes, lights, renders and reverts) is a barrier.
-CAMERA_GEOMETRY_ACTIONS = frozenset({
-    'pan', 'tilt', 'roll', 'dolly', 'truck', 'pedestal', 'zoom', 'dolly_zoom',
-    'orbit', 'place_spherical', 'look_at_body_part',
-})
+CAMERA_GEOMETRY_ACTIONS = frozenset(a.name for a in ACTION_REGISTRY if a.batchable)
 
 
 def camera_action_segments(actions):

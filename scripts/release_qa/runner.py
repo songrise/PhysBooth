@@ -40,13 +40,13 @@ def image(obs, d, name):
     )
 
 
-def launcher(path, blender):
+def launcher(path, blender, *, entry="probe.py"):
     """Replace only the SDK's worker entry point, keeping the Blender CLI and socket."""
     binary = shutil.which(blender)
     if not binary:
         raise FileNotFoundError("Set PHYSBOOTH_BLENDER to the Blender binary")
     worker = str(Path(physbooth.__file__).resolve().with_name("worker.py"))
-    probe = str(Path(__file__).resolve().with_name("probe.py"))
+    probe = str(Path(__file__).resolve().with_name(entry))
     binary = str(Path(binary).resolve())
     path.write_text(f"""#!{sys.executable}
 import os,sys

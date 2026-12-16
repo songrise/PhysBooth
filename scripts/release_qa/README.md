@@ -70,3 +70,52 @@ The full report is `REPORT.md`, `report.json` and three JPEG sheets. Filtered re
 The action checks cover manual exposure and WB, autofocus and minimum focus distance, movement and yaw, zoom where available, filters, light deployment and removal, preflash, TTL, exposure motion, travel accounting and checkpoint restoration. Random manual exposure can intentionally produce very dark or bright images. Compare reported settings and the underlying state, without requiring pixel equality after restore.
 
 Review triggers include a missing support hit or a vertical gap greater than 20 mm in either direction at the lowest vertex on each side, obstructed/out-of-frame head or chest, a head in the bottom 15% of the frame, suspicious image statistics and explicitly limited actions. An asterisk separately flags waist or foot sightlines. These sparse probes can miss partial occlusion, uneven support or transparent geometry. Inspect the sheets and the scene before calling a placement physically wrong.
+
+## Long-session consistency
+
+Run this check separately from the 34-scene sweep. It needs the local YBot asset, Blender and NumPy. GPU process monitoring uses nvidia-smi when available. Each invocation creates a **new** directory.
+
+```bash
+python -m scripts.release_qa.consistency --sequence mixed --device gpu --output "$OUT/mixed"
+python -m scripts.release_qa.consistency --sequence inverse --device gpu --output "$OUT/inverse"
+python -m scripts.release_qa.consistency --report-only --output "$OUT/mixed"
+```
+
+The default studio fixture uses a standing YBot, manual exposure, AF-C, an area light, 96 px preview width and 1 spp. Every step sends one SDK action and captures a fresh image. Reset and a controlled baseline precede the counted actions. No checkpoint restores occur. Use `--cycles N` for 20N actions and `--seed` to vary their magnitudes. The mixed sequence alternates body yaw, elbow bend, camera controls, ISO and light settings with reverse operations every 20 steps. The inverse sequence unwinds a single stack of 10N local camera movements in reverse order. The test assumes unobstructed movement and a visible, focusable subject. A placement limit in another scene requires review.
+
+Check `result.json` for maximum errors, endpoint deviations and resource statistics. The host compares SDK receipts and device inventory with evaluated Blender state and independently computes the expected motion, pose, light power and focus depth. Limits include 0.1 mm per position component and focus depth, 0.001 degrees in camera orientation and 0.0001 W in lamp power. Meter and pixel differences at endpoints are diagnostic. A changed pixel hash alone does not fail the geometry check.
+
+The worker writes `blender.jsonl` privately. The host writes `sdk.jsonl` per step and polls Linux process counters in `samples.jsonl` about every 250 ms plus query time. RSS peaks use kernel high-water marks. GPU memory is sampled by worker PID and may miss brief peaks. A null value indicates no measurement. File descriptor counts are post-step samples. Workspace usage excludes the separately tracked worker log. Check worker exit, workspace cleanup and Blender data counts alongside the trends. No fixed memory budget is enforced.
+
+## Batch atomicity
+
+Run this separately in a fresh directory. The default is 10 rounds of 10 failures, on the Studio fixture with YBot and one area light. Resource monitoring uses the long-session sampler.
+
+```bash
+python -m scripts.release_qa.atomicity --device gpu --output "$OUT/atomicity"
+python -m scripts.release_qa.atomicity --cycles 1 --samples 64 --device gpu --output "$OUT/atomicity64"
+```
+
+Each batch must change at least one live field before failing. Eight cases use a real invalid action after successful operations. In the two late cases, the dedicated QA worker throws after the original step capture returns and before the transaction commits. Only the QA worker recognizes the last ISO action as the injection marker. The public protocol stays unchanged.
+
+Read `result.json` for the outcome. `transaction_pass` requires the expected executed prefix, error, index, rollback route, restored SDK counters and inventory, and matching state immediately after rollback. `transactions.jsonl` holds the Blender snapshots before any recovery capture. Temporary images and unused animation blocks are excluded from identity checks. `trials.jsonl` records the per-batch checks and image diagnostics. The next capture is compared to the preceding capture using Replay camera tolerances, including 0.0001 EV absolute tolerance on meter deviation. Pixel differences are diagnostic. A mismatch in either check, a failed checkpoint check or a cleanup failure gives a nonzero exit. A shift that persists across multiple batches may register only on its first occurrence. Compare the first and final snapshots for persistent changes.
+
+## Temporary render settings
+
+Run the small Blender fixtures from the repository root with a writable scratch directory.
+
+```bash
+"$PHYSBOOTH_BLENDER" --background --factory-startup -Y --python-exit-code 1 --python tests/blender_render_state.py
+"$PHYSBOOTH_BLENDER" --background --factory-startup -Y --python-exit-code 1 --python tests/blender_render_buffers.py
+```
+
+The fixtures exercise nested scopes, preset and capture failures, EXR and PNG output,
+shutter curves, temporary cameras, sample seeds, TTL and the final exposure update.
+The capture fault tests replace the linear render with known pixels. The meter tests
+use Cycles. A failed property restoration must log the field, attempt the other
+restorations and stop the worker.
+
+When adding temporary settings, include dependent properties in the same restore
+group in `_engine/render_state.py`. Keep the independent checks in `render_probe.py`
+and test a nondefault starting value. The atomicity worker uses this probe before
+the next capture can overwrite a leaked setting.

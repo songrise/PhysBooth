@@ -5,19 +5,14 @@ import math
 import bpy
 from mathutils import Vector
 
+from ..action_registry import ACTION_REGISTRY
 from .lighting_collision import CLEARANCE, Obstacles
 from .lighting_devices import DEVICE_KIND, ENABLED, enumerate_devices
 from .lighting_reflectors import panel_frame, panel_rotation
 from .lighting_tools import aim_matrix
 from ..profiling import span
 
-ACTIONS = {
-    "set_light",
-    "set_reflector",
-    "set_black_flag",
-    "apply_lighting_preset",
-    "control_light_group",
-}
+ACTIONS = {a.name for a in ACTION_REGISTRY if a.check_light_placement}
 _FOOTPRINT_SCALE = 0.90  # allow small edge overlaps without altering optics
 _MAX_AZ = math.radians(15)
 _MAX_EL = math.radians(10)

@@ -1,7 +1,45 @@
 import unittest
 
 from physbooth import PhysBooth, action_schemas
+from physbooth.action_registry import ACTION_REGISTRY, ActionSpec
 from physbooth.protocol import validate
+from physbooth.tasks import FIELDS
+from physbooth._engine.camera_transaction import CAMERA_ACTIONS, SETTING_ACTIONS
+from physbooth._engine.execution_contract import CAMERA_GEOMETRY_ACTIONS, camera_action_segments
+
+
+class ActionRegistryTests(unittest.TestCase):
+    def test_declarations(self):
+        schemas = action_schemas()
+        self.assertEqual([spec.name for spec in ACTION_REGISTRY], list(schemas))
+        for spec in ACTION_REGISTRY:
+            with self.subTest(action=spec.name):
+                self.assertTrue(spec.name.isidentifier() and not spec.name.startswith("_"))
+                keys = [field.removesuffix("?") for field in spec.fields.split()]
+                self.assertEqual(keys, list(schemas[spec.name]["properties"]))
+                self.assertTrue(all(k.isidentifier() for k in keys))
+                self.assertLessEqual(set(spec.requires.split()), set(FIELDS))
+                self.assertLessEqual(set(spec.modes), {"A", "M", "S"})
+                self.assertIn(spec.transaction, ("full", "camera", "camera_settings"))
+                if spec.batchable:
+                    self.assertEqual(spec.transaction, "camera")
+                if spec.check_light_placement:
+                    self.assertEqual(spec.transaction, "full")
+
+    def test_undo_and_metering_boundaries(self):
+        self.assertEqual(ActionSpec("new_action").transaction, "full")
+        self.assertLess(SETTING_ACTIONS, CAMERA_ACTIONS)
+        self.assertLess(CAMERA_GEOMETRY_ACTIONS, CAMERA_ACTIONS)
+        self.assertIn("set_exposure_motion", SETTING_ACTIONS)
+        self.assertNotIn("set_subject_gaze_to_camera", CAMERA_ACTIONS)
+        self.assertIn("rule_of_thirds", CAMERA_ACTIONS)
+        actions = [{"action": name} for name in (
+            "pan", "zoom", "rule_of_thirds", "dolly", "camera_meter_spot", "pan", "roll"
+        )]
+        self.assertEqual(list(camera_action_segments(actions)), [
+            (True, actions[:2]), (False, actions[2:3]), (False, actions[3:4]),
+            (False, actions[4:5]), (True, actions[5:]),
+        ])
 
 
 class ProtocolTests(unittest.TestCase):

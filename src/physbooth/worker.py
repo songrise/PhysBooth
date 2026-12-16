@@ -21,7 +21,9 @@ from physbooth.tasks import Task
 from physbooth._engine.task_runtime import TaskRuntime
 from physbooth.protocol import VERSION, encode, receive, validate
 from physbooth._engine import camera_exposure, lighting_placement
-from physbooth._engine.camera_transaction import CameraUndo, SETTING_ACTIONS
+from physbooth._engine.camera_transaction import CAMERA_ACTIONS, CameraUndo, SETTING_ACTIONS
+from physbooth._engine.render_state import RenderStateError
+from physbooth._engine.checkpoints import Base, Checkpoint, same_structure
 from physbooth._engine.manager import Manager, usable_camera
 from physbooth._engine.execution_contract import camera_action_segments
 from physbooth._engine.photographer_api import PhotographerAPI
@@ -105,6 +107,7 @@ class Session:
         self.folder = Path.cwd()
         self.config = json.loads((self.folder / "session.json").read_text())
         self.snapshots = {}
+        self.base = None
         self.fatal = False
         self.rolled_back = False
 
@@ -242,6 +245,42 @@ class Session:
             devices=self.runtime.kit["devices"],
         )
 
+    @span("checkpoint.save")
+    def save_checkpoint(self):
+        handle = uuid.uuid4().hex
+        if self.base is None:
+            # Only worker-private files may include inactive scratch resources.
+            cleanup = self.manager.scene_manager.buffers.rollback_cleanup()
+            path = self.folder / (handle + ".blend")
+            self.save(path, internal=True)
+            self.base = Base(path, cleanup)
+        self.snapshots[handle] = Checkpoint(self, self.base)
+        return handle
+
+    def release_checkpoint(self, handle):
+        base = self.snapshots[handle].base
+        if not any(k != handle and cp.base is base for k, cp in self.snapshots.items()):
+            base.path.unlink()
+            if self.base is base:
+                self.base = None
+        del self.snapshots[handle]
+
+    def restore_checkpoint(self, cp):
+        if self.base is cp.base:
+            try:
+                with span("checkpoint.restore_memory"):
+                    cp.restore(self)
+                return
+            except Exception:
+                # Never continue from a partial fast restore.
+                traceback.print_exc()
+        with span("checkpoint.restore_file"):
+            self.load(cp.base.path, cleanup=cp.base.cleanup)
+            self.fatal = True
+            cp.restore(self)
+            self.base = cp.base
+            self.fatal = False
+
     def dispatch(self, request):
         self.rolled_back = False
         camera_exposure.start_trace(None, enabled=False)
@@ -297,27 +336,22 @@ class Session:
             }
         if op == "save":
             rt.record_usage(checkpoints=1)
-            handle = uuid.uuid4().hex
-            path = self.folder / (handle + ".blend")
-            self.save(path)
-            self.snapshots[handle] = (path, rt.generation)
-            return {"result": handle}
+            return {"result": self.save_checkpoint()}
         if op in ("release", "restore"):
             handle = request["handle"]
             if handle not in self.snapshots:
                 raise ValueError("Unknown or expired checkpoint")
-            path, generation = self.snapshots[handle]
+            cp = self.snapshots[handle]
             if op == "release":
-                path.unlink()
-                del self.snapshots[handle]
+                self.release_checkpoint(handle)
                 rt.record_usage(checkpoints=-1)
             else:
-                if generation != rt.generation:
+                if cp.generation != rt.generation:
                     raise RequestError(
                         "Use a checkpoint saved during the current task.",
                         code="CHECKPOINT_TASK_MISMATCH", operation=op, parameter="handle",
                     )
-                self.load(path)
+                self.restore_checkpoint(cp)
             return {"result": True}
         if op in ("observe", "shoot"):
             rt.record_usage(captures=1)
@@ -360,9 +394,10 @@ class Session:
                 raise
         rollback = self.folder / "rollback.blend"
         undo = None
-        if op == "apply" and all(a["action"] in SETTING_ACTIONS for a in actions):
+        names = {a["action"] for a in actions}
+        if names and names <= CAMERA_ACTIONS:
             with span("state.camera_snapshot"):
-                undo = CameraUndo(self.api)
+                undo = CameraUndo(self.api, settings_only=op == "apply" and names <= SETTING_ACTIONS)
         else:
             cleanup = self.manager.scene_manager.buffers.rollback_cleanup()
             self.save(rollback, internal=True)
@@ -370,11 +405,17 @@ class Session:
         try:
             if op == "set_task":
                 rt.activate(task)
-                return {"result": self.capabilities()}
+                reply = {"result": self.capabilities()}
+                self.base = None
+                return reply
             results = self.run_actions(actions, first=first)
-            if op == "step":
-                return dict(**self.capture(), results=results)
-            return {"result": results}
+            reply = dict(**self.capture(), results=results) if op == "step" else {"result": results}
+            if self.base is not None and undo is None and not same_structure(actions, first[0]):
+                self.base = None
+            return reply
+        except RenderStateError:
+            # No further RNA operations on a potentially inconsistent scene.
+            raise
         except Exception:
             rt.task, rt.generation, rt.start = old_task, old_generation, old_start
             if undo is None:
@@ -400,7 +441,9 @@ class Session:
             if self.light_placements:
                 reply["light_placements"] = self.light_placements
             return reply
-        except Exception:
+        except Exception as exc:
+            if isinstance(exc, RenderStateError):
+                self.fatal = True
             if rt:
                 rt.usage = usage
             raise
@@ -476,6 +519,8 @@ def main():
             conn.sendall(packet)
             if session.fatal:
                 break
+        if hasattr(session, "manager") and not session.fatal:
+            session.manager.scene_manager.buffers.clear()
 
 
 if __name__ == "__main__":

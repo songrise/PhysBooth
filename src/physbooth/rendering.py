@@ -1,5 +1,6 @@
 """Host and worker share the Cycles definitions without importing Blender."""
 
+from ._engine.render_state import QUALITY, RenderStateGuard, set_if_changed
 from ._engine.utils.configs import RENDER_PRESET_CYCLES_DRAFT, RENDER_PRESET_CYCLES_HQ
 
 # Draft uses the scene render settings with a short time limit.
@@ -28,10 +29,6 @@ def render_capture(manager, path, *, name, samples):
     if preset is not None:
         return manager.render_image(path, preset=preset, samples=samples)
 
-    cycles = manager.scene.cycles
-    previous = cycles.time_limit
-    try:
-        cycles.time_limit = 10.0
+    with RenderStateGuard(manager.scene, QUALITY):
+        set_if_changed(manager.scene.cycles, "time_limit", 10.0)
         return manager.render_image(path, samples=samples)
-    finally:
-        cycles.time_limit = previous

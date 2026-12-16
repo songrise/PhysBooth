@@ -4,6 +4,7 @@ import json
 import math
 import threading
 
+from .action_registry import ACTION_REGISTRY
 from .errors import RequestError
 from .optics import MIST, STRENGTHS
 from . import white_balance
@@ -11,47 +12,7 @@ from . import white_balance
 VERSION = 1
 MAX_LINE = 1 << 20
 
-# Required fields precede the optional ones. No arbitrary Blender or path verbs.
-_FIELDS = {
-    "pan": "direction degree",
-    "tilt": "direction degree",
-    "roll": "direction degree",
-    "truck": "distance",
-    "dolly": "distance",
-    "pedestal": "distance",
-    "zoom": "focal_length",
-    "dolly_zoom": "focal_length subject?",
-    "orbit": "direction degree subject?",
-    "place_spherical": "pivot_point? radius? azimuth? elevation?",
-    "look_at_body_part": "subject screen_pos_2d?",
-    "rule_of_thirds": "subject grid_index",
-    "set_subject_gaze_to_camera": "",
-    "set_camera_mode": "mode",
-    "set_iso": "iso",
-    "set_white_balance": "mode? kelvin?",
-    "set_nd_filter": "stops",
-    "set_diffusion_filter": "kind strength?",
-    "set_aperture": "f_stop",
-    "set_shutter_speed": "speed",
-    "set_ae_lock": "locked",
-    "set_auto_focus": "enabled",
-    "set_focus_distance": "distance_m",
-    "focus_uv": "uv_point",
-    "adjust_exposure_compensation": "ev_compensation",
-    "set_camera_flash": "enabled? output_level? sync? ttl_enabled?",
-    "set_exposure_motion": "enabled? zoom_delta_mm? pan_delta_deg? tilt_delta_deg? roll_delta_deg?",
-    "camera_meter_spot": "uv_point",
-    "camera_meter_matrix": "",
-    "camera_meter_human": "subject adjust_exposure?",
-    "camera_meter_uv": "uv_point adjust_exposure? lock_exposure? include_luminance?",
-    "apply_lighting_preset": "preset body_part? energy? color_temperature? rotation? scale?",
-    "control_light_group": "distance_delta? horizontal_angle_delta? vertical_angle_delta? scale_delta? brightness_delta_ev? color_temperature?",
-    "set_light": "device_id light_type? energy? color_temperature? size? distance? azimuth? elevation? enabled?",
-    "set_reflector": "device_id width? height? tint? roughness? distance? azimuth? elevation? yaw? pitch? roll? pivot_point? enabled?",
-    "set_black_flag": "device_id position? width? height? rotation_euler? enabled?",
-    "remove_lighting_device": "device_id",
-    "set_pose": "pose",
-}
+_FIELDS = {a.name: a.fields for a in ACTION_REGISTRY}
 ACTIONS = frozenset(_FIELDS)
 SUPPORT_MODES = ("auto", "standing", "seated", "none")
 BOOL = set(

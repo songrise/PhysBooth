@@ -2,6 +2,8 @@
 from contextlib import contextmanager
 import math
 
+from .render_state import BLUR, MOTION, TIMELINE, RenderStateGuard, set_if_changed
+
 
 def scene_time(scene):
     return dict(frame=int(scene.frame_current), subframe=float(scene.frame_subframe),
@@ -32,31 +34,18 @@ def motion_settings(scene, *, seconds=None):
     No object visibility or animation data is changed.
     """
     render = scene.render
-    time = scene_time(scene)
-    old = (render.use_motion_blur, render.motion_blur_shutter, render.motion_blur_position)
-    points = []
-    try:
-        render.use_motion_blur = seconds is not None
+    groups = (MOTION,) if seconds is not None else (BLUR, TIMELINE)
+    with RenderStateGuard(scene, *groups):
+        set_if_changed(render, 'use_motion_blur', seconds is not None)
         if seconds is not None:
             if render.engine != 'CYCLES':
                 raise ValueError('Physical motion blur requires the Cycles render engine')
-            render.motion_blur_shutter = shutter_frames(seconds, render.fps, render.fps_base)
-            render.motion_blur_position = 'CENTER'
+            set_if_changed(render, 'motion_blur_shutter', shutter_frames(seconds, render.fps, render.fps_base))
+            set_if_changed(render, 'motion_blur_position', 'CENTER')
             mapping = render.motion_blur_shutter_curve
-            mapping.initialize()
             for curve in mapping.curves:
                 for point in curve.points:
-                    points.append((point, tuple(point.location), point.handle_type))
                     point.location[1] = 1.
                     point.handle_type = 'VECTOR'
             mapping.update()
         yield
-    finally:
-        for point, location, handle_type in points:
-            point.location = location
-            point.handle_type = handle_type
-        if points:
-            render.motion_blur_shutter_curve.update()
-        render.use_motion_blur, render.motion_blur_shutter, render.motion_blur_position = old
-        if scene.frame_current != time['frame'] or abs(scene.frame_subframe-time['subframe']) > 1e-7:
-            scene.frame_set(time['frame'], subframe=time['subframe'])

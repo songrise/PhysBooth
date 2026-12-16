@@ -2,6 +2,8 @@
 from contextlib import contextmanager
 import os
 
+from .render_state import DENOISING, RenderStateGuard, set_if_changed
+
 
 @contextmanager
 def denoising_device(scene, policy=None):
@@ -15,21 +17,14 @@ def denoising_device(scene, policy=None):
     fields = ['denoising_use_gpu', 'preview_denoising_use_gpu']
     if not use_gpu:
         fields += ['denoiser', 'preview_denoiser']
-    old = {key: getattr(cycles, key) for key in fields if hasattr(cycles, key)}
-    render = getattr(scene, 'render', None)
-    compositor_device = getattr(render, 'compositor_denoise_device', None)
-    try:
-        if compositor_device is not None:
-            render.compositor_denoise_device = 'GPU' if use_gpu else 'CPU'
-        for key in old:
+    with RenderStateGuard(scene, DENOISING):
+        render = getattr(scene, 'render', None)
+        if hasattr(render, 'compositor_denoise_device'):
+            set_if_changed(render, 'compositor_denoise_device', 'GPU' if use_gpu else 'CPU')
+        for key in fields:
+            if not hasattr(cycles, key):
+                continue
             # OptiX is GPU-only; its device is not controlled by the OIDN flag.
             desired = 'OPENIMAGEDENOISE' if key in {'denoiser', 'preview_denoiser'} else use_gpu
-            if getattr(cycles, key) != desired:
-                setattr(cycles, key, desired)
+            set_if_changed(cycles, key, desired)
         yield dict(policy=policy, device='gpu' if use_gpu else 'cpu')
-    finally:
-        if compositor_device is not None:
-            render.compositor_denoise_device = compositor_device
-        for key, value in old.items():
-            if getattr(cycles, key) != value:
-                setattr(cycles, key, value)

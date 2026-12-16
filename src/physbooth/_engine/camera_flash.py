@@ -1,7 +1,7 @@
 """Configured camera-mounted flash; pulse state lives on camera data.
 
 The generic profile is illustrative radiant energy, not measured commercial
-flash calibration. No registry, persistent light object, or frame loop. TTL is resolved per capture.
+flash calibration. The private zero-power rig belongs to a single worker. TTL is resolved per capture.
 """
 from physbooth.profiling import span as _timed
 from contextlib import contextmanager, nullcontext
@@ -10,6 +10,8 @@ import json
 import math
 import re
 import uuid
+
+from .render_state import TIMELINE, RenderStateGuard
 
 STATE_KEY = 'a3pose_camera_flash_v1'
 REFERENCE_POWER_W = 200.0
@@ -144,7 +146,7 @@ def pulse_window(flash, shutter_seconds):
 
 @contextmanager
 def _rig(scene, profile, buffers):
-    """One temporary, normally unpowered light group for the current exposure."""
+    """Own one normally unpowered light and its private light group."""
     import bpy
     from physbooth._engine.lighting_tools import _kelvin_to_rgb
 
@@ -178,17 +180,15 @@ def _rig(scene, profile, buffers):
 
 @contextmanager
 def shared_flash(buffers, profile):
-    # Deliberate motion swaps cameras. There, each pulse must retain the
-    # lifetime of its own camera, including its motion blur flags.
-    if profile is None:
+    # Keep the light outside the portable-device collection. The flash
+    # profile and nominal camera are fixed until the worker rebinds.
+    if profile is not None and buffers.flash is None:
+        buffers.flash = buffers.flash_rig.enter_context(_rig(buffers.scene, profile, buffers))
+    try:
         yield
-        return
-    with _rig(buffers.scene, profile, buffers) as light:
-        buffers.flash = light
-        try:
-            yield
-        finally:
-            buffers.flash = None
+    finally:
+        if buffers.flash is not None:
+            buffers.flash.data.energy = 0.
 
 
 @contextmanager
@@ -245,9 +245,12 @@ def render_flash_frame(manager, layer, output, temporary, *, settings, capture_s
     trigger = timeline['frame']+timeline['subframe']
     moving = settings['motion_blur']
     if moving:trigger += window['center_offset_seconds']*timeline['fps']/timeline['fps_base']
-    try:
+    with RenderStateGuard(scene, TIMELINE):
         if moving:
-            frame = math.floor(trigger);scene.frame_set(frame, subframe=trigger-frame);scene.camera = camera
+            frame = math.floor(trigger)
+            scene.frame_set(frame, subframe=trigger-frame)
+            if scene.camera != camera:
+                scene.camera = camera
         with _flash_source(scene, settings['flash'], layer=layer, output=output, buffers=manager.buffers) as denoising:
             with motion_settings(scene, seconds=window['pulse_overlap_seconds'] if moving else None):
                 raw = _linear_pixels(manager, output, temporary, 'flash', motion_blur=moving)
@@ -258,7 +261,3 @@ def render_flash_frame(manager, layer, output, temporary, *, settings, capture_s
             trigger_frame=trigger, scene_time=timeline, native_pulse_motion_blur=moving,
             light_motion_model='camera-mounted source evaluated at pulse midpoint',
             integration='flash-only mean radiance added before one sensor/ISP readout')
-    finally:
-        scene.camera = camera
-        if scene.frame_current != timeline['frame'] or abs(scene.frame_subframe-timeline['subframe'])>1e-7:
-            scene.frame_set(timeline['frame'],subframe=timeline['subframe']);scene.camera = camera

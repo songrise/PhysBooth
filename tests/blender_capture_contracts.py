@@ -4,6 +4,7 @@ The YBot control requires PHYSBOOTH_ASSETS. All changes are in memory only.
 """
 
 from copy import deepcopy
+import inspect
 import math
 import os
 from pathlib import Path
@@ -27,6 +28,21 @@ def collection(parent, name):
     child = bpy.data.collections.new(name)
     parent.children.link(child)
     return child
+
+
+class ActionBindingTests(unittest.TestCase):
+    def test_worker_handlers(self):
+        from physbooth._engine.actor import Actor
+        from physbooth._engine.photographer_api import PhotographerAPI
+        from physbooth.protocol import action_schemas
+
+        # Mirror the two worker dispatch routes without invoking a render.
+        for name, schema in action_schemas().items():
+            with self.subTest(action=name):
+                owner = Actor if name == "set_pose" else PhotographerAPI
+                signature = inspect.signature(getattr(owner, name))
+                for fields in (schema["required"], schema["properties"]):
+                    signature.bind(None, **dict.fromkeys(fields))
 
 
 class SceneChecks(unittest.TestCase):

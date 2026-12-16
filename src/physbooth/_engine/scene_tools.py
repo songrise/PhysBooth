@@ -3,12 +3,16 @@ import bpy
 import math
 import numpy as np
 import os
-import shutil
+from contextlib import ExitStack
 import tempfile
 from pathlib import Path
 from typing import Optional, Tuple, Union
 
 from physbooth._engine.camera_tools import CameraWrapper
+from .render_state import (
+    DENOISING, DISPLAY, ENGINE, FRAME, OUTPUT, PIPELINE, QUALITY,
+    RenderStateGuard, set_if_changed as _set_if_changed,
+)
 from .render_buffers import RenderBuffers, read_pixels
 from physbooth._engine.utils.blender_context import get_scene, update_view_layer
 from physbooth._engine.utils.configs import RenderPreset
@@ -27,10 +31,7 @@ def _resolve_render_engine(requested_engine: str, available_engines: set[str]) -
     return requested_engine
 
 
-def _set_if_changed(owner, field, value):
-    """Avoid equal RNA writes: some setters invalidate render/dependency caches."""
-    if getattr(owner, field) != value:
-        setattr(owner, field, value)
+_METER_STATE = (OUTPUT, FRAME, QUALITY, DENOISING, DISPLAY, PIPELINE)
 
 
 class SceneManager:
@@ -198,10 +199,7 @@ class SceneManager:
         if recorded is not None:
             return recorded if include_luminance else recorded["ev100"]
 
-        original_settings = self._store_render_settings()
-        original_codec = self.scene.render.image_settings.exr_codec
-
-        try:
+        with RenderStateGuard(self.scene, *_METER_STATE):
             res_x = self.scene.render.resolution_x
             res_y = self.scene.render.resolution_y
             diagonal = math.sqrt(res_x**2 + res_y**2)
@@ -249,24 +247,7 @@ class SceneManager:
                 )
                 self.scene.cycles.use_denoising = False
 
-            self.scene.view_settings.view_transform = "Raw"
-            self.scene.view_settings.exposure = 0.0
-            self.scene.view_settings.gamma = 1.0
-            # Meter scene radiance, independently of image grading.
-            self.scene.render.use_compositing = False
-            self.scene.render.use_sequencer = False
-
-            tmp_filepath_no_ext, tmp_filepath = self._ensure_meter_output_paths()
-
-            self.scene.render.filepath = tmp_filepath_no_ext
-            self.scene.render.image_settings.file_format = "OPEN_EXR"
-            self.scene.render.image_settings.color_mode = "RGB"
-            self.scene.render.image_settings.exr_codec = "ZIP"
-
-            # Only this request may supply the meter reading.
-            if os.path.exists(tmp_filepath):
-                os.remove(tmp_filepath)
-            # Headless-safe render call
+            tmp_filepath = self._prepare_meter_output()
             self._render_with_context()
 
             if not os.path.exists(tmp_filepath):
@@ -299,10 +280,6 @@ class SceneManager:
                 }
             return ev100
 
-        finally:
-            self._restore_render_settings(original_settings)
-            self.scene.render.image_settings.exr_codec = original_codec
-
     def matrix_meter(self) -> dict:
         """Fresh full-frame multi-zone reading; temporary render settings restored."""
         if self.camera is None:
@@ -313,13 +290,7 @@ class SceneManager:
         recorded = replay_meter(mode="matrix") if physical else None
         if recorded is not None:
             return recorded
-        original = self._store_render_settings()
-        frame = self._store_frame_settings()
-        frame.update(resolution_x=self.scene.render.resolution_x,
-                     resolution_y=self.scene.render.resolution_y)
-        image_settings = self.scene.render.image_settings
-        original_depth, original_codec = image_settings.color_depth, image_settings.exr_codec
-        try:
+        with RenderStateGuard(self.scene, *_METER_STATE):
             # A single bounded radiance render; no sensor noise or display grading.
             render = self.scene.render
             scale = min(1., 640. / render.resolution_x, 360. / render.resolution_y)
@@ -330,19 +301,7 @@ class SceneManager:
                 self.scene.cycles.samples = self._resolve_meter_samples(
                     requested_samples=64, border_area_ratio=1.)
                 self.scene.cycles.use_denoising = False
-            self.scene.view_settings.view_transform = "Raw"
-            self.scene.view_settings.exposure = 0.
-            self.scene.view_settings.gamma = 1.
-            render.use_compositing = False
-            render.use_sequencer = False
-            base, filepath = self._ensure_meter_output_paths()
-            render.filepath = base
-            image_settings.file_format = "OPEN_EXR"
-            image_settings.color_mode = "RGB"
-            image_settings.color_depth = "32"
-            image_settings.exr_codec = "ZIP"
-            if os.path.exists(filepath):
-                os.remove(filepath)
+            filepath = self._prepare_meter_output(depth="32")
             self._render_with_context()
             if not os.path.isfile(filepath):
                 raise RuntimeError("Matrix meter render output not found: " + filepath)
@@ -357,11 +316,6 @@ class SceneManager:
             if physical:
                 record_meter(None, reading["ev100"], reading["luminance"], mode="matrix", diagnostics=reading)
             return reading
-        finally:
-            self._restore_render_settings(original)
-            self._restore_frame_settings(frame)
-            image_settings.color_depth = original_depth
-            image_settings.exr_codec = original_codec
 
     @_timed("render.cycles")
     def _render_with_context(self, *, write_still: bool = True, motion_blur: bool = False) -> None:
@@ -389,8 +343,29 @@ class SceneManager:
         luminance = rgb @ weights
         return float(np.mean(luminance))
 
+    def _prepare_meter_output(self, *, depth=None) -> str:
+        """Use inside the meter guard. Preserve the spot meter's native EXR depth."""
+        view, render = self.scene.view_settings, self.scene.render
+        view.view_transform = "Raw"
+        view.exposure = 0.
+        view.gamma = 1.
+        render.use_compositing = False
+        render.use_sequencer = False
+        base, filepath = self._ensure_meter_output_paths()
+        render.filepath = base
+        _set_if_changed(render, "use_file_extension", True)
+        image = render.image_settings
+        image.file_format = "OPEN_EXR"
+        image.color_mode = "RGB"
+        if depth is not None:
+            image.color_depth = depth
+        image.exr_codec = "ZIP"
+        # Never read a cached EXR if the current render fails.
+        Path(filepath).unlink(missing_ok=True)
+        return filepath
+
     def _ensure_meter_output_paths(self) -> Tuple[str, str]:
-        """Lazily create a reusable temp output path for point-meter renders."""
+        """Lazily create a reusable temp output path for meter renders."""
         if self._meter_temp_dir is None:
             self._meter_temp_dir = tempfile.mkdtemp(prefix="blender_meter_")
             self._meter_output_base = os.path.join(self._meter_temp_dir, "meter")
@@ -462,87 +437,10 @@ class SceneManager:
             image.alpha_mode = "STRAIGHT"
         image.save()
 
-    def _store_frame_settings(self):
-        return {name: getattr(self.scene.render, name) for name in (
-            "resolution_percentage", "use_border", "use_crop_to_border",
-            "border_min_x", "border_max_x", "border_min_y", "border_max_y",
-        )}
-
     def _set_full_frame(self):
         self.scene.render.use_border = False
         self.scene.render.use_crop_to_border = False
         self.scene.render.resolution_percentage = 100
-
-    def _restore_frame_settings(self, snapshot):
-        for name, value in snapshot.items():
-            setattr(self.scene.render, name, value)
-
-    def _store_render_settings(self) -> dict:
-        settings = {
-            "filepath": self.scene.render.filepath,
-            "use_border": self.scene.render.use_border,
-            "use_crop_to_border": self.scene.render.use_crop_to_border,
-            "border_min_x": self.scene.render.border_min_x,
-            "border_max_x": self.scene.render.border_max_x,
-            "border_min_y": self.scene.render.border_min_y,
-            "border_max_y": self.scene.render.border_max_y,
-            "file_format": self.scene.render.image_settings.file_format,
-            "color_mode": self.scene.render.image_settings.color_mode,
-            "view_transform": self.scene.view_settings.view_transform,
-            "view_exposure": self.scene.view_settings.exposure,
-            "view_gamma": self.scene.view_settings.gamma,
-            "use_compositing": self.scene.render.use_compositing,
-            "use_sequencer": self.scene.render.use_sequencer,
-        }
-
-        if self.scene.render.engine == "CYCLES":
-            settings["cycles_samples"] = self.scene.cycles.samples
-            settings["cycles_use_denoising"] = self.scene.cycles.use_denoising
-            settings["cycles_denoiser"] = getattr(self.scene.cycles, "denoiser", None)
-            settings["cycles_preview_denoiser"] = getattr(
-                self.scene.cycles, "preview_denoiser", None
-            )
-            settings["cycles_time_limit"] = getattr(self.scene.cycles, "time_limit", None)
-
-        return settings
-
-    def _restore_render_settings(self, settings: dict) -> None:
-        self.scene.render.filepath = settings["filepath"]
-        self.scene.render.use_border = settings["use_border"]
-        self.scene.render.use_crop_to_border = settings["use_crop_to_border"]
-        self.scene.render.border_min_x = settings["border_min_x"]
-        self.scene.render.border_max_x = settings["border_max_x"]
-        self.scene.render.border_min_y = settings["border_min_y"]
-        self.scene.render.border_max_y = settings["border_max_y"]
-        self.scene.render.image_settings.file_format = settings["file_format"]
-        self.scene.render.image_settings.color_mode = settings["color_mode"]
-        self.scene.view_settings.view_transform = settings["view_transform"]
-        self.scene.view_settings.exposure = settings["view_exposure"]
-        self.scene.view_settings.gamma = settings["view_gamma"]
-        self.scene.render.use_compositing = settings["use_compositing"]
-        self.scene.render.use_sequencer = settings["use_sequencer"]
-
-        if self.scene.render.engine == "CYCLES":
-            self.scene.cycles.samples = settings["cycles_samples"]
-            self.scene.cycles.use_denoising = settings["cycles_use_denoising"]
-            if (
-                "cycles_denoiser" in settings
-                and settings["cycles_denoiser"] is not None
-                and hasattr(self.scene.cycles, "denoiser")
-            ):
-                self.scene.cycles.denoiser = settings["cycles_denoiser"]
-            if (
-                "cycles_preview_denoiser" in settings
-                and settings["cycles_preview_denoiser"] is not None
-                and hasattr(self.scene.cycles, "preview_denoiser")
-            ):
-                self.scene.cycles.preview_denoiser = settings["cycles_preview_denoiser"]
-            if (
-                "cycles_time_limit" in settings
-                and settings["cycles_time_limit"] is not None
-                and hasattr(self.scene.cycles, "time_limit")
-            ):
-                self.scene.cycles.time_limit = settings["cycles_time_limit"]
 
     def adjust_exposure(self, ev100: float, target_gray: float = 0.18) -> None:
         from physbooth._engine.camera_exposure import physical_enabled, resolve_scene
@@ -582,136 +480,48 @@ class SceneManager:
         exposure_value = float(exposure)
         return max(cls._MIN_EXPOSURE_EV, min(exposure_value, cls._MAX_EXPOSURE_EV))
 
-    def _apply_render_preset(self, preset: RenderPreset) -> dict:
-        """Apply a RenderPreset to the scene and return a snapshot of the
-        previous state so it can be fully restored by _restore_render_preset()."""
+    def _apply_render_preset(self, preset: RenderPreset) -> None:
         available_engines = set(self.scene.render.bl_rna.properties["engine"].enum_items.keys())
         resolved_engine = _resolve_render_engine(preset.engine, available_engines)
-        snapshot = {
-            "engine": self.scene.render.engine,
-            "use_simplify": self.scene.render.use_simplify,
-            "simplify_subdivision_render": self.scene.render.simplify_subdivision_render,
-            # Capture all engine settings up-front so restore is always safe
-            "cycles_samples": self.scene.cycles.samples,
-            "cycles_device": self.scene.cycles.device,
-            "cycles_use_denoising": self.scene.cycles.use_denoising,
-            "cycles_denoiser": getattr(self.scene.cycles, "denoiser", None),
-            "cycles_preview_denoiser": getattr(self.scene.cycles, "preview_denoiser", None),
-            "cycles_blur_glossy": self.scene.cycles.blur_glossy,
-            "cycles_caustics_reflective": self.scene.cycles.caustics_reflective,
-            "cycles_caustics_refractive": self.scene.cycles.caustics_refractive,
-            "cycles_use_fast_gi": self.scene.cycles.use_fast_gi,
-            "cycles_max_bounces": getattr(self.scene.cycles, "max_bounces", None),
-            "cycles_time_limit": getattr(self.scene.cycles, "time_limit", None),
-            "eevee_samples": getattr(self.scene.eevee, "taa_render_samples", None),
-            "eevee_use_ssr": getattr(self.scene.eevee, "use_ssr", None),
-            "eevee_use_ssao": getattr(self.scene.eevee, "use_ssao", None),
-            "workbench_color_type": self.scene.display.shading.color_type,
-            "workbench_light": self.scene.display.shading.light,
-        }
-        for field in ("diffuse_bounces", "sample_clamp_direct", "sample_clamp_indirect"):
-            snapshot[f"cycles_{field}"] = getattr(self.scene.cycles, field, None)
+        _set_if_changed(self.scene.render, 'engine', resolved_engine)
 
-        try:
-            _set_if_changed(self.scene.render, 'engine', resolved_engine)
+        if resolved_engine == "BLENDER_WORKBENCH":
+            _set_if_changed(self.scene.display.shading, 'color_type', preset.workbench_color_type)
+            _set_if_changed(self.scene.display.shading, 'light', preset.workbench_light)
+        elif resolved_engine in _EEVEE_ENGINES:
+            if hasattr(self.scene.eevee, "taa_render_samples"):
+                _set_if_changed(self.scene.eevee, 'taa_render_samples', preset.eevee_samples)
+            if hasattr(self.scene.eevee, "use_ssr"):
+                _set_if_changed(self.scene.eevee, 'use_ssr', preset.eevee_use_ssr)
+            if hasattr(self.scene.eevee, "use_ssao"):
+                _set_if_changed(self.scene.eevee, 'use_ssao', preset.eevee_use_ssao)
+        elif resolved_engine == "CYCLES":
+            _set_if_changed(self.scene.cycles, 'samples', preset.cycles_samples)
+            requested_device = ('CPU' if os.environ.get('PHYSBOOTH_BLENDER_DEVICE') == 'cpu' else preset.cycles_device)
+            _set_if_changed(self.scene.cycles, 'device', requested_device)
+            _set_if_changed(self.scene.cycles, 'use_denoising', preset.cycles_use_denoising)
+            if preset.cycles_use_denoising:
+                if hasattr(self.scene.cycles, "denoiser"):
+                    _set_if_changed(self.scene.cycles, 'denoiser', preset.cycles_denoiser)
+                if hasattr(self.scene.cycles, "preview_denoiser"):
+                    _set_if_changed(self.scene.cycles, 'preview_denoiser', preset.cycles_denoiser)
 
-            if resolved_engine == "BLENDER_WORKBENCH":
-                _set_if_changed(self.scene.display.shading, 'color_type', preset.workbench_color_type)
-                _set_if_changed(self.scene.display.shading, 'light', preset.workbench_light)
-            elif resolved_engine in _EEVEE_ENGINES:
-                if hasattr(self.scene.eevee, "taa_render_samples"):
-                    _set_if_changed(self.scene.eevee, 'taa_render_samples', preset.eevee_samples)
-                if hasattr(self.scene.eevee, "use_ssr"):
-                    _set_if_changed(self.scene.eevee, 'use_ssr', preset.eevee_use_ssr)
-                if hasattr(self.scene.eevee, "use_ssao"):
-                    _set_if_changed(self.scene.eevee, 'use_ssao', preset.eevee_use_ssao)
-            elif resolved_engine == "CYCLES":
-                _set_if_changed(self.scene.cycles, 'samples', preset.cycles_samples)
-                requested_device = ('CPU' if os.environ.get('PHYSBOOTH_BLENDER_DEVICE') == 'cpu' else preset.cycles_device)
-                _set_if_changed(self.scene.cycles, 'device', requested_device)
-                _set_if_changed(self.scene.cycles, 'use_denoising', preset.cycles_use_denoising)
-                if preset.cycles_use_denoising:
-                    if hasattr(self.scene.cycles, "denoiser"):
-                        _set_if_changed(self.scene.cycles, 'denoiser', preset.cycles_denoiser)
-                    if hasattr(self.scene.cycles, "preview_denoiser"):
-                        _set_if_changed(self.scene.cycles, 'preview_denoiser', preset.cycles_denoiser)
+            if hasattr(preset, "cycles_use_reflective_caustics"):
+                _set_if_changed(self.scene.cycles, 'caustics_reflective', preset.cycles_use_reflective_caustics)
+                _set_if_changed(self.scene.cycles, 'caustics_refractive', preset.cycles_use_refractive_caustics)
+                _set_if_changed(self.scene.cycles, 'use_fast_gi', preset.cycles_use_fast_gi)
+            if hasattr(self.scene.cycles, "max_bounces"):
+                _set_if_changed(self.scene.cycles, 'max_bounces', int(preset.cycles_max_bounces))
+            if hasattr(self.scene.cycles, "time_limit"):
+                _set_if_changed(self.scene.cycles, 'time_limit', float(preset.cycles_time_limit))
+            for field in ("diffuse_bounces", "sample_clamp_direct", "sample_clamp_indirect"):
+                value = getattr(preset, f"cycles_{field}")
+                if value is not None and hasattr(self.scene.cycles, field):
+                    _set_if_changed(self.scene.cycles, field, value)
 
-                if hasattr(preset, "cycles_use_reflective_caustics"):
-                    _set_if_changed(self.scene.cycles, 'caustics_reflective', preset.cycles_use_reflective_caustics)
-                    _set_if_changed(self.scene.cycles, 'caustics_refractive', preset.cycles_use_refractive_caustics)
-                    _set_if_changed(self.scene.cycles, 'use_fast_gi', preset.cycles_use_fast_gi)
-                if hasattr(self.scene.cycles, "max_bounces"):
-                    _set_if_changed(self.scene.cycles, 'max_bounces', int(preset.cycles_max_bounces))
-                if hasattr(self.scene.cycles, "time_limit"):
-                    _set_if_changed(self.scene.cycles, 'time_limit', float(preset.cycles_time_limit))
-                for field in ("diffuse_bounces", "sample_clamp_direct", "sample_clamp_indirect"):
-                    value = getattr(preset, f"cycles_{field}")
-                    if value is not None and hasattr(self.scene.cycles, field):
-                        _set_if_changed(self.scene.cycles, field, value)
-
-            _set_if_changed(self.scene.render, 'use_simplify', preset.use_simplify)
-            if preset.use_simplify:
-                _set_if_changed(self.scene.render, 'simplify_subdivision_render', preset.simplify_subdivision_render)
-
-        except Exception:
-            # Assignment can fail halfway through (e.g. an unavailable denoiser).
-            # Restore even when the caller never received the snapshot.
-            self._restore_render_preset(snapshot)
-            raise
-
-        return snapshot
-
-    def _restore_render_preset(self, snapshot: dict) -> None:
-        """Restore engine settings from a snapshot produced by _apply_render_preset()."""
-        _set_if_changed(self.scene.render, 'engine', snapshot["engine"])
-        _set_if_changed(self.scene.render, 'use_simplify', snapshot["use_simplify"])
-        _set_if_changed(self.scene.render, 'simplify_subdivision_render', snapshot["simplify_subdivision_render"])
-        _set_if_changed(self.scene.cycles, 'samples', snapshot["cycles_samples"])
-        _set_if_changed(self.scene.cycles, 'device', snapshot["cycles_device"])
-        _set_if_changed(self.scene.cycles, 'use_denoising', snapshot["cycles_use_denoising"])
-        if (
-            "cycles_denoiser" in snapshot
-            and snapshot["cycles_denoiser"] is not None
-            and hasattr(self.scene.cycles, "denoiser")
-        ):
-            _set_if_changed(self.scene.cycles, 'denoiser', snapshot["cycles_denoiser"])
-        if (
-            "cycles_preview_denoiser" in snapshot
-            and snapshot["cycles_preview_denoiser"] is not None
-            and hasattr(self.scene.cycles, "preview_denoiser")
-        ):
-            _set_if_changed(self.scene.cycles, 'preview_denoiser', snapshot["cycles_preview_denoiser"])
-
-        if "cycles_blur_glossy" in snapshot:
-            _set_if_changed(self.scene.cycles, 'blur_glossy', snapshot["cycles_blur_glossy"])
-            _set_if_changed(self.scene.cycles, 'caustics_reflective', snapshot["cycles_caustics_reflective"])
-            _set_if_changed(self.scene.cycles, 'caustics_refractive', snapshot["cycles_caustics_refractive"])
-            _set_if_changed(self.scene.cycles, 'use_fast_gi', snapshot["cycles_use_fast_gi"])
-        if (
-            "cycles_max_bounces" in snapshot
-            and snapshot["cycles_max_bounces"] is not None
-            and hasattr(self.scene.cycles, "max_bounces")
-        ):
-            _set_if_changed(self.scene.cycles, 'max_bounces', snapshot["cycles_max_bounces"])
-        if (
-            "cycles_time_limit" in snapshot
-            and snapshot["cycles_time_limit"] is not None
-            and hasattr(self.scene.cycles, "time_limit")
-        ):
-            _set_if_changed(self.scene.cycles, 'time_limit', snapshot["cycles_time_limit"])
-        for field in ("diffuse_bounces", "sample_clamp_direct", "sample_clamp_indirect"):
-            value = snapshot.get(f"cycles_{field}")
-            if value is not None and hasattr(self.scene.cycles, field):
-                _set_if_changed(self.scene.cycles, field, value)
-            
-        if hasattr(self.scene.eevee, "taa_render_samples") and snapshot["eevee_samples"] is not None:
-            _set_if_changed(self.scene.eevee, 'taa_render_samples', snapshot["eevee_samples"])
-        if hasattr(self.scene.eevee, "use_ssr") and snapshot["eevee_use_ssr"] is not None:
-            _set_if_changed(self.scene.eevee, 'use_ssr', snapshot["eevee_use_ssr"])
-        if hasattr(self.scene.eevee, "use_ssao") and snapshot["eevee_use_ssao"] is not None:
-            _set_if_changed(self.scene.eevee, 'use_ssao', snapshot["eevee_use_ssao"])
-        _set_if_changed(self.scene.display.shading, 'color_type', snapshot["workbench_color_type"])
-        _set_if_changed(self.scene.display.shading, 'light', snapshot["workbench_light"])
+        _set_if_changed(self.scene.render, 'use_simplify', preset.use_simplify)
+        if preset.use_simplify:
+            _set_if_changed(self.scene.render, 'simplify_subdivision_render', preset.simplify_subdivision_render)
 
     def render_image(
         self,
@@ -750,25 +560,9 @@ class SceneManager:
         if self.camera is None:
             raise RuntimeError("No active camera set for the scene")
 
-        # --- snapshot output-related settings (always restored) ---
-        output_snapshot = {
-            "filepath": self.scene.render.filepath,
-            "resolution_x": self.scene.render.resolution_x,
-            "resolution_y": self.scene.render.resolution_y,
-            "resolution_percentage": self.scene.render.resolution_percentage,
-            "file_format": self.scene.render.image_settings.file_format,
-            "color_mode": self.scene.render.image_settings.color_mode,
-            "color_depth": self.scene.render.image_settings.color_depth,
-            "film_transparent": self.scene.render.film_transparent,
-            "cycles_samples": self.scene.cycles.samples,
-            "eevee_samples": getattr(self.scene.eevee, "taa_render_samples", None),
-        }
-
-        frame_snapshot = self._store_frame_settings()
-        # --- apply preset (engine + quality), capture its own snapshot ---
-        preset_snapshot = self._apply_render_preset(preset) if preset is not None else None
-
-        try:
+        with RenderStateGuard(self.scene, ENGINE, QUALITY, DENOISING, FRAME, OUTPUT), ExitStack() as resources:
+            if preset is not None:
+                self._apply_render_preset(preset)
             output_path = Path(filepath)
             output_path.parent.mkdir(parents=True, exist_ok=True)
             filepath_no_ext = str(output_path.with_suffix(""))
@@ -791,13 +585,15 @@ class SceneManager:
             needs_upscale = (
                 render_scale < 1.0 and internal_resolution != target_resolution
             )
-            temp_render_dir = None
             render_filepath_no_ext = filepath_no_ext
             if needs_upscale:
-                temp_render_dir = tempfile.mkdtemp(prefix="blender_render_upscale_")
+                temp_render_dir = resources.enter_context(
+                    tempfile.TemporaryDirectory(prefix="blender_render_upscale_", ignore_cleanup_errors=True)
+                )
                 render_filepath_no_ext = str(Path(temp_render_dir) / "draft_render")
 
             self.scene.render.filepath = render_filepath_no_ext
+            _set_if_changed(self.scene.render, "use_file_extension", True)
 
             self.scene.render.resolution_x = target_resolution[0]
             self.scene.render.resolution_y = target_resolution[1]
@@ -842,23 +638,3 @@ class SceneManager:
                     ),
                 )
             return final_output_path
-
-        finally:
-            # Restore engine / quality settings first, then output settings
-            if preset_snapshot is not None:
-                self._restore_render_preset(preset_snapshot)
-
-            self._restore_frame_settings(frame_snapshot)
-            self.scene.render.filepath = output_snapshot["filepath"]
-            self.scene.render.resolution_x = output_snapshot["resolution_x"]
-            self.scene.render.resolution_y = output_snapshot["resolution_y"]
-            self.scene.render.resolution_percentage = output_snapshot["resolution_percentage"]
-            self.scene.render.image_settings.file_format = output_snapshot["file_format"]
-            self.scene.render.image_settings.color_mode = output_snapshot["color_mode"]
-            self.scene.render.image_settings.color_depth = output_snapshot["color_depth"]
-            self.scene.render.film_transparent = output_snapshot["film_transparent"]
-            self.scene.cycles.samples = output_snapshot["cycles_samples"]
-            if output_snapshot["eevee_samples"] is not None:
-                self.scene.eevee.taa_render_samples = output_snapshot["eevee_samples"]
-            if "temp_render_dir" in locals() and temp_render_dir is not None:
-                shutil.rmtree(temp_render_dir, ignore_errors=True)

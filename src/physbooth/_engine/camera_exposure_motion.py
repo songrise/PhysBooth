@@ -5,6 +5,7 @@ motion flags are private and temporary; no sampled pose enters camera wrappers.
 """
 from physbooth.profiling import span as _timed
 from contextlib import contextmanager
+from .render_state import QUALITY, TIMELINE, RenderStateGuard, set_if_changed
 from copy import deepcopy
 import json
 import math
@@ -192,7 +193,7 @@ class CaptureCamera:
 
     def _set_frame(self, frame):
         self.scene.frame_set(math.floor(frame), subframe=frame-math.floor(frame))
-        self.scene.camera = self.camera
+        set_if_changed(self.scene, "camera", self.camera)
 
     def configure_interval(self, start, end):
         """Camera phase is independent of the authored scene clock."""
@@ -249,7 +250,6 @@ class CaptureCamera:
 def temporary_camera(scene, request):
     import bpy
     source = scene.camera
-    old_frame, old_subframe = scene.frame_current, scene.frame_subframe
     original_matrix = source.matrix_world.copy()
     optics = dict(lens=source.data.lens, aperture_fstop=source.data.dof.aperture_fstop,
                   focus_distance=source.data.dof.focus_distance)
@@ -275,13 +275,10 @@ def temporary_camera(scene, request):
                     flags.append((cycles, cycles.use_motion_blur, cycles.use_deform_motion))
                     cycles.use_motion_blur = False
                     cycles.use_deform_motion = False
-        scene.camera = proxy
-        yield session
+        with RenderStateGuard(scene, TIMELINE):
+            scene.camera = proxy
+            yield session
     finally:
-        scene.camera = source
-        if scene.frame_current != old_frame or abs(scene.frame_subframe-old_subframe)>1e-7:
-            scene.frame_set(old_frame, subframe=old_subframe)
-            scene.camera = source
         for cycles, blur, deform in flags:
             cycles.use_motion_blur = blur
             cycles.use_deform_motion = deform
@@ -362,7 +359,7 @@ class SampledBackend:
         budget, seed = scene.cycles.samples, scene.cycles.seed
         per_time = max(1, math.ceil(budget/count))
         total = None
-        try:
+        with RenderStateGuard(scene, QUALITY):
             scene.cycles.samples = per_time
             for i in range(count):
                 progress = start+(end-start)*(i+.5)/count
@@ -376,9 +373,6 @@ class SampledBackend:
             return total.astype(np.float32), dict(render_count=count,interval=[start,end],
                 temporal_samples=count,samples_per_time=per_time,nominal_ray_budget=budget,
                 actual_ray_budget=count*per_time)
-        finally:
-            scene.cycles.samples = budget
-            scene.cycles.seed = seed
 
 
 _BACKENDS['cycles_native'] = NativeBackend()
