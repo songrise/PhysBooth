@@ -112,6 +112,12 @@
       "name": "user non-colliding vegetation policy",
       "exclude_pattern": "Exposed fine roots in clay",
       "enabled": true
+    },
+    {
+      "name": "Canal water is not a standing surface",
+      "exclude_pattern": "Unbroken reflective canal surface",
+      "enabled": true,
+      "blocks_support": true
     }
   ]
 }
