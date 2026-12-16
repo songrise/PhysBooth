@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- session/attach -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Subscribe a host listener to the next session’s events.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns the registered listener. Attaching the same object twice or attaching during a running session raises an error.
 
 {{related}}

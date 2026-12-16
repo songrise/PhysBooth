@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/observation_policy -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Choose the feedback visible to the planner when constructing the session.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+With photographic feedback the planner can inspect camera data and action results. With `rgb_only` the camera dictionary and result list are empty.
 
 {{related}}

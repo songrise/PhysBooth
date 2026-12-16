@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- lighting/remove_lighting_device -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Take a portable light, reflector or black flag out of the scene.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The ID leaves [deployed_devices](#ref-observation-deployed-devices). To preserve its settings for another shot, disable the device instead.
 
 ## Availability
 

@@ -1,0 +1,776 @@
+{
+  "actor/set_pose": {
+    "pose": {
+      "description": "Supply a pose dictionary or pass an SMPLXPose in Python. The available fields depend on the rig and the active task.",
+      "constraints": "The first placement of a deferred actor requires actor.placement."
+    },
+    "pose.support": {
+      "description": "Choose how a canonical SMPL-X pose fits a support surface. Use none to skip support fitting.",
+      "constraints": "Specify support only once. A non-default value requires a canonical SMPL-X pose."
+    },
+    "pose.smplx": {
+      "description": "Provide a complete canonical SMPL-X pose. Combine it only with target_uv and support. The fields below are required inside this object except for translation."
+    },
+    "pose.target_uv": {
+      "description": "Pick a visible, upward-facing surface in the camera image. Normalized (u, v) starts at the lower left. This target takes precedence for horizontal placement."
+    },
+    "pose.yaw_deg": {
+      "description": "Turn the actor around the vertical world Z axis in degrees. Zero faces the camera."
+    },
+    "pose.joints": {
+      "description": "Map joint names to local XYZ Euler rotations in degrees. Use either joints or body_pose."
+    },
+    "pose.body_pose": {
+      "description": "Supply 21 local XYZ axis-angle vectors in radians in SMPL-X body order. This shorthand omits the root, face and hands."
+    },
+    "pose.anatomical": {
+      "description": "Enable geometric elbow correction for the pose."
+    },
+    "pose.collision": {
+      "description": "Enable the SMPL-X mesh collision solver for the pose."
+    }
+  },
+  "camera/adjust_exposure_compensation": {
+    "ev_compensation": {
+      "description": "Add an offset in stops to the current metered exposure. Positive values request a brighter image.",
+      "constraints": "In A or S mode the cumulative offset is limited to −2 through +2 EV. Unavailable in M mode."
+    }
+  },
+  "camera/camera_meter_human": {
+    "subject": {
+      "description": "Project a body landmark such as head, chest or left_hand into the frame and meter that spot. A target outside the frame is skipped."
+    },
+    "adjust_exposure": {
+      "description": "False only measures. True also requests an exposure change unless AE is locked. The Python shortcut defaults to False. Direct JSON defaults to True when adjustment is permitted and False for read-only metering."
+    }
+  },
+  "camera/camera_meter_spot": {
+    "uv_point": {
+      "description": "Pick a spot in normalized image coordinates (u, v), measured from the lower left. Exclude the viewfinder strip. The reading updates exposure and locks it."
+    }
+  },
+  "camera/camera_meter_uv": {
+    "uv_point": {
+      "description": "Pick a spot in normalized image coordinates (u, v), measured from the lower left. Exclude the viewfinder strip."
+    },
+    "adjust_exposure": {
+      "description": "Apply the reading as the new meter reference, even when exposure is locked. False only measures the spot.",
+      "omitted": "False"
+    },
+    "include_luminance": {
+      "description": "Request luminance along with the EV100 reading when the observation policy permits it.",
+      "omitted": "False"
+    },
+    "lock_exposure": {
+      "description": "Hold the new reference after applying it. Requires adjust_exposure=True. False does not release an existing lock.",
+      "omitted": "False"
+    }
+  },
+  "camera/dolly": {
+    "distance": {
+      "description": "Travel distance in metres. Positive values move forward along the optical axis, negative values move backward. Scene geometry can limit travel."
+    }
+  },
+  "camera/dolly_zoom": {
+    "focal_length": {
+      "description": "Set the focal length in millimetres within the equipped zoom range. A longer lens narrows the field of view."
+    },
+    "subject": {
+      "description": "Choose a body landmark as the depth reference. The camera moves to preserve the apparent size at that depth as the lens zooms.",
+      "omitted": "full_body"
+    }
+  },
+  "camera/focus_uv": {
+    "uv_point": {
+      "description": "Pick the visible surface to focus on. Coordinates start at the bottom left of the image, excluding the viewfinder strip. The centre is (0.5, 0.5)."
+    }
+  },
+  "camera/look_at_body_part": {
+    "subject": {
+      "description": "Select the body landmark to frame. Use head for a portrait, full_body for the mesh centre or hip for the bounding-box centre."
+    },
+    "screen_pos_2d": {
+      "description": "Place the landmark at this normalized (u, v) position by rotating the camera. The lower left is (0, 0) and the top right is (1, 1)."
+    }
+  },
+  "camera/orbit": {
+    "direction": {
+      "description": "Choose the camera’s initial travel direction. The axes follow the camera’s roll at the start of the move.",
+      "constraints": "Use left, right, up or down."
+    },
+    "degree": {
+      "description": "Set the size of the orbit in degrees. Collisions can shorten or deflect the move.",
+      "constraints": "Use a nonnegative angle. Set the direction separately."
+    },
+    "subject": {
+      "description": "Choose the pivot on the subject. The camera keeps this point in the same part of the frame along an unobstructed path.",
+      "constraints": "Use full_body for the mesh centre or a supported body landmark such as head."
+    }
+  },
+  "camera/pan": {
+    "direction": {
+      "description": "Turn about the camera’s local vertical axis. Use left or right."
+    },
+    "degree": {
+      "description": "Rotation in degrees. Use a nonnegative magnitude and select the sign with direction."
+    }
+  },
+  "camera/pedestal": {
+    "distance": {
+      "description": "Travel distance in metres. Positive values move up along the camera’s local Y axis, negative values move down. Scene geometry can limit travel."
+    }
+  },
+  "camera/place_spherical": {
+    "pivot_point": {
+      "description": "Choose the body landmark at the centre of the sphere.",
+      "omitted": "head"
+    },
+    "radius": {
+      "description": "Distance from the pivot to the camera in metres. Must be positive.",
+      "omitted": "2"
+    },
+    "azimuth": {
+      "description": "Horizontal angle in degrees. Zero places the camera in front of the subject. Positive angles move it toward the subject’s left.",
+      "omitted": "0°"
+    },
+    "elevation": {
+      "description": "Angle in degrees above the subject’s horizontal plane. Positive values raise the camera.",
+      "omitted": "0°"
+    }
+  },
+  "camera/roll": {
+    "direction": {
+      "description": "Rotate the frame around the optical axis. Use clockwise or counterclockwise."
+    },
+    "degree": {
+      "description": "Rotation in degrees. Use a nonnegative magnitude and select the sign with direction."
+    }
+  },
+  "camera/rule_of_thirds": {
+    "subject": {
+      "description": "Select the landmark to align with a grid intersection, such as head or left_hand."
+    },
+    "grid_index": {
+      "description": "Choose one of the four intersections. Use 0 for upper left, 1 for upper right, 2 for lower left or 3 for lower right."
+    }
+  },
+  "camera/set_ae_lock": {
+    "locked": {
+      "description": "Set True to hold the current meter reference while reframing. False resumes automatic metering. Available in A and S modes. Exposure compensation can still change the result."
+    }
+  },
+  "camera/set_aperture": {
+    "f_stop": {
+      "description": "Set the lens f-number in A or M mode. A smaller number opens the aperture, admitting more light and reducing depth of field. The lens limits the available range."
+    }
+  },
+  "camera/set_auto_focus": {
+    "enabled": {
+      "description": "True enables AF-C tracking of a placed subject. False switches to manual focus and retains the current focus distance."
+    }
+  },
+  "camera/set_camera_flash": {
+    "enabled": {
+      "description": "Turn the on-camera flash on or off. The ambient meter excludes its pulse.",
+      "omitted": "unchanged"
+    },
+    "output_level": {
+      "description": "Select a manual fraction of full flash output as a string, such as \"1/16\". Use a level supported by the camera.",
+      "omitted": "unchanged"
+    },
+    "sync": {
+      "description": "Fire near the opening of the shutter with front or just before it closes with rear. Timing changes the position of the sharp flash image along a motion trail.",
+      "omitted": "unchanged"
+    },
+    "ttl_enabled": {
+      "description": "Enable through-the-lens preflash metering to choose flash output automatically. Disable it to use manual output. Requires TTL support.",
+      "omitted": "unchanged"
+    }
+  },
+  "camera/set_camera_mode": {
+    "mode": {
+      "description": "Choose A to set aperture and let the camera select shutter time, S to set shutter time and let it select aperture, or M to set both. The kit and task determine the available modes."
+    }
+  },
+  "camera/set_diffusion_filter": {
+    "kind": {
+      "description": "Choose a mist filter to soften highlights or select off to remove it. The kit determines the available filters."
+    },
+    "strength": {
+      "description": "Select the labelled filter grade as a string. Required for either mist filter. Omit when kind is off."
+    }
+  },
+  "camera/set_exposure_motion": {
+    "enabled": {
+      "description": "Play the stored camera movement during each exposure. False pauses the movement and retains all four deltas.",
+      "omitted": "unchanged"
+    },
+    "zoom_delta_mm": {
+      "description": "Change focal length during exposure in millimetres. Positive values zoom in. Starting focal length equals the current value minus this delta. Both endpoints must fit the lens.",
+      "omitted": "unchanged"
+    },
+    "pan_delta_deg": {
+      "description": "Pan in degrees about local Y. Positive values turn the view right. Use −180° to +180°. Zero clears this component.",
+      "omitted": "unchanged"
+    },
+    "tilt_delta_deg": {
+      "description": "Tilt in degrees about local X. Positive values aim upward. Use −180° to +180°. Zero clears this component.",
+      "omitted": "unchanged"
+    },
+    "roll_delta_deg": {
+      "description": "Roll in degrees around the optical axis. Positive values follow the clockwise roll control. Use −180° to +180°. Zero clears this component.",
+      "omitted": "unchanged"
+    }
+  },
+  "camera/set_focus_distance": {
+    "distance_m": {
+      "description": "Set manual focus to a distance in metres along the optical axis. The lens must support depth of field. The nearest achievable plane limits close focus."
+    }
+  },
+  "camera/set_iso": {
+    "iso": {
+      "description": "Select a sensitivity value supported by the camera. Higher ISO increases sensor gain and can make noise more visible. Check the active schema for valid steps."
+    }
+  },
+  "camera/set_nd_filter": {
+    "stops": {
+      "description": "Attenuate the incident light by whole stops. Each step halves the light reaching the sensor. Zero removes the filter."
+    }
+  },
+  "camera/set_shutter_speed": {
+    "speed": {
+      "description": "Set the exposure time in seconds in S or M mode. Use an available shutter string such as \"1/125\". The Python wrapper also converts numeric seconds to a fraction. Longer exposures record more motion."
+    }
+  },
+  "camera/set_white_balance": {
+    "mode": {
+      "description": "Use auto alone for an estimated white balance. Manual mode requires kelvin. Supplying kelvin alone selects manual mode."
+    },
+    "kelvin": {
+      "description": "Set the manual white balance temperature in kelvin. Higher values warm the developed image. Omit when using auto."
+    }
+  },
+  "camera/tilt": {
+    "direction": {
+      "description": "Rotate about the camera’s local horizontal axis. Use up or down."
+    },
+    "degree": {
+      "description": "Rotation in degrees. Use a nonnegative magnitude and select the sign with direction."
+    }
+  },
+  "camera/truck": {
+    "distance": {
+      "description": "Travel distance in metres. Positive values move right along the camera’s local X axis, negative values move left. Scene geometry can limit travel."
+    }
+  },
+  "camera/zoom": {
+    "focal_length": {
+      "description": "Set the focal length in millimetres within the equipped zoom range. A longer lens narrows the field of view."
+    }
+  },
+  "checkpoints/release_state": {
+    "handle": {
+      "description": "Free the saved state identified by the string returned from save_state(). The handle can no longer be restored.",
+      "type": "str"
+    }
+  },
+  "checkpoints/restore_state": {
+    "handle": {
+      "description": "Restore the checkpoint identified by the string returned from save_state(). It must still be live in this session and task generation.",
+      "type": "str"
+    }
+  },
+  "errors/request_error": {
+    "message": {
+      "description": "Describe the failure for the caller.",
+      "type": "str"
+    },
+    "code": {
+      "description": "Identify the failure category so callers can handle it programmatically.",
+      "type": "str"
+    },
+    "action_index": {
+      "description": "Locate the failing action by its zero-based index in the batch. None indicates no specific action.",
+      "type": "int | None"
+    },
+    "details": {
+      "description": "Attach JSON-compatible diagnostic fields to the error.",
+      "type": "keyword arguments"
+    }
+  },
+  "errors/scene_error": {
+    "code": {
+      "description": "Identify the failure category so callers can handle it programmatically.",
+      "type": "str"
+    },
+    "message": {
+      "description": "Describe the failure for the caller.",
+      "type": "str"
+    }
+  },
+  "errors/simulation_error": {
+    "message": {
+      "description": "Describe the failure for the caller.",
+      "type": "str"
+    },
+    "code": {
+      "description": "Identify the failure category so callers can handle it programmatically.",
+      "type": "str"
+    },
+    "kwargs": {
+      "description": "Include the request sequence (seq), failing action_index, rollback status (rolled_back) or diagnostic details.",
+      "type": "keyword arguments"
+    }
+  },
+  "lighting/apply_lighting_preset": {
+    "preset": {
+      "description": "Choose a lighting layout by name, such as three_point or rembrandt. The current equipment determines which presets are available."
+    },
+    "body_part": {
+      "description": "Centre the rig on this body landmark. The shoulder line sets the horizontal reference.",
+      "omitted": "head"
+    },
+    "energy": {
+      "description": "Base power in watts. Each lamp uses its preset multiplier. The SDK limits the base so all lamps stay within 1–200 W.",
+      "omitted": "200 W"
+    },
+    "color_temperature": {
+      "description": "Base colour temperature in kelvin. Each lamp adds its preset offset, then the result is limited to 1,000–40,000 K.",
+      "omitted": "5,500 K"
+    },
+    "rotation": {
+      "description": "Turn the whole layout around the vertical axis through the pivot, in degrees. Positive rotation is counterclockwise when viewed from above.",
+      "omitted": "0°"
+    },
+    "scale": {
+      "description": "Multiply lamp distances and emitter dimensions by the same positive factor. A value of 2 doubles both.",
+      "omitted": "1"
+    }
+  },
+  "lighting/control_light_group": {
+    "distance_delta": {
+      "description": "Change the distance from each lamp to the rig pivot in metres. Positive values move the lamps farther away.",
+      "omitted": "0 m",
+      "constraints": "The distance must stay positive. The rig adds this offset before scaling."
+    },
+    "horizontal_angle_delta": {
+      "description": "Rotate each lamp around the pivot in degrees. Positive angles turn from the rig’s forward axis toward its right axis.",
+      "omitted": "0°",
+      "constraints": "The axes are fixed when the preset is applied."
+    },
+    "vertical_angle_delta": {
+      "description": "Change each lamp’s elevation in degrees. Positive values move the lamp upward.",
+      "omitted": "0°",
+      "constraints": "Elevation is limited to −90° through +90°."
+    },
+    "scale_delta": {
+      "description": "Scale each lamp’s distance from the pivot by 1 + scale_delta. For example, 0.2 increases the distance by 20% without resizing the emitter.",
+      "omitted": "0",
+      "constraints": "Must be greater than −1."
+    },
+    "brightness_delta_ev": {
+      "description": "Adjust the power of all enabled lamps together. A change of +1 EV requests twice the power while preserving their ratios.",
+      "omitted": "0 EV",
+      "constraints": "The first lamp to reach 1 W or 200 W limits the whole group."
+    },
+    "color_temperature": {
+      "description": "Set every lamp to the same absolute colour temperature in kelvin. This replaces any differences between lamps.",
+      "omitted": "unchanged per lamp",
+      "constraints": "1,000–40,000 K."
+    }
+  },
+  "lighting/remove_lighting_device": {
+    "device_id": {
+      "description": "Remove one deployed emitter, reflector or black flag by its ID. Use an ID from the current session’s deployed devices."
+    }
+  },
+  "lighting/set_black_flag": {
+    "device_id": {
+      "description": "Identify the flag to create or update. Reuse its ID for subsequent changes.",
+      "constraints": "Use 1–64 letters, digits, underscores or hyphens. A fixed kit requires a compatible inventory ID."
+    },
+    "position": {
+      "description": "Place the panel centre at world coordinates [x, y, z] in metres.",
+      "constraints": "Required on creation. Updates can leave the position unchanged."
+    },
+    "width": {
+      "description": "Panel width along local X in metres. Use a positive value.",
+      "constraints": "Required on creation unless the kit supplies a fixed dimension. Omit on update to keep it."
+    },
+    "height": {
+      "description": "Panel height along local Z in metres. Use a positive value.",
+      "constraints": "Required on creation unless the kit supplies a fixed dimension. Omit on update to keep it."
+    },
+    "rotation_euler": {
+      "description": "Orient the panel with XYZ Euler angles in degrees. At zero rotation the panel lies in the local XZ plane.",
+      "omitted": "zero rotation on creation"
+    },
+    "enabled": {
+      "description": "Enable or disable the absorption of indirect light while retaining the device and its settings.",
+      "omitted": "on at creation, unchanged on update"
+    }
+  },
+  "lighting/set_light": {
+    "device_id": {
+      "description": "Identify the emitter to create or update. Reuse its ID for subsequent changes.",
+      "constraints": "Use 1–64 letters, digits, underscores or hyphens. A fixed kit requires a compatible inventory ID."
+    },
+    "light_type": {
+      "description": "Choose AREA, POINT or SPOT. Remove a deployed light before changing its type.",
+      "omitted": "kit type or AREA on creation"
+    },
+    "energy": {
+      "description": "Set emitted power in watts. Higher power brightens the lit surfaces.",
+      "omitted": "200 W on creation, subject to kit limits",
+      "constraints": "Use 1–200 W within the device range."
+    },
+    "color_temperature": {
+      "description": "Set the light colour in kelvin. Lower values produce warmer light.",
+      "omitted": "5,500 K on creation, subject to kit limits",
+      "constraints": "Use 1,000–40,000 K within the device range."
+    },
+    "size": {
+      "description": "Set the side length of a square area light or the radius of a point light in metres. A larger source softens shadows.",
+      "constraints": "The renderer limits size to 0.01–2 m. The kit may narrow the range. Omit for SPOT."
+    },
+    "distance": {
+      "description": "Distance in metres from the pivot to the light. Must be positive.",
+      "constraints": "Required on creation. Omit on update to keep the existing coordinate."
+    },
+    "azimuth": {
+      "description": "Horizontal angle in degrees. Zero points forward in the lighting frame. Positive angles turn toward its right axis.",
+      "constraints": "Required on creation. Omit on update to keep the existing coordinate."
+    },
+    "elevation": {
+      "description": "Angle above the horizontal plane through the pivot. Positive values raise the light. Use −90° to +90°.",
+      "constraints": "Required on creation. Omit on update to keep the existing coordinate."
+    },
+    "enabled": {
+      "description": "Enable or disable the emitter while retaining the device and its settings.",
+      "omitted": "on at creation, unchanged on update"
+    }
+  },
+  "lighting/set_reflector": {
+    "device_id": {
+      "description": "Identify the reflector to create or update. Reuse its ID for subsequent changes.",
+      "constraints": "Use 1–64 letters, digits, underscores or hyphens. A fixed kit requires a compatible inventory ID."
+    },
+    "width": {
+      "description": "Panel width along local X in metres. Use a positive value.",
+      "constraints": "Required on creation unless the kit supplies a fixed dimension. Omit on update to keep it."
+    },
+    "height": {
+      "description": "Panel height along local Z in metres. Use a positive value.",
+      "constraints": "Required on creation unless the kit supplies a fixed dimension. Omit on update to keep it."
+    },
+    "tint": {
+      "description": "Choose white for diffuse fill, silver for a more directional reflection or gold for a warmer reflection.",
+      "omitted": "first kit finish or white on creation"
+    },
+    "roughness": {
+      "description": "Control how broadly the surface scatters the reflection. Higher values soften the highlight.",
+      "omitted": "0.8 for white or 0.3 for metal on creation",
+      "constraints": "Range 0–1. Changing the finish alone preserves existing roughness."
+    },
+    "distance": {
+      "description": "Distance in metres from the pivot to the panel. Must be positive.",
+      "constraints": "Required on creation. Omit on update to keep the existing coordinate."
+    },
+    "azimuth": {
+      "description": "Horizontal angle in degrees. Zero points forward in the lighting frame. Positive angles turn toward its right axis.",
+      "constraints": "Required on creation. Omit on update to keep the existing coordinate."
+    },
+    "elevation": {
+      "description": "Angle above the horizontal plane through the pivot. Positive values raise the panel. Use −90° to +90°.",
+      "constraints": "Required on creation. Omit on update to keep the existing coordinate."
+    },
+    "yaw": {
+      "description": "Turn the panel around its local Z axis in degrees, starting from a surface that faces the pivot.",
+      "omitted": "0° on creation"
+    },
+    "pitch": {
+      "description": "Tilt the panel about its local X axis in degrees after yaw.",
+      "omitted": "0° on creation"
+    },
+    "roll": {
+      "description": "Rotate the panel in its own plane around local Y in degrees after yaw and pitch.",
+      "omitted": "0° on creation"
+    },
+    "pivot_point": {
+      "description": "Name the body landmark that anchors the panel’s spherical coordinates. Replacing the anchor changes the reference frame.",
+      "omitted": "active lighting pivot or head on creation, stored frame on update"
+    },
+    "enabled": {
+      "description": "Enable or disable reflected fill while retaining the device and its settings.",
+      "omitted": "on at creation, unchanged on update"
+    }
+  },
+  "observation/apply": {
+    "actions": {
+      "description": "Send an ordered list of up to 128 actions, subject to the task budget. Each entry contains an action name under action and a dictionary under params. Return action results without rendering a preview.",
+      "type": "list[dict]"
+    }
+  },
+  "observation/observation": {
+    "image": {
+      "description": "RGB capture without the viewfinder overlay. Read viewfinder for a display copy with any permitted camera information."
+    },
+    "camera": {
+      "description": "Read camera settings and metering feedback for this capture. The observation policy determines which fields are visible."
+    },
+    "results": {
+      "description": "Inspect the action results associated with this observation in execution order."
+    },
+    "scene_options": {
+      "description": "Read the scene’s named viewpoints and lighting choices when supplied with the observation."
+    }
+  },
+  "observation/scene_options": {
+    "initial_viewports": {
+      "description": "Names available for selecting a starting camera position."
+    },
+    "lighting_conditions": {
+      "description": "Names of the lighting variants available in this scene."
+    },
+    "initial_viewport": {
+      "description": "Name of the selected starting viewpoint, or None when no named viewpoint is selected."
+    },
+    "lighting_condition": {
+      "description": "Name of the selected lighting variant, or None when no named variant is selected."
+    }
+  },
+  "observation/step": {
+    "actions": {
+      "description": "Send an ordered list of up to 128 actions, subject to the task budget. Each entry contains an action name under action and a dictionary under params. Render a preview after the batch.",
+      "type": "list[dict]"
+    }
+  },
+  "replay/recorder": {
+    "output_dir": {
+      "description": "Choose where to write the session recording. An occupied name gets a session suffix.",
+      "type": "str | Path"
+    },
+    "images": {
+      "description": "Save no frames with none, only final shots with final, or previews and final shots with all.",
+      "type": "str"
+    },
+    "image_format": {
+      "description": "Encode saved images as lossless png or compressed jpg.",
+      "type": "str"
+    },
+    "diagnostics": {
+      "description": "Include capture and exposure diagnostics and any available staging diagnostics.",
+      "type": "bool"
+    },
+    "worker_log": {
+      "description": "Keep the Blender worker log on failure with on_error, for every session with always, or never with none.",
+      "type": "str"
+    },
+    "profiling": {
+      "description": "Collect timing data for the recorded session.",
+      "type": "bool"
+    }
+  },
+  "replay/replay": {
+    "source": {
+      "description": "Read the original session from a trusted recording directory.",
+      "type": "str | Path"
+    },
+    "output_dir": {
+      "description": "Write the replay and comparison report to a new directory outside the source recording.",
+      "type": "str | Path"
+    },
+    "assets": {
+      "description": "Override the local root directory used to resolve the recorded assets.",
+      "type": "str | Path"
+    },
+    "blender": {
+      "description": "Choose the Blender executable for the replay worker.",
+      "type": "str | Path"
+    },
+    "work_root": {
+      "description": "Choose the parent directory for temporary replay files.",
+      "type": "str | Path"
+    },
+    "timeout": {
+      "description": "Set a positive worker timeout in seconds.",
+      "type": "number"
+    },
+    "strict_pixels": {
+      "description": "Raise an error after saving the report if replayed RGB pixels differ from the recorded originals.",
+      "type": "bool"
+    }
+  },
+  "replay/visualize": {
+    "source": {
+      "description": "Read the recording directory to visualize.",
+      "type": "str | Path"
+    },
+    "output": {
+      "description": "Write a standalone offline report to a new HTML file.",
+      "type": "str | Path"
+    },
+    "comparison": {
+      "description": "Include a matching replay directory containing replay.json for comparison.",
+      "type": "str | Path"
+    }
+  },
+  "session/attach": {
+    "listener": {
+      "description": "Register a Recorder or an object with on_event(event) to receive session event dictionaries. Attach it once before reset.",
+      "type": "event listener"
+    }
+  },
+  "session/from_config": {
+    "source": {
+      "description": "Read session settings from a mapping or a JSON or YAML file. A single experiment wrapper is accepted.",
+      "type": "dict | str | Path"
+    },
+    "host_options": {
+      "description": "Pass host settings such as the Blender executable or callbacks to PhysBooth. Explicit host values override the file.",
+      "type": "keyword arguments"
+    }
+  },
+  "session/set_task": {
+    "task": {
+      "description": "Select the new permissions and budget. Supply a Task, preset name, mapping or path to a JSON or YAML task. The scene and session usage persist across task changes.",
+      "type": "Task | str | dict | Path"
+    }
+  },
+  "session/validate": {
+    "blender": {
+      "description": "Also start Blender to check scene bindings without taking a photograph. False checks assets without a worker. Run before reset or after close.",
+      "type": "bool"
+    }
+  },
+  "staging/from_proposal": {
+    "image": {
+      "description": "Pass this proposed pose image directly to the host’s pose_provider.",
+      "type": "provider input"
+    },
+    "target_uv": {
+      "description": "Mark a support point in normalized image coordinates (u, v), measured from the lower left. Both values must be between 0 and 1.",
+      "type": "tuple"
+    }
+  },
+  "staging/generate": {
+    "instruction": {
+      "description": "Describe how to pose the actor in this view."
+    },
+    "image": {
+      "description": "Use this calibrated RGB view as the source. Return a proposal with the same dimensions."
+    },
+    "target_uv": {
+      "description": "Mark a support point in normalized image coordinates (u, v), measured from the lower left. Both values must be between 0 and 1. None leaves the point unspecified."
+    },
+    "reference": {
+      "description": "Use the first proposal to keep the pose consistent across views. The first call receives None."
+    }
+  },
+  "staging/lift": {
+    "images": {
+      "description": "Supply the proposed images in camera order, with the primary view first."
+    },
+    "cameras": {
+      "description": "Provide matching calibration data keyed by view_0, view_1 and so on, in the same order as images."
+    }
+  },
+  "staging/openai_proposal": {
+    "model": {
+      "description": "Select the image generation model used by the host to propose a pose. Configure the API key on the host."
+    },
+    "quality": {
+      "description": "Request an image quality setting supported by the selected model."
+    }
+  },
+  "staging/pose_correction": {
+    "anatomical": {
+      "description": "Apply anatomical corrections such as adjusting the elbows."
+    },
+    "collision": {
+      "description": "Resolve mesh intersections during pose fitting."
+    },
+    "contact": {
+      "description": "Fit the actor to supporting surfaces during pose correction."
+    }
+  },
+  "staging/smplestx": {
+    "endpoint": {
+      "description": "Connect to a trusted HTTP or HTTPS service base URL without credentials, query or fragment. None starts a managed local service."
+    },
+    "timeout": {
+      "description": "Allow this many seconds for a service request. Must be positive."
+    },
+    "device": {
+      "description": "Select a GPU for the managed service using cuda:<index>. Keep the default for an external service."
+    },
+    "startup_timeout": {
+      "description": "Allow this many seconds for the managed service to become ready. Must be positive."
+    }
+  },
+  "staging/smplx_pose": {
+    "body_pose": {
+      "description": "Rotate the 21 body joints in SMPL-X order, excluding the root. Each local XYZ axis-angle vector is in radians."
+    },
+    "global_orient": {
+      "description": "Rotate the root relative to the upright Blender pose with one XYZ axis-angle vector in radians."
+    },
+    "translation": {
+      "description": "Place the pelvis at world XYZ coordinates in metres. None leaves placement to the current anchor or the initial placement solver."
+    },
+    "left_hand_pose": {
+      "description": "Rotate the left fingers relative to a flat hand. Supply 15 local XYZ axis-angle vectors in radians, three each for index, middle, little, ring and thumb."
+    },
+    "right_hand_pose": {
+      "description": "Rotate the right fingers relative to a flat hand. Supply 15 local XYZ axis-angle vectors in radians, three each for index, middle, little, ring and thumb."
+    },
+    "jaw_pose": {
+      "description": "Rotate the jaw locally with one XYZ axis-angle vector in radians."
+    },
+    "left_eye_pose": {
+      "description": "Rotate the actor’s left eye locally with one XYZ axis-angle vector in radians."
+    },
+    "right_eye_pose": {
+      "description": "Rotate the actor’s right eye locally with one XYZ axis-angle vector in radians."
+    },
+    "betas": {
+      "description": "Set ten finite SMPL-X body shape coefficients. Zero selects the mean shape."
+    },
+    "expression": {
+      "description": "Set ten finite facial expression coefficients. Zero selects a neutral expression."
+    }
+  },
+  "staging/stage": {
+    "instruction": {
+      "description": "Describe the desired pose and placement in a non-empty string.",
+      "type": "str"
+    },
+    "target_uv": {
+      "description": "Mark a support point in normalized image coordinates (u, v), measured from the lower left. Both values must be between 0 and 1. With None the staging pipeline infers placement. The legacy stage_provider uses (0.5, 0.15).",
+      "type": "tuple | None"
+    },
+    "support": {
+      "description": "Choose auto to infer support, standing for ground contact, seated for seat fitting or none to skip fitting. Only canonical staging accepts explicit support.",
+      "type": "str"
+    }
+  },
+  "staging/stage_result": {
+    "applied": {
+      "description": "Check whether the proposed pose was applied to the actor."
+    },
+    "views": {
+      "description": "Read how many views the staging run used."
+    }
+  },
+  "staging/staging": {
+    "proposal": {
+      "description": "Provide a generator with generate() to create a posed image for each camera view."
+    },
+    "lifting": {
+      "description": "Provide a solver with lift() to reconstruct a canonical SMPL-X pose from the images and cameras."
+    },
+    "views": {
+      "description": "Use one to three views. The primary view comes first, followed by offsets of +18° and −18°."
+    }
+  }
+}

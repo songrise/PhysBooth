@@ -17,7 +17,7 @@ Set the camera to M or S before calling `cam.set_shutter_speed("1/4")`. In M you
 
 {{parameters}}
 
-Choose a supported shutter string from the [active camera settings](#ref-equipment/camera-settings). The Python wrapper also accepts a duration in seconds and converts it to a fraction. The selected value must match an available speed.
+Check the [active camera settings](#ref-equipment/camera-settings) for supported speeds.
 
 ## Results and side effects
 

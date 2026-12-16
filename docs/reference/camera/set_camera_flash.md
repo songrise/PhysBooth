@@ -1,6 +1,6 @@
 <!-- status: ready -->
 
-Use a small burst of on-camera flash to bring out the subject against Hong Kong’s night traffic. Both frames use the same manual exposure.
+Use a small burst of on-camera flash to bring out the subject against Hong Kong’s night traffic. Hold the camera at 105 mm, 1/30 s, f/3.2 and ISO 400. The flash lifts the shadows on the face while the distant tail lights stay at the same brightness.
 
 {{comparison}}
 
@@ -13,8 +13,6 @@ Use a small burst of on-camera flash to bring out the subject against Hong Kong�
 ## Parameters
 
 {{parameters}}
-
-Set `enabled=True` to fire the flash. Choose an `output_level` fraction from the equipped flash, or use `ttl_enabled=True` for automatic output. `sync` selects `front` or `rear` curtain timing.
 
 ## Results and side effects
 

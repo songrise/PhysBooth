@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/stage_result -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Read the outcome of a canonical staging request.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+A successful request confirms that the pose was applied and reports the number of views used. Call [observe()](#ref-observation-observe) to see the new placement.
 
 {{related}}

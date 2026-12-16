@@ -14,7 +14,7 @@ Compare the same sunlit desks in American Classroom. The cooler setting gives th
 
 {{parameters}}
 
-Pass an integer temperature from 2500 to 10,000 K for a fixed setting, or pass only `mode="auto"`. Higher settings warm the same scene. The default of 6500 K preserves the profile gains.
+A setting of 6500 K preserves the profile gains.
 
 ## Results and side effects
 

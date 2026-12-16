@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/camera_meter_matrix -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Measure the entire frame and hold that reading for subsequent shots.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,10 +23,12 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The camera locks the new matrix reading. [Release AE lock](#ref-camera-set-ae-lock) to let automatic metering follow a changing composition.
 
 ## Availability
 
 {{permissions}}
+
+[Compare matrix and spot metering](#ref-camera-camera-meter-spot/example) in a backlit portrait.
 
 {{related}}

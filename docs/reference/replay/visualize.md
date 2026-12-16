@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- replay/visualize -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Turn a recorded session into an offline viewer. Optionally include frames from a replay.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,8 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns the path to the HTML file. The file includes its images and captions. Choose a new output path for each export.
+
+[Record a session](#ref-replay-recorder/example) and [replay it](#ref-replay-replay/example) to build a side-by-side viewer.
 
 {{related}}

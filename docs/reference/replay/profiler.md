@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- replay/profiler -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Attach a Profiler before reset to collect performance data in memory.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Read [summary](#ref-replay-summary) after a run. Starting another session clears the previous totals.
 
 {{related}}

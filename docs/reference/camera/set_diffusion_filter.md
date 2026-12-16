@@ -14,7 +14,7 @@ The white mist filter softens highlights on the cheek and spreads the glow aroun
 
 {{parameters}}
 
-At the same strength, `white_mist` scatters more light into the surrounding shadows than `black_mist`. Choose an equipped kind and a strength string from `1/8`, `1/4`, `1/2` and `1`. Use `off` without a strength to remove it.
+At the same strength, `white_mist` scatters more light into the surrounding shadows than `black_mist`.
 
 ## Results and side effects
 

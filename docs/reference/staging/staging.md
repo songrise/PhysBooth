@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/staging -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Connect an image proposal generator and a pose lifting provider on the host.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Each view produces one calibrated image proposal. The lifting provider combines the images into one [SMPLXPose](#ref-staging-smplx-pose). More views require more proposal calls.
 
 {{related}}

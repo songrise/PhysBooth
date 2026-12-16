@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/dolly -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Move closer to the subject or back away while keeping the same focal length.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The new viewpoint changes perspective. For a tighter crop from the same position, use [zoom](#ref-camera-zoom).
 
 ## Availability
 

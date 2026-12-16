@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/openai_proposal -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Configure the optional hosted image provider for staging. It sends the instruction and reference imagery to the image service.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Install the staging extras and set `OPENAI_API_KEY` on the host. The provider returns an RGB image at the calibrated dimensions for each view.
 
 {{related}}

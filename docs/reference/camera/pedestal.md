@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/pedestal -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Raise or lower the viewpoint along the camera’s own vertical axis.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+With a rolled or tilted camera this move can also shift the viewpoint horizontally in the world. The aim stays fixed.
 
 ## Availability
 

@@ -14,9 +14,7 @@ Orbit right on a Japanese street. The head stays in place while the storefronts 
 
 {{parameters}}
 
-Use `left`, `right`, `up` or `down` for `direction`. The axes follow the camera at the start of the move. If the camera is rolled, `up` follows the tilted frame. Give `degree` a nonnegative angle in degrees.
-
-The `subject` sets the pivot. Choose `head` to keep the head in place during a portrait, or leave the default for a full-body view. An off-center pivot stays off-center along an unobstructed path.
+A rolled camera tilts the axes of the move. An off-centre pivot stays off-centre along an unobstructed path.
 
 {{diagram}}
 

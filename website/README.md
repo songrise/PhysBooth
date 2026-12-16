@@ -28,7 +28,7 @@ For the four configuration pages, use separate paragraphs for the exporter direc
 
 The simulation plates use the exact example in `docs/reference/simulation.md`. To refresh them, run the example in a scratch directory with absolute asset and Blender paths. Check the three JPGs and copy them into `website/assets/reference/` together.
 
-Navigation uses `#ref-session/initial_viewport` for a parameter and `#ref-task/permission-fields` for a heading. The action catalog and search load actions.json on demand. After changing the SDK action schemas, run `python scripts/export_web_actions.py` from the repository root in the SDK environment. The exported catalog covers the full action set. Each planner should query its own permissions at runtime.
+Navigation uses `#ref-session/initial_viewport` for a parameter and `#ref-task/permission-fields` for a heading. The [Action space](http://127.0.0.1:6896/#api) table is generated with the reference pages. Edit reading order and summaries in `scripts/reference_space.py`. Parameter links and required controls come from SDK contracts. Each planner should query its own permissions at runtime. For the separate machine-readable `actions.json` export, run `python scripts/export_web_actions.py` after schema changes.
 
 ## Scene tours
 

@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/usage -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Read cumulative session usage.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns a snapshot of the counters, including live checkpoints. Switching tasks preserves the session totals.
 
 {{related}}

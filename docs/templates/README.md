@@ -1,6 +1,6 @@
 # Writing SDK chapters
 
-The four configuration chapters in `docs/reference/*.md` retain their original directives. The templates here cover primitive actions (Phase 3) and selected runtime interfaces (Phase 4). See [orbit](../reference/camera/orbit.md) and [its snippet](../examples/camera/orbit.py) for a worked draft.
+The four configuration chapters in `docs/reference/*.md` retain their original directives. The templates here cover primitive actions (Phase 3) and selected runtime interfaces (Phase 4). See [orbit](../reference/camera/orbit.md) and [its snippet](../examples/camera/orbit.py) for a worked example.
 
 ## Refresh the SDK metadata
 
@@ -13,7 +13,7 @@ python scripts/validate_reference.py
 
 The scaffolder only creates missing Markdown files. It refreshes `docs/reference/contracts.json` from the local package. Review its diff when defaults, permissions or actions change. The exporter checks the snapshot against the SDK and reads live metadata. It will flag obsolete chapters for manual review. No script here opens Blender or runs the examples.
 
-`scripts/reference_catalog.py` maps Python controls to their underlying JSON actions. Update `JSON_ONLY` for primitives without a dedicated method. Register new high-level APIs in `api_contracts()`. The base action schema is independent of session state. Describe additional runtime checks, units, conventions and state changes in the prose.
+`scripts/reference_catalog.py` maps Python controls to their underlying JSON actions. Update `JSON_ONLY` for primitives without a dedicated method. Register new high-level APIs in `api_contracts()`. The base action schema is independent of session state. Update parameter descriptions before running validation. Keep cross-parameter behavior and side effects in the chapter.
 
 ## Write one chapter
 
@@ -25,10 +25,10 @@ The scaffolder only creates missing Markdown files. It refreshes `docs/reference
 | Directive | Source |
 | --- | --- |
 | `{{signature}}` | Python signature or the generic action interface |
-| `{{parameters}}` | Python arguments and defaults, aliases, base JSON schema or enum values |
+| `{{parameters}}` | Parameter descriptions, Python defaults, JSON names, schema limits or enum values |
 | `{{returns}}` | Declared return annotation, dataclass fields and properties where available |
 | `{{permissions}}` | Static permission gates, actor and equipment requirements for actions |
-| `{{related}}` | Action catalog entry or related guide |
+| `{{related}}` | Action space entry or related guide |
 | `{{example}}` | Optional Python snippet |
 | `{{diagram}}`, `{{comparison}}` | Optional SVG and paired JPEGs |
 
@@ -45,6 +45,8 @@ python scripts/render_reference_examples.py lighting/set_light camera/set_shutte
 For a short action above the images, put `# Compare` on a line between setup and capture in the example. The reader shows the lines after the marker. The expandable program includes both parts. The source-size comparison on `set_light` uses the additional key `lighting/set_light_size`.
 
 Run `python scripts/render_reference_examples.py lighting/apply_lighting_preset` to regenerate all lighting portraits. The renderer reuses one session and replaces the rig between shots. Keep the `# Preset` marker before the action. The reader draws an axonometric view from the SDK registry. Add a note in `scripts/reference_lighting.py` when adding a preset. Large captures have a small companion JPEG for inline display.
+
+For the spherical camera and light group examples, keep the plotted angles in `scripts/reference_lighting.py` aligned with the requested settings. The diagrams show the requested positions. Scene collisions can change the actual positions. The thirds grid and spot marker are overlays in `website/docs.css`. Enlarge a picture to inspect the clean capture.
 
 Omit chapter keys to render all registered pairs and presets. Use `--output PATH` for a review folder. The default output goes to `website/assets/reference/`. Review the JPEGs and captions, then export the site. Editing the prose alone never requires a render.
 
@@ -65,3 +67,11 @@ python scripts/export_web_reference.py --check
 ```
 
 The standard export includes only ready chapters alongside the configuration pages. Sidebar, search and mobile menus use the chapter metadata automatically. Run `python scripts/validate_reference.py --strict` to require completion of every draft. Refresh `website/actions.json` separately with `python scripts/export_web_actions.py` when the base action schemas change.
+
+## Parameter descriptions
+
+Edit [semantics.json](../reference/semantics.json). Use the chapter key and the JSON field path for actions, or the Python argument name for other interfaces. The exporter joins Python aliases to their JSON fields. It expands nested objects and shares the canonical fields of `staging/smplx_pose` with `actor/set_pose`. The four configuration chapters keep their own descriptions.
+
+Write a short `description` covering the effect and any units, direction or reference frame. Add `constraints` for runtime limits or dependencies. Use `omitted` for optional JSON fields without explicit Python arguments. Use `type` for unannotated Python arguments. Read the implementation to verify defaults, especially when a Python shortcut differs from the underlying action.
+
+Run `python scripts/reference_semantics.py` for coverage. Validation and export reject missing descriptions, duplicate keys, unmapped arguments and stale fields even on draft pages. Refreshing the contract snapshot leaves these descriptions intact.

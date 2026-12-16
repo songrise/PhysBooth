@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- session/set_task -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Switch the task on the host while keeping the current scene.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+An active worker returns updated capabilities. Task counters restart while session counters persist. Earlier checkpoints can be released but cannot be restored under the new task.
 
 {{related}}

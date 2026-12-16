@@ -14,7 +14,7 @@ Focus on the headphones, then on the piano across the sunlit Record Shop. Both p
 
 {{parameters}}
 
-Pass `uv` in Python or `uv_point` in an action record. The image excludes the viewfinder strip. Both coordinates range from 0 to 1, with the origin at bottom left. The centre is `(0.5, 0.5)`. The simulator uses the nominal camera view and the same surface visibility checks as spot metering.
+The image excludes the viewfinder strip. The simulator uses the nominal camera view and the same visibility checks as spot metering.
 
 ## Results and side effects
 

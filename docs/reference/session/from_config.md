@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- session/from_config -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Create a session from a saved experiment definition on the host.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns a configured PhysBooth instance. Unknown experiment fields are rejected. Call [reset()](#ref-session-reset) when you want the initial view.
 
 {{related}}

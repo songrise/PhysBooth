@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- checkpoints/release_state -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Discard a saved checkpoint when you have finished comparing alternatives.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,8 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns True and frees one checkpoint slot. Reusing an expired handle fails.
+
+See [the branching example](#ref-checkpoints-save-state/example) for when to release the handle.
 
 {{related}}

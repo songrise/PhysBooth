@@ -14,7 +14,7 @@ Watch the shadow return on the right cheek. The white reflector stays in place w
 
 {{parameters}}
 
-Give `position` as world coordinates in metres. The panel spans its local X and Z axes. Set `width` and `height` in metres, then rotate it with `rotation_euler` in XYZ degrees. These coordinates are specific to the studio example.
+The coordinates in the example are specific to the studio scene.
 
 ## Results and side effects
 

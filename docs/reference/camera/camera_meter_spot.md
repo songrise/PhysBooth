@@ -1,7 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/camera_meter_spot -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Meter a small patch and hold that reading while you recompose.
+
+## Example
+
+The shop window dominates the matrix reading. Metering the marked point on the face lengthens the exposure from about 40 ms to 250 ms. The face brightens and the shop across the street loses highlight detail.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -11,21 +19,11 @@
 
 {{parameters}}
 
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
-
-{{diagram}}
-
-## Example
-
-{{example}}
-
-{{comparison}}
-
 ## Results and side effects
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+A successful reading replaces the metering reference and engages AE lock. For a measurement without changing exposure, use [meter_uv](#ref-camera-camera-meter-uv).
 
 ## Availability
 

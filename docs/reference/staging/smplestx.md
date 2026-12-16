@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/smplestx -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Use SMPLestX to estimate a body pose from proposed images and their camera calibrations.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+The provider converts its result into a world-space [SMPLXPose](#ref-staging-smplx-pose). Closing the session releases its managed service lease.
 
 {{related}}

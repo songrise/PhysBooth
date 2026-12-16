@@ -1,17 +1,19 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- replay/recorder -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Attach a Recorder on the host before reset to keep a session for review or replay.
 
 ## Python interface
 
 {{signature}}
 
+## Parameters
+
 {{parameters}}
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
-
 ## Example
+
+Save the initial preview and a final photograph after panning. Run the [replay example](#ref-replay-replay/example) in the same Python process after the session closes.
 
 {{example}}
 
@@ -19,6 +21,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+The writer records events and the selected images. Each new session gets its own directory. After closing the session, use the recorder’s path as the source for [replay](#ref-replay-replay).
 
 {{related}}

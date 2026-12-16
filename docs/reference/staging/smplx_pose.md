@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/smplx_pose -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Describe a full-body pose for [set_pose](#ref-actor-set-pose) or return one from a pose provider.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+The constructor validates vector lengths and finite values. Its `to_dict()` method omits `translation` when unset. On first placement you can specify a support point or use the scene’s standing position.
 
 {{related}}

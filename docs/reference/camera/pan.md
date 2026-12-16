@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/pan -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Turn in place to bring a subject into the frame from the left or right.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The lens and viewpoint stay fixed. After a [roll](#ref-camera-roll), the camera’s local vertical axis tilts with the frame.
 
 ## Availability
 

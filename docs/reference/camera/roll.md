@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/roll -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Level a sloping horizon or introduce a deliberate diagonal.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The centre of the frame stays on the same ray. Subsequent pans, tilts and lateral moves follow the rotated axes.
 
 ## Availability
 

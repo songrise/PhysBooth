@@ -1,7 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/rule_of_thirds -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Frame a body landmark at one of the four intersections of a thirds grid.
+
+## Example
+
+Move the head from the centre to the upper-left intersection. The storefronts on the right come into view. Enlarge either capture to hide the grid.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -11,21 +19,11 @@
 
 {{parameters}}
 
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
-
-{{diagram}}
-
-## Example
-
-{{example}}
-
-{{comparison}}
-
 ## Results and side effects
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The camera aims at the selected composition. For a custom point use [look_at](#ref-camera-look-at-body-part).
 
 ## Availability
 

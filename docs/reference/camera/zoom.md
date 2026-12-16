@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/zoom -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Adjust the angle of view from a fixed camera position.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The lens changes focal length while perspective stays fixed. Check the active lens limits before requesting a new value.
 
 ## Availability
 

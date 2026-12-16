@@ -1,7 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- checkpoints/save_state -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Keep the current scene for a later alternative shot.
+
+## Example
+
+Try two views from the same spot in the Record Shop. Restoring the checkpoint before the right pan brings the camera back to its original heading.
+
+{{comparison}}
+
+{{example}}
 
 ## Python interface
 
@@ -9,16 +17,10 @@
 
 {{parameters}}
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
-
-## Example
-
-{{example}}
-
 ## Behavior
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns an opaque handle and consumes one live checkpoint slot. Save the handle to [restore](#ref-checkpoints-restore-state) or [release](#ref-checkpoints-release-state) it later.
 
 {{related}}

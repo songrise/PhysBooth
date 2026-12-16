@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/rokoko -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Select the installed Rokoko Blender add-on for retargeting a mapped Genesis 9 or Mixamo rig.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+The host must provide the add-on and the matching rig mapping. Creating the configuration object does not install the add-on.
 
 {{related}}

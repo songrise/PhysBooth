@@ -6,10 +6,12 @@ from hashlib import sha256
 from html import escape
 
 from markdown import markdown
+from PIL import Image
 
 from reference_catalog import GROUPS, ROOT, catalog, pb
 from reference_examples import COMPARISONS, PRESETS_KEY, preset_snippet, runnable
-from reference_lighting import explorer
+from reference_lighting import comparison_plot, explorer
+from reference_semantics import parameter_list, read_notes
 from scaffold_reference import SOURCE, check
 
 SITE = ROOT / "website"
@@ -35,40 +37,30 @@ def code(text, kind="python"):
 
 def signature(info):
     if "signature" in info:
+        if info["title"] == "SMPLXPose":
+            return (code("SMPLXPose()") + '<details class="signature"><summary>Full constructor signature</summary>'
+                    + code(info["signature"]) + '</details>')
         return code(info["signature"])
     return (f'<p>Send <code>{info["title"]}</code> through the action interface. '
             'There is no dedicated Python shortcut.</p>'
             + code('env.planner.apply([{"action": "' + info["title"] + '", "params": params}])'))
 
 
-def constraints(spec):
-    return " · ".join(f"{name}={json.dumps(value)}" for name, value in spec.items()
-                      if name not in {"type", "properties", "description", "items", "additionalProperties"}) or "—"
+def schema_details(schema):
+    return ('<details class="signature"><summary>Base JSON schema</summary>'
+            + code(json.dumps(schema, indent=2), "json") + "</details>")
 
 
-def parameters(info):
+def parameters(key, info, notes):
     parts = []
     if info.get("choices"):
         parts.append(table(["Member", "Value"], info["choices"].items()))
-    if info.get("parameters"):
-        rows = []
-        for name, p in info["parameters"].items():
-            prefix = {"VAR_KEYWORD": "**", "VAR_POSITIONAL": "*"}.get(p["kind"], "")
-            default = p["default"] if p["default"] is not None else ("—" if prefix else "Required")
-            rows.append([prefix + name, p["type"] or "—", default])
-        parts.append(table(["Python argument", "Annotation", "Default"], rows))
-    for python, wire in info.get("aliases", {}).items():
-        parts.append(f"<p>Python <code>{python}</code> maps to <code>{wire}</code> in the action.</p>")
+    if notes:
+        parts.append(parameter_list(key, info, notes))
+    elif "schema" in info:
+        parts.append("<p>This action takes no parameters.</p>")
     if "schema" in info:
-        schema = info["schema"]
-        rows = [(k, p.get("type", "—"), "Yes" if k in schema.get("required", []) else "No", constraints(p))
-                for k, p in schema["properties"].items()]
-        if rows:
-            parts.append(table(["JSON parameter", "Type", "Required", "Schema limits"], rows))
-        else:
-            parts.append("<p>This action takes no parameters.</p>")
-        parts.append('<details class="signature"><summary>Base JSON schema</summary>'
-                     + code(json.dumps(schema, indent=2), "json") + "</details>")
+        parts.append(schema_details(info["schema"]))
     return "\n".join(parts)
 
 
@@ -90,10 +82,14 @@ def returns(info):
     parts = []
     if info.get("returns"):
         parts.append(f'<p>Return annotation <code>{escape(info["returns"])}</code></p>')
-    if info.get("fields"):
-        parts.append(table(["Data field", "Annotation"], info["fields"].items()))
+    extra = [(k, v) for k, v in info.get("fields", {}).items() if k not in info.get("parameters", {})]
+    if extra:
+        parts.append(table(["Data field", "Annotation"], extra))
     for name in info.get("properties", []):
-        parts.append(f"<p>Property <code>{name}</code></p>")
+        if name == "viewfinder":
+            parts.append("<p><code>viewfinder</code> returns a display copy with camera information when the policy permits it.</p>")
+        else:
+            parts.append(f"<p>Property <code>{name}</code></p>")
     return "\n".join(parts)
 
 
@@ -104,7 +100,15 @@ def asset_url(file):
 def comparison_image(file, description):
     small = file.replace(".jpg", "-small.jpg")
     full = asset_url(file)
-    src = f'src="{asset_url(small)}" data-full="{full}"' if (SITE / small).is_file() else f'src="{full}"'
+    src = f'src="{full}"'
+    if (SITE / small).is_file():
+        thumb = asset_url(small)
+        src = f'src="{thumb}" data-full="{full}"'
+        if file.startswith("assets/reference/camera/"):
+            with Image.open(SITE / file) as image, Image.open(SITE / small) as preview:
+                src += (f' width="{image.width}" height="{image.height}"'
+                        f' srcset="{thumb} {preview.width}w, {full} {image.width}w"'
+                        ' sizes="auto, (max-width: 1100px) 94vw, 42vw"')
     return f'<img {src} alt="{escape(description)}" loading="lazy">'
 
 
@@ -162,9 +166,9 @@ def assets(key):
             raise ValueError(f"{key}: incomplete comparison pair")
         labels = COMPARISONS[key][1:] if key in COMPARISONS else ("Before", "After")
         figures = "".join(
-            f'<figure>{comparison_image(file, action + " · " + label)}'
+            f'<figure>{comparison_plot(key, side)}{comparison_image(file, action + " · " + label)}'
             f'<figcaption>{escape(label)}</figcaption></figure>'
-            for file, label in zip(pair, labels)
+            for side, file, label in zip(("before", "after"), pair, labels)
         )
         parts["comparison"] = short + f'<div class="doc-pair ref-pair">{figures}</div>'
     if key == "lighting/set_light":
@@ -189,7 +193,7 @@ def optional_slots(text, media):
     return text
 
 
-def chapter(key, info, source):
+def chapter(key, info, source, notes):
     group, slug = key.split("/")
     heading, guide = GROUPS[group]
     text = (source / f"{key}.md").read_text(encoding="utf-8")
@@ -217,15 +221,17 @@ def chapter(key, info, source):
     ]
     if draft:
         parts.append("<p><strong>Draft preview</strong> · Unpublished</p>")
-    blocks = {"signature": signature, "parameters": parameters, "permissions": permissions, "returns": returns}
+    blocks = {"signature": signature, "permissions": permissions, "returns": returns}
     for i, block in enumerate(SLOTS.split(text)):
         if i % 2 == 0:
             parts.append(md(block.strip()))
         elif block == "related":
             if "schema" in info:
-                parts.append(f'<p><a href="#api/{slug}">View {slug} in the action catalog →</a></p>')
+                parts.append(f'<p><a href="#api/{slug}">View {slug} in Action space →</a></p>')
             else:
                 parts.append(f'<p><a href="#{guide}">Read the related guide →</a></p>')
+        elif block == "parameters":
+            parts.append(parameters(key, info, notes))
         elif block in blocks:
             parts.append(blocks[block](info))
         else:
@@ -240,5 +246,6 @@ def chapter(key, info, source):
 def chapters(source=SOURCE):
     entries = catalog()
     check(source, entries)
-    return {key: chapter(key, entries[key], source)
+    notes = read_notes(source, entries)
+    return {key: chapter(key, entries[key], source, notes.get(key))
             for group in GROUPS for key in sorted(entries) if key.startswith(group + "/")}

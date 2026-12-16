@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/action_schemas -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Inspect the actions and arguments allowed in the current state after reset.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns a dictionary keyed by action name. Check it again after changing the task, camera mode, actor placement or equipment. [Action space](#api) describes the base actions.
 
 {{related}}

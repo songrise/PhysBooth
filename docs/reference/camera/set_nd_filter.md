@@ -1,6 +1,6 @@
 <!-- status: ready -->
 
-On a daytime Hong Kong street, compare traffic with and without a five-stop filter. Aperture priority lengthens the exposure to compensate for the light lost through the filter.
+Keep the classroom at f/4, 1/4 s and ISO 100 in manual mode. The three-stop filter lets one eighth as much light reach the sensor. Compare the sunlit desks and the view through the windows.
 
 {{comparison}}
 
@@ -13,8 +13,6 @@ On a daytime Hong Kong street, compare traffic with and without a five-stop filt
 ## Parameters
 
 {{parameters}}
-
-Choose 1–10 whole stops. Zero removes the filter. Each stop halves the incident light.
 
 ## Results and side effects
 

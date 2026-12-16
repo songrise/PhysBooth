@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/step -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Apply a batch and photograph the result using preview settings.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns an [Observation](#ref-observation-observation) with the permitted action results. An empty list still requests a preview and consumes a capture.
 
 {{related}}

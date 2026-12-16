@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- errors/scene_error -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Catch SceneError when the host cannot resolve a scene selection or validate scene metadata.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+This ValueError exposes a stable code. Inspect the message for context and check the requested scene, viewpoint and lighting names before trying again.
 
 {{related}}

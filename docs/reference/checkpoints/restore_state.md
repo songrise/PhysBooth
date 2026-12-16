@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- checkpoints/restore_state -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Return to a previously saved scene within the same task.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,8 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns True on success. The checkpoint remains available for another restore. A task change invalidates it for restoration. Use [observe()](#ref-observation-observe) for a fresh preview.
+
+[Compare two camera moves](#ref-checkpoints-save-state/example) from one checkpoint.
 
 {{related}}

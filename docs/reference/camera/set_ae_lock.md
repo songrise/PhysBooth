@@ -14,7 +14,7 @@ Meter a bright classroom window, then release the lock without moving the camera
 
 {{parameters}}
 
-Pass `True` to hold the current metered reference or `False` to let the camera meter again. Here `meter_spot` reads the window and locks the exposure in one call.
+In this example, `meter_spot` reads the window and locks the exposure in one call.
 
 ## Results and side effects
 

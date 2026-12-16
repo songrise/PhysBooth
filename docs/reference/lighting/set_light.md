@@ -25,9 +25,7 @@ Use `env.lighting.set_light("key", energy=25)` to change the power of an existin
 
 {{parameters}}
 
-Distances and sizes are in metres. The first independent light uses the subject’s head as its pivot. Positive azimuth turns toward the lighting frame’s right axis. Positive elevation raises the light. Both angles use degrees.
-
-Choose `AREA`, `POINT` or `SPOT` within the host’s [portable light inventory](#ref-equipment/portable-devices). An unrestricted kit defaults to an area light. Energy is in watts and color temperature is in kelvin. Size sets the side length for an area light or radius for a point light. A spot light has no size control.
+The first independent light uses the subject’s head as its pivot. Check the [portable light inventory](#ref-equipment/portable-devices) for available devices.
 
 ## Results and side effects
 

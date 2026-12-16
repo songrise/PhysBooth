@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- session/lighting_condition -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Read the scene lighting variant resolved by the host.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Use this selection to identify the starting environment. Consult [deployed_devices](#ref-observation-deployed-devices) for lights the planner has added.
 
 {{related}}

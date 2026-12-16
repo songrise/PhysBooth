@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/stage -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Ask the configured staging backend to turn an instruction into a pose.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Canonical staging requires permission to control the complete actor and returns a [StageResult](#ref-staging-stage-result). The legacy `stage_provider` receives an observation and forwards its pose through [set_pose](#ref-actor-set-pose).
 
 {{related}}

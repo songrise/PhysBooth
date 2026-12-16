@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/truck -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Shift sideways to separate overlapping objects or look past an obstruction.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The camera translates without turning. Nearby objects move farther across the image than distant ones. Check the next preview for the actual displacement.
 
 ## Availability
 

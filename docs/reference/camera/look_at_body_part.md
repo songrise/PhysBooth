@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/look_at_body_part -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Aim the camera so a chosen body landmark appears at a specific point in the picture.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The camera turns from its current position. Use [orbit](#ref-camera-orbit) to change the background behind that landmark.
 
 ## Availability
 

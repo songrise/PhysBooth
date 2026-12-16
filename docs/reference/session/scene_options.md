@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- session/scene_options -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Inspect named starting views and lighting choices on the host.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns [SceneOptions](#ref-observation-scene-options). The active session keeps the same selection until it closes.
 
 {{related}}

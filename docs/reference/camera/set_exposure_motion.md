@@ -3,6 +3,14 @@
 
 Zoom or rotate the camera while the shutter is open. Use this control for a deliberate camera movement such as a [rear-sync zoom burst](#manual-flash).
 
+## Example
+
+Both shots zoom from 40 to 52 mm over 1/8 s. Watch the lanterns stretch out from the centre. The second shot uses a rear-curtain flash to light the face at 52 mm.
+
+{{comparison}}
+
+{{example}}
+
 ## Calling the action
 
 {{signature}}

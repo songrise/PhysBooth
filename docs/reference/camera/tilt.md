@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/tilt -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Aim up to include more sky or down to show more foreground.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The camera pivots in place. To change the height of the viewpoint, use [pedestal](#ref-camera-pedestal).
 
 ## Availability
 

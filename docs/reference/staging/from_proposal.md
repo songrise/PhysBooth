@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/from_proposal -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Supply a reference image to a host configured with a `pose_provider` callback.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+The provider converts the image to a pose. The SDK submits the resulting pose through [set_pose](#ref-actor-set-pose) under the current task’s permissions.
 
 {{related}}

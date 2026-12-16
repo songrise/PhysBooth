@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/camera_meter_uv -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Read the light at a point in the picture. Choose separately whether to use or lock that measurement.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+Photographic feedback includes the spot coordinates and EV100. A measurement failure leaves the previous exposure and lock intact. To meter and lock in one call, use [meter_spot](#ref-camera-camera-meter-spot).
 
 ## Availability
 

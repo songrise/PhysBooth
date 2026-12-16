@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/adjust_exposure_compensation -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Bias the automatic exposure when the meter makes a bright scene look grey or lifts deep shadows too far.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+Changes accumulate. Two calls with +0.5 EV request one stop more exposure in total, subject to the limit. A locked meter reference still allows compensation.
 
 ## Availability
 

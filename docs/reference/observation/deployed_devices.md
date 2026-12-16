@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/deployed_devices -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Inspect the portable equipment currently placed in the scene.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns a dictionary keyed by device ID. Each entry reports type and enabled state. A disabled device stays in this dictionary until removed.
 
 {{related}}

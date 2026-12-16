@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/available_actions -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+List the action names the planner can use now.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns the keys of the current [action schemas](#ref-observation-action-schemas) as a list. Retrieve the full schemas to check allowed arguments.
 
 {{related}}

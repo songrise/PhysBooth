@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/pose_correction -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Choose which automatic pose corrections the host enables during fitting.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Each switch requires a boolean. Disable an individual correction to inspect its effect on the fitted pose.
 
 {{related}}

@@ -14,8 +14,6 @@ At f/1.4 the piano and the lettering across the street blur into the background.
 
 {{parameters}}
 
-`f_stop` is the lens f-number. Smaller numbers open the aperture. The selected lens determines the available range.
-
 ## Results and side effects
 
 {{returns}}

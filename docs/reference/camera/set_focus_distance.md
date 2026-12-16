@@ -11,7 +11,7 @@ Set a fixed focus plane, for example to wait for a person to walk into focus.
 
 {{parameters}}
 
-Pass a positive finite distance in metres along the optical axis. The distance is measured from the camera to the plane perpendicular to that axis. It is independent of the lens focal length in millimetres.
+Focus distance is independent of the focal length of the lens.
 
 ## Example
 

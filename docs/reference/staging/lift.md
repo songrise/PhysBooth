@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/lift -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Implement this callback to estimate one 3D pose from the proposed views.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Return an [SMPLXPose](#ref-staging-smplx-pose) instance in world coordinates. The staging pipeline validates its type before passing it to the actor.
 
 {{related}}

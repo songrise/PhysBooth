@@ -14,7 +14,7 @@ Look at the eye and cheek on the right of the frame. A white panel bounces the k
 
 {{parameters}}
 
-To place a panel, supply its ID, `width`, `height` and `distance` in metres, plus `azimuth` and `elevation` in degrees. It faces the pivot by default. Use `yaw`, `pitch` and `roll` to tilt it. `pivot_point` can name a body part.
+The panel faces the pivot before you apply yaw, pitch and roll.
 
 ## Results and side effects
 

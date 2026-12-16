@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- staging/generate -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Implement this callback to propose a posed image for each calibrated view.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Return a Pillow image with the original width and height. Staging rejects a changed image size before it invokes [lift](#ref-staging-lift).
 
 {{related}}

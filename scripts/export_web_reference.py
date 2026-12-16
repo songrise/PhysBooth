@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 from reference_pages import chapters, md, table
+from reference_lighting import symbols
+from reference_space import action_space
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -232,8 +234,10 @@ def main():
     if source.count(START) != 1 or source.count(END) != 1:
         raise ValueError("Missing or duplicate SDK reference markers")
     pages = [chapter(slug, cls) for slug, cls in PAGES.items()]
-    pages.extend(html for draft, html in chapters().values() if not draft or args.preview_dir)
-    html = "\n".join(pages)
+    published = {key: html for key, (draft, html) in chapters().items() if not draft or args.preview_dir}
+    pages.extend(published.values())
+    # Keep shared SVG paint servers visible when another chapter is hidden.
+    html = "\n".join([symbols(), *pages, action_space(published)])
     output = source.split(START)[0] + START + "\n" + html + "\n" + END + source.split(END)[1]
     if args.preview_dir:
         write_preview(args.preview_dir, output)

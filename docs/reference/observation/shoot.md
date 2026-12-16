@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/shoot -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Take a final photograph using the configured final capture settings.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns an [Observation](#ref-observation-observation) and consumes a capture. Read its image for the photograph without the viewfinder overlay.
 
 {{related}}

@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- session/validate -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Check the host’s scene selection before starting a run.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns scene metadata. A failed check can identify a missing asset or an invalid viewpoint before the planner begins.
 
 {{related}}

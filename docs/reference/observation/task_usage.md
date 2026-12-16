@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/task_usage -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Read usage since the current task became active.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Checkpoints count across tasks. Compare with [session usage](#ref-observation-usage) for the totals across all task changes.
 
 {{related}}

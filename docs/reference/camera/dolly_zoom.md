@@ -1,7 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/dolly_zoom -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Change background perspective while keeping the subject roughly the same size.
+
+## Example
+
+Compare the rooflines behind the subject as the camera moves closer and the lens widens. The chest is the size reference in both photographs.
+
+{{comparison}}
+
+{{example}}
 
 ## Calling the action
 
@@ -11,21 +19,11 @@
 
 {{parameters}}
 
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
-
-{{diagram}}
-
-## Example
-
-{{example}}
-
-{{comparison}}
-
 ## Results and side effects
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+A longer focal length pairs with a move away from the subject. Obstacles can limit the move, so verify the framing in the next preview.
 
 ## Availability
 

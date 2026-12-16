@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- replay/summary -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Read the current session’s profiling totals from the host’s Profiler.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+The dictionary reports elapsed and worker CPU times in milliseconds and peak worker memory in MiB when available. Inclusive times include nested work. Use exclusive times to avoid double counting.
 
 {{related}}

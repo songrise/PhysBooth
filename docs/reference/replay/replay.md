@@ -1,17 +1,19 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- replay/replay -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Repeat a trusted recording with the matching assets and renderer to check reproducibility.
 
 ## Python interface
 
 {{signature}}
 
+## Parameters
+
 {{parameters}}
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
-
 ## Example
+
+Continue from [the Recorder example](#ref-replay-recorder/example). Use a fresh directory and HTML filename on each run. Open the printed file in a browser to compare the two runs.
 
 {{example}}
 
@@ -19,6 +21,8 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns a comparison dictionary and saves `replay.json`. Inspect `metadata_match` for differences in state and `pixel_exact` for exact RGB agreement.
+
+A completed replay can still report differences. Inspect `report["captures"]` for per-frame camera matches and mean absolute pixel errors on a 0–255 scale.
 
 {{related}}

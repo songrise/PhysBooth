@@ -90,7 +90,7 @@ def symbols():
     </defs></svg>"""
 
 
-def projection(lights):
+def projection(lights, *, rotation=0):
     cx, cy = HEAD
     camera_x, camera_y = project(0, -3.92, 0)
     positions = []
@@ -100,8 +100,12 @@ def projection(lights):
               '<text x="17" y="40" fill="#a5b7bf" font-size="13">0.5 m grid</text>',
               f'<path d="M{cx} {cy}L{camera_x} {camera_y}" stroke="#ddec79" stroke-dasharray="3 5" opacity=".55"/>']
     fixtures = []
+    a = radians(rotation)
     for i, lamp in enumerate(lights):
         x, y, z = (value * float(RIG_SCALE) for value in lamp["offset"])
+        # Preset offsets use +Y behind the actor. Group azimuth advances
+        # from the front (-Y) towards the rig's right (+X).
+        x, y = x * cos(a) - y * sin(a), x * sin(a) + y * cos(a)
         role = lamp["name_suffix"].replace("_", " ").title()
         lateral = f"{abs(x):.2f} m to the subject’s {'right' if x > 0 else 'left'}" if x else "centred"
         depth = f"{abs(y):.2f} m {'behind' if y > 0 else 'in front'}" if y else "level with the shoulders"
@@ -121,7 +125,7 @@ def projection(lights):
             f'<g transform="translate({u} {v}) rotate({angle:.1f})">'
             f'<path d="M8 -7L{distance:.1f} -15V15L8 7Z" fill="{color}" opacity=".15"/>'
             f'<path d="M10 0H{distance:.1f}" stroke="{color}" stroke-width="1.3" opacity=".8"/></g>')
-        label_x = u + (29 if u > cx else -29)
+        label_x = u + (29 if u > cx or (v < 54 and u < 132) else -29)
         fixtures.append(
             f'<g><title>{escape(positions[-1])}</title>'
             f'<use href="#rig-{shape}" transform="translate({u} {v}) rotate({angle:.1f}) scale({icon_scale:.2f})" color="{color}"/>'
@@ -134,6 +138,42 @@ def projection(lights):
                    *fixtures, '</svg>'])
     return "".join(output)
 
+
+
+def spherical_view(azimuth, radius=2.8, elevation=5):
+    """Project the example's two requested positions around the chest."""
+    def position(angle):
+        a, e = radians(angle), radians(elevation)
+        # Positive camera azimuth moves towards the actor's left (-X).
+        return project(-radius * cos(e) * sin(a), -radius * cos(e) * cos(a),
+                       radius * sin(e) - .3)
+
+    cx, cy = project(0, 0, -.3)
+    arc = " ".join(f"{x},{y}" for x, y in map(position, range(36)))
+    x, y = position(azimuth)
+    other_x, other_y = position(35 - azimuth)
+    return f"""<svg viewBox="67 142 326 196" role="img">
+    <title>Camera at {azimuth}° azimuth, {elevation}° above the chest, {radius} m away</title>
+    <use href="#rig-grid"/>
+    <use href="#rig-bust" x="{HEAD[0]}" y="{HEAD[1]}"/>
+    <polyline points="{arc}" fill="none" stroke="#b4c5ca" stroke-dasharray="4 4"/>
+    <circle cx="{other_x}" cy="{other_y}" r="5" fill="#161d20" stroke="#b4c5ca"/>
+    <path d="M{x} {y}L{cx} {cy}" stroke="#ddec79" stroke-dasharray="4 3"/>
+    <circle cx="{cx}" cy="{cy}" r="4" fill="#ddec79"/>
+    <use href="#rig-camera" x="{x}" y="{y}"/>
+    <text x="{x}" y="{y+38:.1f}" font-size="15" text-anchor="middle" fill="#ddec79">{azimuth}°</text>
+    </svg>"""
+
+
+def comparison_plot(key, side):
+    if key == "lighting/control_light_group":
+        lamps = PRESET_REGISTRY["three_point"]["lights"]
+        plot = projection(lamps, rotation=0 if side == "before" else 45)
+    elif key == "camera/place_spherical":
+        plot = spherical_view(0 if side == "before" else 35)
+    else:
+        return ""
+    return f'<div class="rig-plot">{plot}</div>'
 
 
 def explorer(source, asset_url, program):
@@ -160,5 +200,5 @@ def explorer(source, asset_url, program):
             '<div class="rig-plot">'
             f'{projection(lights)}'
             f'<ol>{"".join(items)}</ol></div></div><p>{escape(note)}</p>{full}</div>')
-    return ('<div class="rig-demo">' + symbols() + '<div role="group" aria-label="Lighting preset" class="rig-options">'
+    return ('<div class="rig-demo"><div role="group" aria-label="Lighting preset" class="rig-options">'
             + "".join(buttons) + '</div>' + "".join(panels) + '</div>')

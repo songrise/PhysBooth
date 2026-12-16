@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- session/close -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+End the session and release its worker and staging resources.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Exiting a PhysBooth context calls this method automatically. To begin again, call [reset()](#ref-session-reset). Previous checkpoint handles expire.
 
 {{related}}

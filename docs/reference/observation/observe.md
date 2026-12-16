@@ -1,15 +1,13 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/observe -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Render a fresh preview of the current scene.
 
 ## Python interface
 
 {{signature}}
 
 {{parameters}}
-
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
 
 ## Example
 
@@ -19,6 +17,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns an [Observation](#ref-observation-observation) and counts as a capture. Use [step](#ref-observation-step) to make changes just before the preview.
 
 {{related}}

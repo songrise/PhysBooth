@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/scene_options -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Discover which named choices the scene exposes for the start of a run.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Use the available names when configuring a new session. These fields describe initial choices and do not track later camera movements.
 
 {{related}}

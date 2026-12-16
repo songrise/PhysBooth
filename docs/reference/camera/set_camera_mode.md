@@ -1,7 +1,7 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- camera/set_camera_mode -->
 
-<!-- TODO: State the photographic effect and when to use this action. -->
+Choose which exposure settings the planner controls directly.
 
 ## Calling the action
 
@@ -10,8 +10,6 @@
 ## Parameters
 
 {{parameters}}
-
-<!-- TODO: Explain units, directions, reference frames and dependencies the schema cannot express. -->
 
 {{diagram}}
 
@@ -25,7 +23,7 @@
 
 {{returns}}
 
-<!-- TODO: Describe feedback, clamping, persistent changes and failure cases. -->
+The active mode changes which controls are available. Read [action_schemas()](#ref-observation-action-schemas) again before setting shutter speed or aperture.
 
 ## Availability
 

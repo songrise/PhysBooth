@@ -1,15 +1,15 @@
-<!-- status: draft -->
+<!-- status: ready -->
 <!-- observation/apply -->
 
-<!-- TODO: Explain the use case and whether the host or planner uses this interface. -->
+Run one batch of actions without requesting an image.
 
 ## Python interface
 
 {{signature}}
 
-{{parameters}}
+## Parameters
 
-<!-- TODO: Explain options, prerequisites and state dependencies. -->
+{{parameters}}
 
 ## Example
 
@@ -19,6 +19,6 @@
 
 {{returns}}
 
-<!-- TODO: Describe the output, visibility, side effects and exceptions. -->
+Returns a list of permitted results. Each action sees changes made earlier in the batch. A nonempty batch counts as one step. Use [observe()](#ref-observation-observe) to inspect the result visually.
 
 {{related}}
