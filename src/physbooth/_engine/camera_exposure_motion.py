@@ -312,7 +312,7 @@ class NativeBackend:
 
 
 @_timed("render.motion")
-def render_exposure(manager, layer, output, temporary, images, *, request, settings, effective_flash=None):
+def render_exposure(manager, layer, output, temporary, *, request, settings, effective_flash=None):
     """Resolved request -> linear ambient/flash contributions and provenance."""
     from physbooth._engine.camera_capture import _linear_pixels
     from physbooth._engine.camera_flash import describe as flash_description, pulse_window, _flash_source, REFERENCE_POWER_W
@@ -322,7 +322,7 @@ def render_exposure(manager, layer, output, temporary, images, *, request, setti
     flash_rgb = None
     flash_info = dict(**flash, fired=False, render_count=0)
     def io(name, **kwargs):
-        return _linear_pixels(manager, output, temporary, images, name, **kwargs)
+        return _linear_pixels(manager, output, temporary, name, **kwargs)
     started = time.monotonic()
     with temporary_camera(scene, request) as session:
         before = time.monotonic()
@@ -335,7 +335,7 @@ def render_exposure(manager, layer, output, temporary, images, *, request, setti
             # follows the same camera trajectory as the ambient exposure.
             session.configure_interval(start,end)
             before = time.monotonic()
-            with _flash_source(scene, settings['flash'], layer=layer, output=output) as denoising:
+            with _flash_source(scene, settings['flash'], layer=layer, output=output, buffers=manager.buffers) as denoising:
                 raw, pulse_info = backend.interval(session, io, start, end, 'motion_flash',pulse=True)
             flash_rgb = raw[...,:3]*(window['effective_energy_j']/(REFERENCE_POWER_W*request['shutter_seconds']))
             flash_info = dict(**flash, **window, fired=True, **pulse_info, denoising=denoising,

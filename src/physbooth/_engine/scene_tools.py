@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional, Tuple, Union
 
 from physbooth._engine.camera_tools import CameraWrapper
+from .render_buffers import RenderBuffers, read_pixels
 from physbooth._engine.utils.blender_context import get_scene, update_view_layer
 from physbooth._engine.utils.configs import RenderPreset
 
@@ -55,6 +56,7 @@ class SceneManager:
             self.set_active_camera(camera.camera_obj, apply=False)
         elif self.scene.camera is not None:
             self.camera = CameraWrapper(camera_obj=self.scene.camera)
+        self.buffers = RenderBuffers(self.scene)
         self._meter_temp_dir: Optional[str] = None
         self._meter_output_base: Optional[str] = None
         self._meter_output_path: Optional[str] = None
@@ -198,7 +200,6 @@ class SceneManager:
 
         original_settings = self._store_render_settings()
         original_codec = self.scene.render.image_settings.exr_codec
-        tmp_image = None
 
         try:
             res_x = self.scene.render.resolution_x
@@ -275,12 +276,9 @@ class SceneManager:
                     f"Render output not found at {tmp_filepath}. Files in temp dir: {files}"
                 )
 
-            tmp_image = bpy.data.images.load(tmp_filepath)
+            tmp_image = self.buffers.load("meter", tmp_filepath)
             if physical:
-                width, height = tmp_image.size
-                image = np.empty(width * height * tmp_image.channels, dtype=np.float32)
-                tmp_image.pixels.foreach_get(image)
-                rgb = apply(image.reshape(height, width, -1)[..., :3], optics,
+                rgb = apply(read_pixels(tmp_image)[..., :3], optics,
                             origin=(left, bottom), frame_height=h, bottom_up=True)
                 spot = rgb[y0-bottom:y1-bottom, x0-left:x1-left]
                 if spot.shape[:2] != (y1-y0, x1-x0):
@@ -302,8 +300,6 @@ class SceneManager:
             return ev100
 
         finally:
-            if tmp_image is not None:
-                bpy.data.images.remove(tmp_image)
             self._restore_render_settings(original_settings)
             self.scene.render.image_settings.exr_codec = original_codec
 
@@ -323,7 +319,6 @@ class SceneManager:
                      resolution_y=self.scene.render.resolution_y)
         image_settings = self.scene.render.image_settings
         original_depth, original_codec = image_settings.color_depth, image_settings.exr_codec
-        image = None
         try:
             # A single bounded radiance render; no sensor noise or display grading.
             render = self.scene.render
@@ -351,10 +346,8 @@ class SceneManager:
             self._render_with_context()
             if not os.path.isfile(filepath):
                 raise RuntimeError("Matrix meter render output not found: " + filepath)
-            image = bpy.data.images.load(filepath, check_existing=False)
-            image.pixels.update()
-            width, height = image.size
-            pixels = np.asarray(image.pixels[:], dtype=np.float32).reshape(height, width, image.channels)
+            pixels = read_pixels(self.buffers.load("meter", filepath))
+            height, width = pixels.shape[:2]
             if physical:
                 from .camera_optics import meter_rgb
                 pixels = meter_rgb(self.scene, pixels)
@@ -365,8 +358,6 @@ class SceneManager:
                 record_meter(None, reading["ev100"], reading["luminance"], mode="matrix", diagnostics=reading)
             return reading
         finally:
-            if image is not None:
-                bpy.data.images.remove(image)
             self._restore_render_settings(original)
             self._restore_frame_settings(frame)
             image_settings.color_depth = original_depth
@@ -393,25 +384,7 @@ class SceneManager:
 
     def _calculate_luminance_from_image(self, image: bpy.types.Image) -> float:
         """Calculate average luminance from an image."""
-        image.pixels.update()
-
-        width = image.size[0]
-        height = image.size[1]
-        channels = image.channels
-
-        if width == 0 or height == 0:
-            raise RuntimeError(f"Image has zero dimensions: {width}x{height}")
-
-        pixels = image.pixels[:]
-        num_pixels = len(pixels) // channels
-
-        if num_pixels == 0:
-            raise RuntimeError(
-                f"Image has no pixels. Size: {width}x{height}, "
-                f"Channels: {channels}, Buffer length: {len(pixels)}"
-            )
-        pixel_array = np.asarray(pixels, dtype=np.float32).reshape(num_pixels, channels)
-        rgb = pixel_array[:, :3]
+        rgb = read_pixels(image)[..., :3].reshape(-1, 3)
         weights = np.asarray((0.2126, 0.7152, 0.0722), dtype=np.float32)
         luminance = rgb @ weights
         return float(np.mean(luminance))
@@ -481,16 +454,13 @@ class SceneManager:
         if resample_filter.upper() != "BILINEAR":
             raise ValueError(f"Unsupported image resample filter: {resample_filter}")
 
-        image = bpy.data.images.load(source_path)
-        try:
-            image.scale(target_resolution[0], target_resolution[1])
-            image.filepath_raw = output_path
-            image.file_format = file_format.upper()
-            if use_transparency:
-                image.alpha_mode = "STRAIGHT"
-            image.save()
-        finally:
-            bpy.data.images.remove(image)
+        image = self.buffers.load(("resize", file_format, use_transparency), source_path)
+        image.scale(target_resolution[0], target_resolution[1])
+        image.filepath_raw = output_path
+        image.file_format = file_format.upper()
+        if use_transparency:
+            image.alpha_mode = "STRAIGHT"
+        image.save()
 
     def _store_frame_settings(self):
         return {name: getattr(self.scene.render, name) for name in (

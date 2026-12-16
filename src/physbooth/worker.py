@@ -21,6 +21,7 @@ from physbooth.tasks import Task
 from physbooth._engine.task_runtime import TaskRuntime
 from physbooth.protocol import VERSION, encode, receive, validate
 from physbooth._engine import camera_exposure, lighting_placement
+from physbooth._engine.camera_transaction import CameraUndo, SETTING_ACTIONS
 from physbooth._engine.manager import Manager, usable_camera
 from physbooth._engine.execution_contract import camera_action_segments
 from physbooth._engine.photographer_api import PhotographerAPI
@@ -115,13 +116,15 @@ class Session:
         bpy.context.preferences.filepaths.use_auto_save_temporary_files = False
 
     @span("state.save")
-    def save(self, path):
+    def save(self, path, *, internal=False):
         if (
             path.parent != self.folder
             or path.is_symlink()
             or path.name in {"input.blend", "subject.blend"}
         ):
             raise ValueError("Invalid internal destination")
+        if not internal:
+            self.manager.scene_manager.buffers.clear()
         result = bpy.ops.wm.save_as_mainfile(
             filepath=str(path),
             copy=True,
@@ -133,12 +136,15 @@ class Session:
             raise RuntimeError("Could not save session state")
 
     @span("state.load")
-    def load(self, path):
+    def load(self, path, *, cleanup=None):
         self.fatal = True
+        self.manager.scene_manager.buffers.clear()
         if "FINISHED" not in bpy.ops.wm.open_mainfile(
             filepath=str(path), use_scripts=False
         ):
             raise RuntimeError("Could not restore state")
+        if cleanup is not None:
+            cleanup(bpy.context.scene)
         self.bind(False)
         self.fatal = False
 
@@ -157,10 +163,13 @@ class Session:
         self.runtime.verify(before)
         return dict(image=name, camera=self.runtime.obs.camera(readout(data)))
 
-    def action(self, record, before, index, *, setup=False):
+    def prepare(self, record, before, *, setup=False):
         name = record["action"]
         args = self.runtime.normalize(record, setup=setup)
         check_mode(name, before["exposure.mode"], self.runtime.task, self.runtime.kit)
+        return args
+
+    def action(self, name, args, before, index):
         if name == "set_pose":
             value = self.manager.actor.set_pose(
                 args["pose"], ground=self.runtime.task.allows("actor.placement")
@@ -185,11 +194,12 @@ class Session:
                 result["placement_limited"] = True
         return result
 
-    def run_actions(self, actions, *, setup=False):
-        validate(actions)
+    def run_actions(self, actions, *, setup=False, first=None):
+        if first is None:
+            validate(actions)
         results = []
         for batch, group in camera_action_segments(actions):
-            before = self.runtime.state()
+            before = first[0] if first is not None and not results else self.runtime.state()
             with self.api._camera_action_batch() if batch else nullcontext():
                 for record in group:
                     index = len(results)
@@ -197,7 +207,9 @@ class Session:
                         with span("action." + record["action"]):
                             camera = self.manager.camera_wrapper
                             camera.last_movement = None
-                            result = self.action(record, before, index, setup=setup)
+                            args = (first[1] if first is not None and index == 0
+                                    else self.prepare(record, before, setup=setup))
+                            result = self.action(record["action"], args, before, index)
                             movement = camera.last_movement
                             if movement is not None:
                                 self.camera_movements.append(dict(
@@ -332,20 +344,46 @@ class Session:
             )
             if not actions:
                 return self.capture() if op == "step" else {"result": []}
+        # Only the first action can be checked against the initial state.
+        # A previous action may change mode, placement or device availability.
+        first = None
+        if actions:
+            before = rt.state()
+            try:
+                first = (before, self.prepare(actions[0], before))
+            except Exception as exc:
+                if isinstance(exc, RequestError):
+                    exc.action_index = 0
+                    exc.details.setdefault("action", actions[0]["action"])
+                # Nothing mutated. Keep the same atomic failure receipt for Replay.
+                self.rolled_back = True
+                raise
         rollback = self.folder / "rollback.blend"
-        self.save(rollback)
+        undo = None
+        if op == "apply" and all(a["action"] in SETTING_ACTIONS for a in actions):
+            with span("state.camera_snapshot"):
+                undo = CameraUndo(self.api)
+        else:
+            cleanup = self.manager.scene_manager.buffers.rollback_cleanup()
+            self.save(rollback, internal=True)
         old_task, old_generation, old_start = rt.task, rt.generation, rt.start
         try:
             if op == "set_task":
                 rt.activate(task)
                 return {"result": self.capabilities()}
-            results = self.run_actions(actions)
+            results = self.run_actions(actions, first=first)
             if op == "step":
                 return dict(**self.capture(), results=results)
             return {"result": results}
         except Exception:
             rt.task, rt.generation, rt.start = old_task, old_generation, old_start
-            self.load(rollback)
+            if undo is None:
+                self.load(rollback, cleanup=cleanup)
+            else:
+                self.fatal = True
+                with span("state.camera_restore"):
+                    undo.restore()
+                self.fatal = False
             self.rolled_back = True
             raise
 

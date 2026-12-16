@@ -77,8 +77,10 @@ class TestProfiler(unittest.TestCase):
                 profile.summary,
             )
             counts = profile.summary["calls"]
+            self.assertNotIn("state.save", counts)
+            self.assertNotIn("state.load", counts)
             for k in (
-                "state.load",
+                "state.camera_snapshot",
                 "meter.preflash",
                 "render.flash",
                 "render.cycles",

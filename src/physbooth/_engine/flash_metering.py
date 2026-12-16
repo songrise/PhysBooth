@@ -139,7 +139,7 @@ def probe_quality(scene):
 
 
 @_timed("meter.preflash")
-def measure_preflash(manager, layer, output, temporary, images, *, settings, state, saved_flash, ambient_cache=None):
+def measure_preflash(manager, layer, output, temporary, *, settings, state, saved_flash, ambient_cache=None):
     scene=manager.scene;signature=capture_signature(scene,state,settings,saved_flash)
     started=time.monotonic();renders=0
     selection=signature['metering_selection']
@@ -157,9 +157,9 @@ def measure_preflash(manager, layer, output, temporary, images, *, settings, sta
         if ambient_cache and ambient_cache.get('signature')==signature['nominal_camera']:
             ambient=ambient_cache['pixels']
         else:
-            ambient=_linear_pixels(manager,output,temporary,images,'preflash_ambient');renders+=1
-        with _flash_source(scene,settings['flash'],layer=layer,output=output):
-            reference=_linear_pixels(manager,output,temporary,images,'preflash_reference');renders+=1
+            ambient=_linear_pixels(manager,output,temporary,'preflash_ambient');renders+=1
+        with _flash_source(scene,settings['flash'],layer=layer,output=output,buffers=manager.buffers):
+            reference=_linear_pixels(manager,output,temporary,'preflash_reference');renders+=1
     from .camera_optics import meter_rgb
     result=evaluate_preflash(meter_rgb(scene, rgb_values(ambient)),
                             meter_rgb(scene, rgb_values(reference)),state=state,saved_flash=saved_flash,

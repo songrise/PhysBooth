@@ -5,7 +5,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from physbooth import PhysBooth, SimulationError
+from physbooth import Equipment, PhysBooth, Profiler, SimulationError
 
 
 class SessionConfigTest(unittest.TestCase):
@@ -41,6 +41,46 @@ class SessionTest(unittest.TestCase):
                 env.observe()
             self.assertEqual(closed.exception.code, "SESSION_CLOSED")
             self.assertEqual(env.reset().image.width, 96)
+
+    def test_settings_undo_and_preflight(self):
+        kit = Equipment(lens="standard_24_70_f28", filters="all", flash=True)
+        with PhysBooth(width=96, samples=1, equipment=kit) as env:
+            profile = env.attach(Profiler())
+            before = env.reset()
+            usage = env.usage
+            actions = [
+                dict(action="set_camera_mode", params=dict(mode="M")),
+                dict(action="set_iso", params=dict(iso=400)),
+                dict(action="set_shutter_speed", params=dict(speed="1/15")),
+                dict(action="set_aperture", params=dict(f_stop=4)),
+                dict(action="set_ae_lock", params=dict(locked=True)),
+                dict(action="set_white_balance", params=dict(kelvin=3200)),
+                dict(action="set_nd_filter", params=dict(stops=2)),
+                dict(action="set_diffusion_filter", params=dict(kind="black_mist", strength="1/4")),
+                dict(action="set_camera_flash", params=dict(enabled=True)),
+                dict(action="set_exposure_motion", params=dict(enabled=True, roll_delta_deg=2)),
+                dict(action="set_camera_mode", params=dict(mode="A")),
+                dict(action="set_shutter_speed", params=dict(speed="1/15")),
+            ]
+            with self.assertRaises(SimulationError) as failure:
+                env.apply(actions)
+            self.assertEqual(failure.exception.code, "EXPOSURE_MODE_CONFLICT")
+            self.assertEqual(failure.exception.action_index, len(actions) - 1)
+            self.assertTrue(failure.exception.rolled_back)
+            with self.assertRaises(SimulationError) as early:
+                env.camera.zoom(200)
+            self.assertEqual(early.exception.code, "OUT_OF_RANGE")
+            self.assertEqual(early.exception.action_index, 0)
+            self.assertTrue(early.exception.rolled_back)
+            self.assertEqual(usage, env.usage)
+            counts = profile.summary["calls"]
+            self.assertEqual(counts["state.camera_restore"], 1)
+            self.assertNotIn("state.save", counts)
+            self.assertNotIn("state.load", counts)
+            self.assertFalse((Path(env._temp.name) / "rollback.blend").exists())
+            after = env.observe()
+            self.assertEqual(before.camera, after.camera)
+            self.assertEqual(before.image.tobytes(), after.image.tobytes())
 
     def test_capture_and_rollback(self):
         with PhysBooth(width=160, samples=2, final_samples=3) as env:

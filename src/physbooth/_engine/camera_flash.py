@@ -4,7 +4,7 @@ The generic profile is illustrative radiant energy, not measured commercial
 flash calibration. No registry, persistent light object, or frame loop. TTL is resolved per capture.
 """
 from physbooth.profiling import span as _timed
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 import json
 import math
@@ -143,58 +143,96 @@ def pulse_window(flash, shutter_seconds):
 
 
 @contextmanager
-def _flash_source(scene, profile, *, layer, output):
-    """Isolate the flash with a temporary Cycles light group, not scene edits."""
+def _rig(scene, profile, buffers):
+    """One temporary, normally unpowered light group for the current exposure."""
     import bpy
-    from mathutils import Matrix
     from physbooth._engine.lighting_tools import _kelvin_to_rgb
+
     view_layer = scene.view_layers[0]
     group = view_layer.lightgroups.add(name='_A3PoseFlash_'+uuid.uuid4().hex[:12])
-    data = obj = flash_layer = denoise_node = None
-    original_links = [(link.from_socket, link.to_socket) for link in output.inputs[0].links]
+    data = obj = None
     try:
-        data = bpy.data.lights.new(group.name, 'AREA');data.energy = REFERENCE_POWER_W
-        data.shape = 'DISK';data.size = profile['source_size_m'];data.spread = math.radians(profile['beam_angle_deg'])
+        data = bpy.data.lights.new(group.name, 'AREA')
+        data.energy = 0.
+        data.shape = 'DISK'
+        data.size = profile['source_size_m']
+        data.spread = math.radians(profile['beam_angle_deg'])
         data.color = _kelvin_to_rgb(profile['color_temperature'])
-        obj = bpy.data.objects.new(group.name, data);scene.collection.objects.link(obj)
+        obj = bpy.data.objects.new(group.name, data)
+        scene.collection.objects.link(obj)
         obj.parent = scene.camera
-        obj.matrix_world = scene.camera.matrix_world.normalized() @ Matrix.Translation(profile['mount_offset_m'])
         obj.lightgroup = group.name
         bpy.context.view_layer.update()
-        # Blender builds these sockets when the Render Layers node is created.
-        flash_layer = scene.node_tree.nodes.new('CompositorNodeRLayers')
-        flash_layer.layer = layer.layer
-        socket = flash_layer.outputs.get('Combined_'+group.name)
-        if socket is None:raise RuntimeError('Cycles camera-flash light-group output is unavailable')
-        diagnostics = dict(applied=False, algorithm=None, hdr=True,
-            stage='scene_linear_flash_before_energy_scaling_and_sensor', device=None)
+        view_layer.update_render_passes()
         if scene.cycles.use_denoising:
-            # Light-group Combined outputs do not inherit beauty-pass denoising.
-            # Use the flash image alone: ambient guide passes can be at a different
-            # time/pose than this pulse. Sensor noise is introduced later.
-            denoise_node = scene.node_tree.nodes.new('CompositorNodeDenoise')
-            denoise_node.use_hdr = True
-            scene.node_tree.links.new(socket, denoise_node.inputs['Image'])
-            scene.node_tree.links.new(denoise_node.outputs['Image'], output.inputs[0])
-            from physbooth._engine.render_denoising import denoising_device
-            with denoising_device(scene) as device:
-                diagnostics.update(applied=True, algorithm='OPENIMAGEDENOISE', device=device['device'])
-                yield diagnostics
-        else:
-            scene.node_tree.links.new(socket, output.inputs[0])
-            yield diagnostics
+            buffers.flash_denoise()
+        yield obj
     finally:
-        if obj is not None:bpy.data.objects.remove(obj, do_unlink=True)
-        if data is not None and data.users == 0:bpy.data.lights.remove(data)
-        if denoise_node is not None:scene.node_tree.nodes.remove(denoise_node)
-        if flash_layer is not None:scene.node_tree.nodes.remove(flash_layer)
+        if obj is not None:
+            bpy.data.objects.remove(obj, do_unlink=True)
+        if data is not None and data.users == 0:
+            bpy.data.lights.remove(data)
         view_layer.lightgroups.remove(group)
-        for link in list(output.inputs[0].links):scene.node_tree.links.remove(link)
-        for source, destination in original_links:scene.node_tree.links.new(source, destination)
+        view_layer.update_render_passes()
+
+
+@contextmanager
+def shared_flash(buffers, profile):
+    # Deliberate motion swaps cameras. There, each pulse must retain the
+    # lifetime of its own camera, including its motion blur flags.
+    if profile is None:
+        yield
+        return
+    with _rig(buffers.scene, profile, buffers) as light:
+        buffers.flash = light
+        try:
+            yield
+        finally:
+            buffers.flash = None
+
+
+@contextmanager
+def _flash_source(scene, profile, *, layer, output, buffers):
+    import bpy
+    from mathutils import Matrix
+
+    rig = nullcontext(buffers.flash) if buffers.flash is not None else _rig(scene, profile, buffers)
+    with rig as obj:
+        obj.matrix_world = scene.camera.matrix_world.normalized() @ Matrix.Translation(profile['mount_offset_m'])
+        bpy.context.view_layer.update()
+        socket = layer.outputs.get('Combined_' + obj.lightgroup)
+        if socket is None:
+            raise RuntimeError('Cycles camera-flash light-group output is unavailable')
+        denoise_node = None
+        links = scene.node_tree.links
+        try:
+            obj.data.energy = REFERENCE_POWER_W
+            diagnostics = dict(applied=False, algorithm=None, hdr=True,
+                stage='scene_linear_flash_before_energy_scaling_and_sensor', device=None)
+            if scene.cycles.use_denoising:
+                # Light-group Combined outputs do not inherit beauty-pass denoising.
+                # Use the flash image alone: ambient guide passes can be at a different
+                # time/pose than this pulse. Sensor noise is introduced later.
+                denoise_node = buffers.flash_denoise()
+                scene.node_tree.links.new(socket, denoise_node.inputs['Image'])
+                scene.node_tree.links.new(denoise_node.outputs['Image'], output.inputs[0])
+                from physbooth._engine.render_denoising import denoising_device
+                with denoising_device(scene) as device:
+                    diagnostics.update(applied=True, algorithm='OPENIMAGEDENOISE', device=device['device'])
+                    yield diagnostics
+            else:
+                scene.node_tree.links.new(socket, output.inputs[0])
+                yield diagnostics
+        finally:
+            obj.data.energy = 0.
+            if denoise_node is not None:
+                for link in list(denoise_node.inputs['Image'].links):
+                    links.remove(link)
+            links.new(layer.outputs["Image"], output.inputs[0])
 
 
 @_timed("render.flash")
-def render_flash_frame(manager, layer, output, temporary, images, *, settings, capture_state, effective_flash=None):
+def render_flash_frame(manager, layer, output, temporary, *, settings, capture_state, effective_flash=None):
     """One additional native render for the finite pulse, no temporal frame loop."""
     from physbooth._engine.camera_capture import _linear_pixels
     from physbooth._engine.camera_motion import motion_settings, scene_time
@@ -210,9 +248,9 @@ def render_flash_frame(manager, layer, output, temporary, images, *, settings, c
     try:
         if moving:
             frame = math.floor(trigger);scene.frame_set(frame, subframe=trigger-frame);scene.camera = camera
-        with _flash_source(scene, settings['flash'], layer=layer, output=output) as denoising:
+        with _flash_source(scene, settings['flash'], layer=layer, output=output, buffers=manager.buffers) as denoising:
             with motion_settings(scene, seconds=window['pulse_overlap_seconds'] if moving else None):
-                raw = _linear_pixels(manager, output, temporary, images, 'flash', motion_blur=moving)
+                raw = _linear_pixels(manager, output, temporary, 'flash', motion_blur=moving)
         # One common sensor exposure follows: convert pulse fluence to mean radiance.
         rgb = raw[...,:3]*(window['effective_energy_j']/(REFERENCE_POWER_W*capture_state['shutter_seconds']))
         return rgb, dict(**flash, **window, fired=True, render_count=1, reference_power_w=REFERENCE_POWER_W,

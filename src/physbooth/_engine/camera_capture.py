@@ -1,7 +1,7 @@
 """Blender RGB adapter: optional shutter-linked motion, sensor response and sRGB output.
 
-Raw EXRs and metering bypass this adapter. All owned nodes, images and settings
-are restored even on error; only a small JSON configuration persists in blend.
+Raw EXRs and metering bypass this adapter. Private nodes and images live only
+in the worker and are discarded before user checkpoints.
 """
 from physbooth.profiling import span as _timed
 import json
@@ -13,6 +13,7 @@ from .camera_optics import meter_rgb
 from physbooth._engine.camera_motion import motion_settings, scene_time, shutter_frames
 
 import bpy
+from .render_buffers import read_pixels
 import numpy as np
 
 from physbooth._engine.camera_sensor import capture_settings, sensor_capture, scene_capture_settings
@@ -28,7 +29,7 @@ def configure_current_scene(settings=None):
         apply_camera_optics(scene.camera.data, capture_settings(settings))
 
 
-def _linear_pixels(manager, output, temporary, images, name, *, motion_blur=False):
+def _linear_pixels(manager, output, temporary, name, *, motion_blur=False):
     """Read exactly one unclipped render, with independent names for prepass/final."""
     output.file_slots[0].path = name + '_'
     if motion_blur:
@@ -38,19 +39,14 @@ def _linear_pixels(manager, output, temporary, images, name, *, motion_blur=Fals
     files = list(Path(temporary).glob(name + '_*.exr'))
     if len(files) != 1:
         raise RuntimeError("Camera capture requires exactly one fresh linear EXR")
-    raw = bpy.data.images.load(str(files[0]), check_existing=False)
-    images.append(raw)
-    width, height = raw.size
-    pixels = np.empty(width * height * 4, dtype=np.float32)
-    raw.pixels.foreach_get(pixels)
-    pixels = pixels.reshape(height, width, 4)
-    bpy.data.images.remove(raw)
-    images.remove(raw)
+    pixels = read_pixels(manager.buffers.load("linear", files[0]))
+    if pixels.shape[2] != 4:
+        raise RuntimeError("Expected an RGBA sensor pass")
     return pixels
 
 
 @_timed("meter.prepass")
-def _motion_meter(manager, output, temporary, images, method, cache=None, uv_point=None):
+def _motion_meter(manager, output, temporary, method, cache=None, uv_point=None):
     """Fresh bounded instantaneous meter; its caller owns the exposure trace."""
     from physbooth._engine.camera_metering import evaluate_auto_exposure
     scene = manager.scene
@@ -69,7 +65,7 @@ def _motion_meter(manager, output, temporary, images, method, cache=None, uv_poi
         scene.cycles.samples = 8
         scene.cycles.use_denoising = False
         scene.cycles.use_adaptive_sampling = False
-        pixels = _linear_pixels(manager, output, temporary, images, 'meter')
+        pixels = _linear_pixels(manager, output, temporary, 'meter')
         if cache is not None:
             from physbooth._engine.flash_metering import stationary_signature
             cache.update(pixels=pixels,signature=stationary_signature(scene))
@@ -131,7 +127,7 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
         if scene.render.engine != 'CYCLES':raise ValueError('Exposure motion requires Cycles')
     motion_diagnostics = None
     motion_request = None
-    from physbooth._engine.camera_flash import describe as describe_flash
+    from physbooth._engine.camera_flash import describe as describe_flash, shared_flash
     flash_state = describe_flash(scene)
     pre_resolve = settings["exposure_model"] == "physical" and (flash_state['enabled'] or explicit_motion or settings["motion_blur"] or read_state(scene)["mode"] in {"S","M"})
     completed = False
@@ -150,31 +146,14 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
     view = scene.view_settings
     old_view = {key: getattr(view, key) for key in ("view_transform", "look", "exposure", "gamma", "use_curve_mapping")}
     old_display = scene.display_settings.display_device
-    old_flags = dict(use_nodes=scene.use_nodes, use_compositing=scene.render.use_compositing,
+    old_flags = dict(use_compositing=scene.render.use_compositing,
                      use_sequencer=scene.render.use_sequencer,
                      use_file_extension=scene.render.use_file_extension)
-    old_nodes = {node.name for node in scene.node_tree.nodes} if scene.node_tree else set()
-    old_mutes = {node.name: node.mute for node in scene.node_tree.nodes} if scene.node_tree else {}
-    nodes = []
-    images = []
-    with tempfile.TemporaryDirectory(prefix="a3pose_sensor_") as temporary, motion_settings(scene):
+    shared_profile = settings["flash"] if flash_state["enabled"] and not explicit_motion else None
+    with (tempfile.TemporaryDirectory(prefix="a3pose_sensor_") as temporary,
+          motion_settings(scene), manager.buffers.capture_nodes(temporary) as (layer, output),
+          shared_flash(manager.buffers, shared_profile)):
         try:
-            scene.use_nodes = True
-            tree = scene.node_tree
-            # Existing file-output nodes must not emit extra uncontrolled files.
-            for node in tree.nodes:
-                if node.type == "OUTPUT_FILE":
-                    node.mute = True
-            layer = tree.nodes.new("CompositorNodeRLayers"); nodes.append(layer)
-            layer.layer = scene.view_layers[0].name
-            output = tree.nodes.new("CompositorNodeOutputFile"); nodes.append(output)
-            output.base_path = temporary
-            output.format.file_format = "OPEN_EXR"
-            output.format.color_mode = "RGBA"
-            output.format.color_depth = "32"
-            output.format.exr_codec = "ZIP"
-            output.file_slots[0].path = "sensor_"
-            tree.links.new(layer.outputs["Image"], output.inputs[0])
             scene.render.use_compositing = True
             scene.render.use_sequencer = False
             # Private EXR lookup and the returned capture path require suffixes.
@@ -187,7 +166,7 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
                         selection = _manual_meter_selection(scene, settings)
                         if not selection['available']: return None
                         method, uv = selection['method'], selection.get('uv_point')
-                    reading = _motion_meter(manager, output, temporary, images, method,
+                    reading = _motion_meter(manager, output, temporary, method,
                         cache=ambient_meter_cache if flash_state['enabled'] else None, uv_point=uv)
                     if read_state(scene)['mode'] == 'M':
                         from physbooth._engine.camera_meter_target import make_reference
@@ -209,7 +188,7 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
                 signature = capture_signature(scene,capture_state,settings,flash_state)
                 preflash_replayed = '_flash_meter_replay' in capture_state
                 flash_meter = flash_meter_boundary(capture_state,
-                    lambda: measure_preflash(manager,layer,output,temporary,images,settings=settings,
+                    lambda: measure_preflash(manager,layer,output,temporary,settings=settings,
                         state=capture_state,saved_flash=flash_state,ambient_cache=ambient_meter_cache),
                     lambda receipt: validate_receipt(receipt,signature))
                 level = flash_meter['effective_output_level']
@@ -218,12 +197,12 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
             before = time.monotonic()
             if explicit_motion:
                 pixels, flash_pixels, flash_diagnostics, motion_diagnostics = exposure_motion.render_exposure(
-                    manager, layer, output, temporary, images, request=motion_request, settings=settings, effective_flash=effective_flash)
+                    manager, layer, output, temporary, request=motion_request, settings=settings, effective_flash=effective_flash)
             elif motion:
                 with motion_settings(scene, seconds=capture_state['shutter_seconds']):
-                    pixels = _linear_pixels(manager, output, temporary, images, 'sensor', motion_blur=True)
+                    pixels = _linear_pixels(manager, output, temporary, 'sensor', motion_blur=True)
             else:
-                pixels = _linear_pixels(manager, output, temporary, images, 'sensor')
+                pixels = _linear_pixels(manager, output, temporary, 'sensor')
             timing['render_count'] += motion_diagnostics['render_count'] if explicit_motion else 1
             timing['render_seconds'] = time.monotonic() - before
             height, width = pixels.shape[:2]
@@ -237,7 +216,7 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
             if flash_state['enabled'] and not explicit_motion:
                 from physbooth._engine.camera_flash import render_flash_frame
                 before = time.monotonic()
-                flash_pixels, flash_diagnostics = render_flash_frame(manager, layer, output, temporary, images,
+                flash_pixels, flash_diagnostics = render_flash_frame(manager, layer, output, temporary,
                     settings=settings, capture_state=capture_state, effective_flash=effective_flash)
                 timing['render_count'] += 1
                 flash_diagnostics['render_seconds'] = time.monotonic()-before
@@ -278,11 +257,11 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
                     shutter_seconds=capture_state['shutter_seconds'], shutter_frames=duration,
                     shutter_position='CENTER', shutter_curve='uniform',
                     interval_frames=[center-duration/2, center+duration/2], **timing)
-            result = bpy.data.images.new("A3PoseSensorCapture", width=width, height=height, alpha=True, float_buffer=True); images.append(result)
-            result.alpha_mode = "PREMUL"
+            result = manager.buffers.display(width, height)
             result.pixels.foreach_set(pixels.reshape(-1))
             result.update()
-            scene.display_settings.display_device = "sRGB"
+            if old_display != "sRGB":
+                scene.display_settings.display_device = "sRGB"
             view.view_transform = "Standard"
             view.look = "None"
             view.exposure = 0.
@@ -305,20 +284,11 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
             elif capture_state is not None:
                 from physbooth._engine.camera_exposure import exposure_ev
                 old_view["exposure"] = exposure_ev(capture_state["shutter_seconds"], capture_state["f_stop"])
-            for image in images:
-                bpy.data.images.remove(image)
-            tree = scene.node_tree
-            if tree is not None:
-                for node in list(tree.nodes):
-                    if node in nodes or (not old_flags["use_nodes"] and node.name not in old_nodes):
-                        tree.nodes.remove(node)
-                for name, mute in old_mutes.items():
-                    tree.nodes[name].mute = mute
-            scene.use_nodes = old_flags["use_nodes"]
             scene.render.use_compositing = old_flags["use_compositing"]
             scene.render.use_sequencer = old_flags["use_sequencer"]
             scene.render.use_file_extension = old_flags["use_file_extension"]
-            scene.display_settings.display_device = old_display
+            if scene.display_settings.display_device != old_display:
+                scene.display_settings.display_device = old_display
             # Restore transform before its dependent look enumeration.
             for key, value in old_view.items():
                 setattr(view, key, value)
