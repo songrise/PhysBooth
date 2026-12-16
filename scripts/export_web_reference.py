@@ -66,7 +66,7 @@ def levels():
 
 
 def flash():
-    settings = pb.Equipment.parse(None).resolve("sony_a7_matrix")
+    settings = pb.Equipment.parse(None).resolve("full_frame")
     defaults = dict(settings["settings"]["flash"])
     defaults.update({k: settings["camera"]["flash"][k] for k in ("sync", "ttl")})
     descriptions = {
@@ -93,7 +93,7 @@ def flash():
 def kits():
     rows = []
     for name, settings in KITS.items():
-        kit = pb.Equipment.parse(name).resolve("sony_a7_matrix")
+        kit = pb.Equipment.parse(name).resolve("full_frame")
         devices = ", ".join(f"{k} ({v['type']})" for k, v in kit["devices"].items())
         lens = settings.get("lens", {})
         camera = settings.get("camera", "Session body")

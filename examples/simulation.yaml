@@ -1,6 +1,6 @@
 scene: studio
 actor: mannequin
-camera: sony_a7_matrix
+camera: full_frame
 task: composition_only
 simulation:
   sensor: true

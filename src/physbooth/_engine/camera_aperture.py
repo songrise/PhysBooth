@@ -1,9 +1,11 @@
 """Shared profile/lens aperture contract, usable without Blender.
 
 Explicit actions reject invalid apertures. Scene setup/capture adapts inherited
-optics to the configured lens, so fixed phone optics also govern DOF and photons.
+optics to the configured lens, so zoom-linked phone optics also govern DOF and photons.
 """
 import math
+
+from physbooth.optics import PHONE_LENS, linked_aperture
 
 from physbooth._engine.camera_sensor import PROFILES, capture_settings, scene_capture_settings
 
@@ -30,12 +32,21 @@ def validate_aperture(value, settings=None):
     return min(high, max(low, float(value)))
 
 
-def initial_aperture(value, settings=None):
+def initial_aperture(value, settings=None, *, focal_mm=None):
     """Adapt an inherited scene/default aperture when binding a camera profile."""
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
         raise ValueError("f_stop must be a positive finite number")
-    limits = aperture_limits(settings)
-    return float(value) if limits is None else min(limits[1], max(limits[0], float(value)))
+    config = capture_settings(settings)
+    if not config["enabled"]:
+        return float(value)
+    lens = config["lens"]
+    if lens["profile"] == PHONE_LENS:
+        if focal_mm is None:
+            focal_mm = lens["focal_length_mm"][1]
+        return linked_aperture(lens, focal_mm)
+    low, high = lens["aperture_range"]
+    return min(high, max(low, float(value)))
+
 
 
 def apply_camera_optics(data, settings=None):
@@ -50,10 +61,11 @@ def apply_camera_optics(data, settings=None):
         return data.dof.aperture_fstop
     profile = PROFILES[config["profile"]]
     dof = data.dof
-    value = initial_aperture(dof.aperture_fstop, config)
     width, height = profile.sensor_width_mm, profile.sensor_height_mm
     lo, hi = config["lens"]["focal_length_mm"]
     data.lens = min(hi, max(lo, data.lens))
+    value = initial_aperture(dof.aperture_fstop, config, focal_mm=data.lens)
+    dof.aperture_blades = config["lens"]["aperture_blades"]
     if not math.isclose(data.sensor_width, width, rel_tol=1e-6):
         data.sensor_width = width
     if not math.isclose(data.sensor_height, height, rel_tol=1e-6):
@@ -68,7 +80,7 @@ def apply_scene_aperture(scene):
     if scene.camera is None:
         return None
     dof = scene.camera.data.dof
-    value = initial_aperture(dof.aperture_fstop, scene_capture_settings(scene))
+    value = initial_aperture(dof.aperture_fstop, scene_capture_settings(scene), focal_mm=scene.camera.data.lens)
     if abs(dof.aperture_fstop - value) > 1e-7:
         dof.aperture_fstop = value
     return value
@@ -82,6 +94,8 @@ def aperture_guidance(settings=None):
     low, high = limits
     profile = PROFILES[config["profile"]]
     sensor = f"Sensor {profile.sensor_width_mm:g} × {profile.sensor_height_mm:g} mm. Focal lengths are actual lens millimetres, not full-frame equivalents."
+    if config["lens"]["profile"] == PHONE_LENS:
+        return f"Camera/lens: phone zoom. Aperture follows focal length automatically (2.125 mm at f/2.4 to 4.25 mm at f/1.8). {sensor}"
     if low == high:
         return f"Camera/lens: {config['profile']}, fixed aperture f/{low:g}. Aperture cannot be adjusted; use ISO, exposure compensation and metering. {sensor}"
     return f"Camera/lens: {config['profile']}, adjustable aperture f/{low:g}–f/{high:g} (inclusive). {sensor}"
@@ -94,4 +108,6 @@ def camera_guidance(settings=None):
     cap=capabilities(config);lo,hi=cap['focal_length_mm']
     focal=f'fixed {lo:g} mm' if lo==hi else f'{lo:g}–{hi:g} mm'
     handheld = (' When shooting handheld, camera unsteadiness may soften fine detail.' if config['handheld_blur'] else ' The camera is supported and steady.')
+    if cap.get("aperture_coupled_to_zoom"):
+        return aperture_guidance(config)+handheld+f" Focal length: {focal}. A calculates shutter. M holds shutter. ISO remains manual."
     return aperture_guidance(config)+handheld+f" Focal length: {focal}. Modes: {', '.join(cap['modes'])}. Manual shutter choices: {', '.join(cap['shutter_speeds'])}. Mode and AE-L are independent. A calculates shutter; S calculates aperture; M holds both. ISO remains manual."

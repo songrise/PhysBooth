@@ -11,6 +11,9 @@ from pathlib import Path
 
 from PIL import Image
 
+from .optics import PHONE_LENS, phone_ratio
+from .white_balance import NEUTRAL_K
+
 _ANTIALIAS_SCALE = 4
 
 
@@ -72,6 +75,8 @@ def readout_labels(state):
     )
     focal_interval = state.get("focal_length_exposure_mm")
     lens_label = f"{focal:g} mm" if _numeric(focal) else "LENS —"
+    if state.get("lens_profile") == PHONE_LENS and _numeric(focal):
+        lens_label = f"{phone_ratio(focal):.3g}× ({focal:g} mm)"
     if (
         isinstance(focal_interval, (list, tuple))
         and len(focal_interval) == 2
@@ -213,6 +218,17 @@ def _draw_compact(canvas, scale, camera_state, *, measure_only=False):
         ("iso", "ISO " + labels["iso"]),
         ("lens", labels["lens"]),
     ]
+    wb = camera_state.get("white_balance") or {}
+    if wb.get("mode") == "auto":
+        items.append(("wb", "AWB"))
+    elif wb.get("kelvin") and wb["kelvin"] != NEUTRAL_K:
+        items.append(("wb", f"{wb['kelvin']}K"))
+    if camera_state.get("nd_stops"):
+        items.append(("nd", f"ND{camera_state['nd_stops']}"))
+    mist = camera_state.get("diffusion_filter")
+    if mist:
+        label = "BM" if mist["kind"] == "black_mist" else "WM"
+        items.append(("mist", label + " " + mist["strength"]))
     if labels["ev"]:
         items.append(("ev", labels["ev"]))
     if labels["ael"]:
@@ -280,7 +296,7 @@ def _draw_compact(canvas, scale, camera_state, *, measure_only=False):
         if animated_lens
         else ("lens", "focus", "meter", "ev", "ael")
     )
-    removable_items = tuple(key for key in removable_items if key != "focus")
+    removable_items = ("wb",) + tuple(key for key in removable_items if key != "focus")
     if keep_meter:
         removable_items = tuple(key for key in removable_items if key != "meter")
     for removable in removable_items:
@@ -297,6 +313,9 @@ def _draw_compact(canvas, scale, camera_state, *, measure_only=False):
     if row_width() > width - 2 * margin and animated_lens:
         # Tiny thumbnails still prioritize legible core exposure controls.
         items = [item for item in items if item[0] != "lens"]
+    for key in ("mist", "nd"):
+        if row_width() > width - 2 * margin:
+            items = [item for item in items if item[0] != key]
     focus_wrap = bool(row_width() > width - 2 * margin)
     if focus_wrap:
         items = [item for item in items if item[0] != "focus"]

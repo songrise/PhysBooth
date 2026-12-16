@@ -5,6 +5,7 @@ relative to renderer RGB, not a measured lux/second calibration. AEL locks a
 meter reference, independently of compensation and the manually selected ISO.
 """
 from copy import deepcopy
+from physbooth import white_balance
 import json
 import math
 from pathlib import Path
@@ -60,6 +61,7 @@ def limits(scene):
 
 def default_state(mode='A'):
     return dict(version=2, mode=mode, ae_lock_enabled=False, iso=100,
+                nd_stops=0, diffusion_filter=None, white_balance=white_balance.neutral(),
                 shutter_seconds=REFERENCE_SECONDS, f_stop=REFERENCE_F_STOP,
                 exposure_compensation_ev=0., metered_ev100=None, locked_ev100=None,
                 exposure_error_ev=0., meter_provenance="unmetered")
@@ -68,7 +70,10 @@ def default_state(mode='A'):
 def validate_state(value):
     if not isinstance(value,dict) or value.get('version')!=2:
         raise ValueError('Unsupported exposure state; expected camera-mode contract v2')
+    from physbooth.optics import filter_state
     state=deepcopy(value)
+    state.update(filter_state(state))
+    state["white_balance"] = white_balance.setting(state.get("white_balance", white_balance.neutral()))
     if state.get('mode') not in ('A','S','M') or type(state.get('ae_lock_enabled')) is not bool:
         raise ValueError('Explicit camera mode and ae_lock_enabled are required')
     validate_iso(state['iso'])
@@ -156,6 +161,21 @@ def resolve_scene(scene, *, meter_ev100=None):
                   shutter_min_seconds=cfg['shutter_min_seconds'],shutter_max_seconds=cfg['shutter_max_seconds'],
                   aperture_range=cfg['lens']['aperture_range'])
     return write_state(scene,state)
+
+
+def set_filters(scene, **changes):
+    from physbooth.optics import check_filters
+    from .camera_sensor import scene_capture_settings
+    state = read_state(scene)
+    active = check_filters({**state, **changes}, scene_capture_settings(scene)["filters"])
+    # Cached readings are through the lens. Shift a recent reading by the
+    # exact ND delta, but never replace a locked reference or force a render.
+    if state["metered_ev100"] is not None:
+        state["metered_ev100"] += state["nd_stops"] - active["nd_stops"]
+    state.update(active)
+    write_state(scene, state)
+    resolve_scene(scene)
+    return active
 
 
 def set_ae_lock(scene, locked):
@@ -309,6 +329,11 @@ def capture_boundary(scene, *, meter_reading=None):
     f_stop = float(scene.camera.data.dof.aperture_fstop)
     event = _next("capture")
     if event is not None:
+        from physbooth.optics import filter_state
+        if event["state"].get("white_balance") != read_state(scene)["white_balance"]:
+            raise ValueError("Replay white balance mismatch")
+        if filter_state(event["state"]) != filter_state(read_state(scene)):
+            raise ValueError("Replay optical filter mismatch")
         if event.get('camera_flash') != (flash if flash['available'] else None):
             raise ValueError('Replay camera flash mismatch')
         if event["state"].get("mode") != read_state(scene)["mode"]:

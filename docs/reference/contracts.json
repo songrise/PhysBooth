@@ -871,6 +871,74 @@
     "signature": "env.planner.camera.set_mode(mode)",
     "title": "set_camera_mode"
   },
+  "camera/set_diffusion_filter": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "kind": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str"
+      },
+      "strength": {
+        "default": "None",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str | None"
+      }
+    },
+    "requires": [
+      "exposure.diffusion"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "else": {
+        "required": [
+          "strength"
+        ]
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "off"
+          }
+        }
+      },
+      "properties": {
+        "kind": {
+          "enum": [
+            "off",
+            "black_mist",
+            "white_mist"
+          ],
+          "type": "string"
+        },
+        "strength": {
+          "enum": [
+            "1/8",
+            "1/4",
+            "1/2",
+            "1"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "then": {
+        "not": {
+          "required": [
+            "strength"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_diffusion_filter(kind: str, strength: str | None = None)",
+    "title": "set_diffusion_filter"
+  },
   "camera/set_exposure_motion": {
     "aliases": {},
     "devices": [],
@@ -939,6 +1007,49 @@
     "signature": "env.planner.camera.set_iso(iso)",
     "title": "set_iso"
   },
+  "camera/set_nd_filter": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "stops": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "int"
+      }
+    },
+    "requires": [
+      "exposure.nd"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "stops": {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stops"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_nd_filter(stops: int)",
+    "title": "set_nd_filter"
+  },
   "camera/set_shutter_speed": {
     "aliases": {},
     "devices": [],
@@ -969,6 +1080,72 @@
     },
     "signature": "env.planner.camera.set_shutter_speed(speed)",
     "title": "set_shutter_speed"
+  },
+  "camera/set_white_balance": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "kelvin": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": "int | None"
+      },
+      "mode": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": "str | None"
+      }
+    },
+    "requires": [
+      "isp.white_balance"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "description": "Use kelvin alone for manual WB (higher warms the image), or mode=auto alone.",
+      "else": {
+        "required": [
+          "kelvin"
+        ]
+      },
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "auto"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "properties": {
+        "kelvin": {
+          "maximum": 10000,
+          "minimum": 2500,
+          "type": "integer"
+        },
+        "mode": {
+          "enum": [
+            "auto",
+            "manual"
+          ],
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [],
+      "then": {
+        "not": {
+          "required": [
+            "kelvin"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "signature": "env.planner.camera.set_white_balance(*, kelvin: int | None = None, mode: str | None = None)",
+    "title": "set_white_balance"
   },
   "camera/tilt": {
     "aliases": {},

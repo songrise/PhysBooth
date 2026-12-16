@@ -7,7 +7,8 @@ from pathlib import Path
 DOMAINS = {
     "actor": "placement pose hands gaze",
     "camera": "position orientation focal_length focus",
-    "exposure": "mode aperture shutter iso metering compensation",
+    "isp": "white_balance",
+    "exposure": "mode aperture shutter iso metering compensation nd diffusion",
     "lighting": "deployment placement power temperature modifiers",
     "flash": "power sync ttl",
     "motion": "zoom pan tilt roll",
@@ -25,10 +26,10 @@ PRESETS = {
     "composition_only": (FRAMING, EXPOSE),
     "viewpoint_only": (FRAMING[:2], EXPOSE),
     "exposure_only": (("exposure",), ()),
-    "camera_only": (("camera", "exposure", "motion"), ()),
+    "camera_only": (("camera", "exposure", "isp", "motion"), ()),
     "lighting_only": (("lighting",), ()),
-    "lighting_exposure": (("lighting", "exposure", "flash", "motion"), ()),
-    "available_light": (("actor", "camera", "exposure", "motion"), ()),
+    "lighting_exposure": (("lighting", "exposure", "isp", "flash", "motion"), ()),
+    "available_light": (("actor", "camera", "exposure", "isp", "motion"), ()),
     "joint": (tuple(DOMAINS), ()),
 }
 

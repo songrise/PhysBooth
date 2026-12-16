@@ -418,6 +418,18 @@ class PhotographerAPI:
         )
         return self._post_move()
 
+    def _post_zoom(self, cfg):
+        from physbooth.optics import linked_aperture
+        from .camera_exposure import resolve_scene
+        camera = self.composed_manager.camera_wrapper
+        aperture = linked_aperture(cfg["lens"], camera.camera_data.lens)
+        if aperture is not None:
+            # Update DOF and the wrapper before autofocus or a batched meter can run.
+            camera.camera_data.dof.aperture_fstop = aperture
+            resolve_scene(self.composed_manager.scene_manager.scene)
+            camera.sync()
+        return self._post_move()
+
     def zoom(self, focal_length: float) -> dict:
         """
         Change the camera's focal length without moving it (optical zoom).
@@ -436,7 +448,7 @@ class PhotographerAPI:
         cfg=scene_capture_settings(self.composed_manager.scene_manager.scene)
         if cfg['enabled']:validate_focal(focal_length,cfg,adjustable=True)
         self.composed_manager.camera_wrapper.zoom(focal_length, apply=True)
-        return self._post_move()
+        return self._post_zoom(cfg)
 
     def dolly_zoom(self, focal_length: float, subject: str = "full_body") -> dict:
         """
@@ -471,7 +483,7 @@ class PhotographerAPI:
         self.composed_manager.camera_wrapper.dolly_zoom(
             focal_length, target_pos, apply=True, physical=self._use_physical_camera
         )
-        return self._post_move()
+        return self._post_zoom(cfg)
 
     def orbit(
         self, direction: str, degree: float, subject: str = "full_body"
@@ -720,8 +732,9 @@ class PhotographerAPI:
         scene = self.composed_manager.scene_manager.scene
         from physbooth._engine.camera_exposure import physical_enabled, read_state
         cfg=scene_capture_settings(scene)
-        if cfg['enabled'] and cfg['lens']['aperture_range'][0]==cfg['lens']['aperture_range'][1]:
-            raise ValueError('This lens has fixed aperture')
+        from .camera_controls import capabilities
+        if cfg['enabled'] and not capabilities(cfg)['adjustable_aperture']:
+            raise ValueError('This lens has no independent aperture control')
         if physical_enabled(scene) and read_state(scene)['mode']=='S':raise ValueError('Aperture is automatic in S mode')
         f_stop = validate_aperture(f_stop, scene_capture_settings(scene))
         self.composed_manager.camera_wrapper.set_aperture(f_stop, apply=True)
@@ -730,6 +743,31 @@ class PhotographerAPI:
         if physical_enabled(scene):
             resolve_scene(scene)
         return {"camera_state": self.composed_manager.camera_wrapper.get_state_dict()}
+
+    def _set_filters(self, **changes):
+        from .camera_exposure import set_filters
+        result = set_filters(self.composed_manager.scene_manager.scene, **changes)
+        self.composed_manager.camera_wrapper.sync()
+        return result
+
+    def set_white_balance(self, **params):
+        from physbooth.white_balance import setting
+        from .camera_sensor import scene_capture_settings
+        from .camera_exposure import read_state, write_state
+        scene = self.composed_manager.scene_manager.scene
+        if not scene_capture_settings(scene)["isp"]["enabled"]:
+            raise ValueError("White balance requires the ISP")
+        state = read_state(scene)
+        state["white_balance"] = setting(params)
+        write_state(scene, state)
+        return {"white_balance": state["white_balance"]}
+
+    def set_nd_filter(self, stops):
+        return self._set_filters(nd_stops=stops)
+
+    def set_diffusion_filter(self, kind, strength=None):
+        mist = None if kind == "off" else dict(kind=kind, strength=strength)
+        return self._set_filters(diffusion_filter=mist)
 
     def set_iso(self, iso: int = 100) -> dict:
         """Select a standard one-third-stop ISO100–12800 gain setting.

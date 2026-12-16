@@ -9,6 +9,7 @@ from pathlib import Path
 import tempfile
 import time
 
+from .camera_optics import meter_rgb
 from physbooth._engine.camera_motion import motion_settings, scene_time, shutter_frames
 
 import bpy
@@ -72,7 +73,7 @@ def _motion_meter(manager, output, temporary, images, method, cache=None, uv_poi
         if cache is not None:
             from physbooth._engine.flash_metering import stationary_signature
             cache.update(pixels=pixels,signature=stationary_signature(scene))
-        return evaluate_auto_exposure(pixels, method, uv_point)
+        return evaluate_auto_exposure(meter_rgb(scene, pixels), method, uv_point)
     finally:
         for key, value in old.items():
             setattr(render, key, value)
@@ -98,7 +99,7 @@ def _manual_meter_reading(scene, pixels, settings):
     from physbooth._engine.camera_meter_target import make_reference
     selection = _manual_meter_selection(scene, settings)
     if not selection['available']: return None
-    reading = evaluate_auto_exposure(pixels, selection['method'], selection.get('uv_point'))
+    reading = evaluate_auto_exposure(meter_rgb(scene, pixels), selection['method'], selection.get('uv_point'))
     state = read_state(scene)
     explicit = state.get('ae_lock_enabled') and (state.get('meter_reference') or {}).get('origin') == 'explicit'
     reading['meter_reference'] = state['meter_reference'] if explicit else make_reference(scene, selection['method'], selection.get('uv_point'))
@@ -228,7 +229,7 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
             height, width = pixels.shape[:2]
             if settings["exposure_model"] == "physical" and not pre_resolve:
                 capture_state = capture_boundary(scene, meter_reading=lambda: evaluate_auto_exposure(
-                    pixels, settings["auto_exposure_metering"]))
+                    meter_rgb(scene, pixels), settings["auto_exposure_metering"]))
             if not explicit_motion and capture_state is not None and capture_state['mode']=='M':
                 from physbooth._engine.camera_exposure import finalize_manual_meter
                 capture_state=finalize_manual_meter(scene,capture_state,
@@ -241,37 +242,18 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
                 timing['render_count'] += 1
                 flash_diagnostics['render_seconds'] = time.monotonic()-before
                 timing['render_seconds'] += flash_diagnostics['render_seconds']
-            # Bound photon/noise intermediates to 128 rows, especially for
-            # native 4K captures. One seeded stream spans all strips.
+            # The lens PSF spans rows, even when ISP and handheld shake are off.
+            # The sensor readout itself still processes bounded strips.
             from physbooth._engine.camera_handheld import optical_state
             sensor_state = dict(capture_state or {}, **optical_state(scene.camera.data, scene, width))
-            rng = np.random.default_rng(settings["seed"])
-            fractions = {"saturated_channel_fraction": 0., "low_snr_channel_fraction": 0.,
-                         "expected_photoelectrons_mean": 0.}
-            if not settings['sensor']:
-                # The exposure-only path has no sensor statistics to aggregate.
-                fractions = {}
-            if settings['isp']['enabled'] or settings['handheld_blur'] or flash_pixels is not None:
-                # Blender buffers are bottom-up. Define RGGB on the displayed
-                # top-left grid; spatial processing spans the full frame.
-                frame = pixels[::-1]
-                alpha = frame[...,3:4]
-                rgb = np.divide(frame[...,:3],alpha,out=np.zeros_like(frame[...,:3]),where=alpha > 1e-8)
-                captured, diagnostics = sensor_capture(rgb,exposure_ev=old_view['exposure'],settings=settings,capture_state=sensor_state,_rng=rng,
-                    flash_rgb=flash_pixels[::-1] if flash_pixels is not None else None,
-                    flash_time_window=flash_diagnostics.get('handheld_time_window'))
-                frame[...,:3] = captured*alpha
-            else:
-                for top in range(0, height, 128):
-                    strip = pixels[top:top+128]
-                    alpha = strip[..., 3:4]
-                    # The render EXR is premultiplied. Alpha is not underexposure.
-                    rgb = np.divide(strip[..., :3], alpha, out=np.zeros_like(strip[..., :3]), where=alpha > 1e-8)
-                    captured, diagnostics = sensor_capture(rgb, exposure_ev=old_view["exposure"], settings=settings, capture_state=capture_state, _rng=rng)
-                    strip[..., :3] = captured * alpha
-                    for key in fractions:
-                        fractions[key] += diagnostics[key] * len(strip) / height
-                diagnostics.update(fractions)
+            frame = pixels[::-1]
+            alpha = frame[..., 3:4]
+            rgb = np.divide(frame[..., :3], alpha, out=np.zeros_like(frame[..., :3]), where=alpha > 1e-8)
+            captured, diagnostics = sensor_capture(
+                rgb, exposure_ev=old_view["exposure"], settings=settings, capture_state=sensor_state,
+                flash_rgb=flash_pixels[::-1] if flash_pixels is not None else None,
+                flash_time_window=flash_diagnostics.get("handheld_time_window"))
+            frame[..., :3] = captured * alpha
             diagnostics["simulation"] = dict(
                 sensor=settings["sensor"], noise=settings["noise"], isp=settings["isp"]["enabled"],
                 handheld_blur=settings["handheld_blur"], motion_blur=settings["motion_blur"],

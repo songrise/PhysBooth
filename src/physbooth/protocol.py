@@ -4,6 +4,9 @@ import json
 import math
 import threading
 
+from .optics import MIST, STRENGTHS
+from . import white_balance
+
 VERSION = 1
 MAX_LINE = 1 << 20
 
@@ -24,6 +27,9 @@ _FIELDS = {
     "set_subject_gaze_to_camera": "",
     "set_camera_mode": "mode",
     "set_iso": "iso",
+    "set_white_balance": "mode? kelvin?",
+    "set_nd_filter": "stops",
+    "set_diffusion_filter": "kind strength?",
     "set_aperture": "f_stop",
     "set_shutter_speed": "speed",
     "set_ae_lock": "locked",
@@ -55,6 +61,14 @@ VECTORS = {"position": 3, "rotation_euler": 3, "uv_point": 2, "screen_pos_2d": 2
 
 
 def _field(key):
+    if key == "kelvin":
+        return dict(type="integer", minimum=white_balance.MIN_K, maximum=white_balance.MAX_K)
+    if key == "stops":
+        return dict(type="integer", enum=list(range(11)))
+    if key == "kind":
+        return dict(type="string", enum=["off", *MIST])
+    if key == "strength":
+        return dict(type="string", enum=list(STRENGTHS))
     if key in BOOL:
         return {"type": "boolean"}
     if key in TEXT:
@@ -126,7 +140,7 @@ def _field(key):
 
 def action_schemas():
     """Return fresh JSON Schema parameter definitions, indexed by wire action."""
-    return {
+    specs = {
         action: {
             "type": "object",
             "additionalProperties": False,
@@ -134,9 +148,24 @@ def action_schemas():
                 k.rstrip("?"): _field(k.rstrip("?")) for k in fields.split()
             },
             "required": [k for k in fields.split() if not k.endswith("?")],
+            **({
+                "if": {"properties": {"kind": {"const": "off"}}},
+                "then": {"not": {"required": ["strength"]}},
+                "else": {"required": ["strength"]},
+            } if action == "set_diffusion_filter" else {}),
         }
         for action, fields in _FIELDS.items()
     }
+
+    wb = specs["set_white_balance"]
+    wb["properties"]["mode"]["enum"] = ["auto", "manual"]
+    wb.update({
+        "description": "Use kelvin alone for manual WB (higher warms the image), or mode=auto alone.",
+        "if": {"required": ["mode"], "properties": {"mode": {"const": "auto"}}},
+        "then": {"not": {"required": ["kelvin"]}},
+        "else": {"required": ["kelvin"]},
+    })
+    return specs
 
 
 def number(x):
@@ -210,6 +239,10 @@ def validate(actions, specs=None):
             raise ValueError(
                 f"Invalid arguments for {name}. Allowed fields: {list(spec['properties'])}"
             )
+        if name == "set_white_balance":
+            white_balance.setting(args)
+        if name == "set_diffusion_filter" and (args["kind"] == "off") == ("strength" in args):
+            raise ValueError("Specify strength only when fitting a diffusion filter")
         for key, value in args.items():
             if not _valid(value, spec["properties"][key]):
                 raise ValueError(f"Invalid {name}.{key}")

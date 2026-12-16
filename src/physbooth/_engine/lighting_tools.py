@@ -1,4 +1,5 @@
 import bpy
+from physbooth.white_balance import illuminant_rgb as _kelvin_to_rgb
 import json
 import math
 import re
@@ -604,38 +605,6 @@ class LightOperators:
         if apply:
             light_wrapper.apply()
         return light_wrapper
-
-
-def _kelvin_to_rgb(temperature):
-    """
-    Convert a color temperature in Kelvin to an approximate (r, g, b) tuple
-    with channel values in [0, 1]. Uses Tanner Helland's algorithm.
-    """
-    temp = max(1000, min(40000, temperature)) / 100.0
-
-    # Red
-    if temp <= 66:
-        r = 1.0
-    else:
-        r = 329.698727446 * ((temp - 60) ** -0.1332047592) / 255.0
-
-    # Green
-    if temp <= 66:
-        g = (99.4708025861 * math.log(temp) - 161.1195681661) / 255.0
-    else:
-        g = 288.1221695283 * ((temp - 60) ** -0.0755148492) / 255.0
-
-    # Blue
-    if temp >= 66:
-        b = 1.0
-    elif temp <= 19:
-        b = 0.0
-    else:
-        b = (138.5177312231 * math.log(temp - 10) - 305.0447927307) / 255.0
-
-    return (max(0.0, min(1.0, r)),
-            max(0.0, min(1.0, g)),
-            max(0.0, min(1.0, b)))
 
 
 class LightWrapper:

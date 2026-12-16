@@ -81,7 +81,7 @@ class PhysBooth:
         scene="studio",
         *,
         actor="mannequin",
-        camera="sony_a7_matrix",
+        camera="full_frame",
         equipment=None,
         simulation=None,
         task="joint",
@@ -126,13 +126,17 @@ class PhysBooth:
         if device not in {"cpu", "gpu", "cuda"}:
             raise ValueError("device must be cpu, gpu or cuda")
         if camera not in PROFILES:
-            raise ValueError("Unknown camera profile")
+            raise ValueError(f"Unknown camera body {camera!r}. Choose from {PROFILES}")
         self._simulation = SimulationConfig.parse(
             simulation, handheld_blur=handheld_blur, motion_blur=motion_blur
         )
         self.equipment = Equipment.parse(equipment)
         kit = self.equipment.resolve(camera)
         kit["settings"] = self._simulation.capture_settings(kit["settings"])
+        if not self._simulation.isp:
+            if "white_balance" in kit["initial"]:
+                raise ValueError("Initial white balance requires simulation.isp=True")
+            kit["camera"].pop("white_balance", None)
         self._task = Task.parse(task)
         obs = ObservationPolicy(observation)
         if initial_state is None:
@@ -316,7 +320,8 @@ class PhysBooth:
             None
             if eq.unrestricted
             else dict(
-                camera=eq.camera, lens=eq.lens, flash=eq.flash, lights=eq.inventory()
+                camera=eq.camera, lens=eq.lens, filters=eq.filters,
+                flash=eq.flash, lights=eq.inventory()
             )
         )
         # Only explicit host camera overrides use a raw Blender name.

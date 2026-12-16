@@ -88,6 +88,8 @@ def capture_signature(scene, state, settings, saved_flash):
                 exposure={key:state[key] for key in ('mode','iso','shutter_seconds','f_stop','exposure_compensation_ev')},
                 metering_method=settings['auto_exposure_metering'],
                 requested_flash=deepcopy(saved_flash), profile=deepcopy(settings['flash']))
+    from physbooth.optics import filter_state
+    result["optics"] = dict(lens=settings["lens"], **filter_state(state))
     result['metering_selection'] = camera_meter_selection(scene, state, settings)
     return result
 
@@ -158,7 +160,9 @@ def measure_preflash(manager, layer, output, temporary, images, *, settings, sta
             ambient=_linear_pixels(manager,output,temporary,images,'preflash_ambient');renders+=1
         with _flash_source(scene,settings['flash'],layer=layer,output=output):
             reference=_linear_pixels(manager,output,temporary,images,'preflash_reference');renders+=1
-    result=evaluate_preflash(ambient,reference,state=state,saved_flash=saved_flash,
+    from .camera_optics import meter_rgb
+    result=evaluate_preflash(meter_rgb(scene, rgb_values(ambient)),
+                            meter_rgb(scene, rgb_values(reference)),state=state,saved_flash=saved_flash,
                             profile=settings['flash'],method=selection['method'],uv_point=selection.get('uv_point'))
     result.update(version=2,ttl_applied=bool(saved_flash['ttl_enabled']),signature=signature,render_count=renders,render_seconds=time.monotonic()-started,
                   probe_samples=8,ambient_prepass_reused=renders==1)

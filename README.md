@@ -1,4 +1,4 @@
-# PhysBooth 0.2.5
+# PhysBooth 0.3.0
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 
@@ -88,6 +88,92 @@ A dictionary, YAML or JSON file also works. Try `PhysBooth.from_config("examples
 
 Setting `sensor=False` disables noise and ISP automatically. Explicitly enabling either in this mode raises an error. Metering, optical effects, flash and intentional camera motion stay available. The previous top-level `handheld_blur` and `motion_blur` keywords still work. Conflicting values in the two forms raise an error.
 
+### White balance
+
+With the ISP enabled, manual 6500 K preserves the default color response. For a
+different starting point, set `Equipment(camera={"initial": {"white_balance": {"kelvin": 4500}}})`.
+After reset, use the planner's live schemas to check permission.
+
+```python
+p = env.planner
+if "set_white_balance" in p.action_schemas():
+    print(p.capabilities["camera"]["white_balance"])
+    p.camera.set_white_balance(kelvin=4200)
+    fixed = p.observe()
+    p.camera.set_white_balance(mode="auto")
+    print(p.observe().camera.get("white_balance"))
+```
+
+The independent permission `isp.white_balance` is included in `joint`, `camera_only`,
+`lighting_exposure` and `available_light`. A higher manual setting (2500–10000 K)
+warms the picture. Automatic WB estimates a global temperature from the current
+Bayer readout, falling back to 6500 K when too few valid samples remain.
+A dominant color can bias the estimate. Only the ISP gains change. Metering,
+scene lights and collected charge stay unchanged. Photographic observations
+report the applied value. The viewfinder shows AWB or a non-default manual value
+when space permits.
+
+### Camera bodies, lenses and filters
+
+Choose `full_frame` (default), `aps_c` or `smartphone`. Each body supports
+MULTI and SPOT metering. Full frame starts with MULTI and the other bodies
+start with SPOT. Pass a `metering` list to choose the initial method first
+and limit the available methods. After reset, inspect
+`env.capabilities["camera"]["body"]` for the active body.
+
+Select a lens independently of the camera body. The default `generic_zoom` retains
+10–200 mm and f/1.4–22 on both larger sensor formats. Other simulated lenses are
+`standard_24_70_f28`, `prime_35_f18` and `prime_50_f14`. The phone requires its
+integrated `phone_dual_zoom` lens. A mapping such as
+`lens={"profile": "standard_24_70_f28", "focal_length_mm": [35, 50]}`
+restricts a lens further. Focal lengths are actual millimetres.
+
+For `Equipment(camera="smartphone")`, use `env.camera.zoom(2.125)` for 0.5×,
+`env.camera.zoom(3.1875)` for 0.75× or `env.camera.zoom(4.25)` for 1× (default).
+The phone approximates both cameras with one sensor and a continuous zoom.
+The aperture follows the focal length from f/2.4 to f/1.8. The 13–26 mm
+equivalent range is read-only.
+
+```python
+from physbooth import Equipment, PhysBooth
+
+kit = Equipment(camera={"body": "full_frame", "metering": ["multi", "spot"]},
+                lens="standard_24_70_f28",
+                filters=["nd", "black_mist", "white_mist"])
+with PhysBooth(equipment=kit, task="lighting_exposure") as env:
+    original = env.reset()
+    print(env.capabilities["camera"]["filters"])
+    env.camera.set_nd_filter(stops=3)
+    env.camera.set_diffusion_filter("black_mist", "1/4")
+    shot = env.shoot()
+    env.camera.set_diffusion_filter("off")
+    env.camera.set_nd_filter(0)
+```
+
+`filters=None` supplies no filters. Use `"all"` or a list of names to equip them.
+An equipped filter starts off. Task permissions `exposure.nd` and
+`exposure.diffusion` control the corresponding actions independently. One ND
+and one diffusion filter can be fitted together. Their settings survive captures,
+task transitions, checkpoints and replay. The viewfinder marks fitted filters
+with ND, BM or WM. Photographic metadata reports `lens_profile`, `nd_stops`
+and `diffusion_filter`. Clean photos contain no overlays.
+
+Every lens has a normalized, spatially invariant point spread function (PSF).
+The core approximates diffraction at 550 nm and an aberration term that falls
+with the square of the aperture ratio. Broad wings model weak scattering.
+Mist adds a second normalized scatter kernel at 1/8, 1/4, 1/2 or 1 strength.
+White mist spreads more light into distant shadows than black mist. The
+coefficients are illustrative, without manufacturer calibration. Cycles still
+handles geometric defocus. The PSF acts on scene-linear light before clipping,
+sensor noise and Bayer sampling, including with the sensor or ISP disabled.
+Its pixel scale follows the internal render grid, so small diffraction changes
+may be imperceptible in low-resolution previews.
+
+ND transmits `2**(-stops)` of ambient and flash light for 1–10 whole stops.
+Both filters affect spot, multi and TTL metering. Unlocked automatic exposure
+can compensate within the lens and shutter limits. AE lock retains the stored
+meter reference. Removing filters restores the bare lens PSF.
+
 ## Task control
 
 Run `python examples/task_switch.py` to try a staged session and a constrained one-light experiment. The [single-light YAML file](examples/single_light.yaml) specifies the initial pose of the light, its power range and the fixed exposure. Load it with `PhysBooth.from_config("examples/single_light.yaml")`. The [task guide](docs/tasks.zh.md) lists all ten presets, field permissions and usage counters.
@@ -136,7 +222,7 @@ Starting with 0.1.3, remove `Budget` imports and move any `budget` entries from 
 
 - Call `reset()` to start a fresh session and get its first observation. Read `env.capabilities` for Blender version, device, lens limits, actor type and joint names. `observe()` uses preview samples. `shoot()` uses final samples. Both return an `Observation` with a Pillow RGB `image`, a filtered `camera` dictionary and `results`.
 - Use `env.camera`, `env.lighting` and `env.actor` for [single commands](src/physbooth/controls.py). For example, `env.camera.meter_uv((.5, .6), adjust_exposure=False)` reads a spot. `meter_spot(uv)` and `meter_matrix()` request exposure adjustment and lock. Screen UVs use the lower-left origin. Lens lengths are in mm, distances in meters and camera angles in degrees.
-- `physbooth.action_schemas()` returns JSON parameter schemas for 33 actions. Send a list of up to 128 action objects via `apply()` for receipts or `step()` for receipts with a preview. The worker checks device and rig constraints. No planner stage, reward, model call or Judge is imposed.
+- `physbooth.action_schemas()` returns JSON parameter schemas for all supported actions. Send a list of up to 128 action objects via `apply()` for receipts or `step()` for receipts with a preview. The worker checks device and rig constraints. No planner stage, reward, model call or Judge is imposed.
 - `PhysBooth(timeout=300)` sets the Blender socket timeout in seconds. Use a positive finite number within the platform limit, or `None` for blocking I/O. The optional SMPLest-X request and startup timeouts require positive finite seconds.
 - Pass the opaque string returned by `save_state()` unchanged to `restore_state()` or `release_state()`. A malformed handle raises `ValueError` locally. A correctly formatted handle that has expired raises `SimulationError` with code `INVALID_ACTION`.
 - Each nonempty batch uses one private rollback file. Invalid schemas fail before execution. On an execution error check `SimulationError.rolled_back`. A lost worker has an unknown action outcome. Call `reset()` to start over. Checkpoints are full Blender snapshots, local to the session and potentially large. Group actions, release unneeded handles and use a context manager. Closing or resetting discards private files. Save photographs separately. Seeded GPU renders can still vary slightly.
@@ -155,7 +241,7 @@ print(choices.initial_viewports, choices.lighting_conditions)
 start = "near_windows" if "near_windows" in choices.initial_viewports else "default"
 with PhysBooth("american_classroom", initial_viewport=start,
                lighting_condition=choices.lighting_condition,
-               camera="sony_a7_matrix") as env:
+               camera="full_frame") as env:
     first = env.reset()
     print(first.scene_options)  # also available as env.planner.scene_options
 ```
@@ -238,6 +324,10 @@ Version 0.2.1 adds [staging events and profiling](docs/staging.md#staging-logs-a
 
 ## Replay and offline comparison
 
+Replay requires a matching SDK version. Use the original SDK checkout to
+replay 0.2.5 recordings. Version 0.3.0 includes the lens model and filter
+inventory in the equipment checksum and records the active filters per frame.
+
 A session can be replayed from a closed recording. For a small CPU example using only the bundled studio, run from the checkout with a new destination each time.
 
 ```sh
@@ -262,6 +352,6 @@ For an optional two-light portrait with local assets, use `python examples/branc
 
 Use trusted recordings, including the asset library. SHA-256 checks detect accidental edits. They do not authenticate a session. Replay and the offline viewer require the current SDK, recording schema, protocol and contact algorithm. Each recording must contain digests for the manifest, event stream and any retained images. Record a new session after a format change. The reader verifies event pairs, revision links and live checkpoint references. An incomplete or ambiguous transaction stops replay. Pre-execution rejections and confirmed rollbacks are listed as skipped requests.
 
-Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes and, for 0.2.5 recordings, resolved scene metadata before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.
+Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes and resolved scene metadata before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.
 
 `replay.json` compares action batches, task transitions, counters, public receipts and camera values using a numeric tolerance of 1e-5 (absolute and relative). Only the rendered meter deviation (`meter_deviation_ev`) allows an absolute tolerance of 0.0001 EV. A rejected cross-task restore is skipped only when the log confirms the target belongs to an earlier task generation. Pixel verification uses the SHA-256 of the original uncompressed RGB bytes, including when images were omitted. Retain PNGs to also measure mean and maximum absolute channel differences on the 8-bit scale. GPU and denoiser variability can change pixels. Use `--strict-pixels` to fail after writing the report on any RGB mismatch. The HTML reports pre-JPEG differences. Source recordings remain untouched.

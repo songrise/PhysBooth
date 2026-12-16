@@ -3,7 +3,8 @@ actor: mannequin
 observation: photographic
 equipment:
   camera:
-    body: sony_a7_matrix
+    body: full_frame
+    metering: [multi, spot]
     modes: [A, M]
     iso: [100, 200, 400, 800]
     initial:

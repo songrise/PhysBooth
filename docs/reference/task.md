@@ -31,10 +31,13 @@ camera.position | camera | Translate the camera. Orbit also requires orientation
 camera.orientation | camera | Pan, tilt, roll and aim at a subject.
 camera.focal_length | camera | Change focal length within the available lens range.
 camera.focus | camera | Toggle autofocus. Automatic focus enables continuous tracking. Fixed focus samples the initial distance and disables tracking.
+isp.white_balance | isp | Choose a manual temperature or automatic white balance when the ISP is enabled.
 exposure.mode | exposure | Choose among the compatible exposure modes.
 exposure.aperture | exposure | Adjust the f-number on a variable lens. Automatic aperture requires S.
 exposure.shutter | exposure | Set the shutter interval. Automatic shutter requires A.
 exposure.iso | exposure | Choose ISO from the kit.
+exposure.nd | exposure | Fit or remove a neutral density filter from the kit.
+exposure.diffusion | exposure | Fit, change or remove a diffusion filter from the kit.
 exposure.metering | exposure | Adjust or lock the reference exposure. A photographic observation can still permit diagnostic readings when this field is fixed.
 exposure.compensation | exposure | Bias automatic exposure. Unavailable in a manual-only mode set.
 lighting.deployment | lighting | Enable and remove portable devices. Creating one also requires placement.

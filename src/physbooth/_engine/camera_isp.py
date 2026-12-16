@@ -11,7 +11,7 @@ import math
 
 import numpy as np
 
-ISP_VERSION = 2
+ISP_VERSION = 3
 _YCC = np.array([[.2126, .7152, .0722],
                  [-.2126/1.8556, -.7152/1.8556, (1-.0722)/1.8556],
                  [(1-.2126)/1.5748, -.7152/1.5748, -.0722/1.5748]], dtype=np.float32)
@@ -174,7 +174,7 @@ def develop(raw, raw_variance, settings, tone, *, tile_rows=128):
 
 
 @_timed("sensor.isp")
-def capture_isp(linear_rgb, settings, readout, tone, *, rng):
+def capture_isp(linear_rgb, settings, readout, tone, *, rng, wb=None):
     """Perform one CFA readout per integrated frame, followed by tiled ISP."""
     source = np.asarray(linear_rgb)
     if source.ndim != 3 or source.shape[-1] != 3 or min(source.shape[:2]) < 2:
@@ -198,9 +198,13 @@ def capture_isp(linear_rgb, settings, readout, tone, *, rng):
                                        +(gain*read/full)**2+1/(12*codes*codes))
         for key in totals:
             totals[key] += metadata[key]*len(sample)/height
-    output = develop(raw,variance,settings['isp'],tone)
+    from physbooth import white_balance
+    request = white_balance.neutral() if wb is None else wb
+    gains, resolved = white_balance.resolve(raw, request, settings["isp"]["white_balance_gains"])
+    isp = dict(settings["isp"], white_balance_gains=gains)
+    output = develop(raw, variance, isp, tone)
     metadata.update(totals)
-    metadata['isp'] = dict(version=ISP_VERSION, **settings['isp'], bayer_pattern='RGGB',
+    metadata['isp'] = dict(version=ISP_VERSION, **isp, white_balance=resolved, bayer_pattern='RGGB',
         demosaicing='Malvar-He-Cutler 5x5', sampling='one channel per render photosite',
         noise_estimate='measured CFA signal plus profile read and ADC variance; marginal propagation',
         color_space='full-range BT.709 YCbCr after existing tone and sRGB encoding',

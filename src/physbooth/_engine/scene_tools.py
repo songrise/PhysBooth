@@ -71,12 +71,11 @@ class SceneManager:
 
         if self.camera is not None:
             self.camera.camera_data.dof.use_dof = True
-            self.camera.camera_data.dof.aperture_blades = 9
             from physbooth._engine.camera_aperture import apply_camera_optics, initial_aperture
             from physbooth._engine.camera_sensor import scene_capture_settings
             apply_camera_optics(self.camera.camera_data, scene_capture_settings(self.scene))
             self.camera._sync_from_blender()
-            self.camera.f_stop = initial_aperture(5.4, scene_capture_settings(self.scene))
+            self.camera.f_stop = initial_aperture(5.4, scene_capture_settings(self.scene), focal_mm=self.camera.camera_data.lens)
             self.camera.apply()
 
     def _configure_gpu_devices(self) -> str:
@@ -215,6 +214,22 @@ class SceneManager:
             border_min_y = max(0.0, (center_y - spot_radius_pixels) / res_y)
             border_max_y = min(1.0, (center_y + spot_radius_pixels) / res_y)
 
+            if physical:
+                # Include the neighboring highlights needed by both scattering
+                # kernels, without tracing the full frame for a tiny spot.
+                from .camera_optics import scene_parameters, support_radius, apply
+                scale = self.scene.render.resolution_percentage / 100.
+                w, h = round(res_x * scale), round(res_y * scale)
+                optics = scene_parameters(self.scene, w)
+                margin = support_radius(optics)
+                x0, x1 = int(border_min_x*w), math.ceil(border_max_x*w)
+                y0, y1 = int(border_min_y*h), math.ceil(border_max_y*h)
+                left, bottom = max(0, x0-margin), max(0, y0-margin)
+                # Blender truncates border coordinates to whole pixels.
+                border_min_x, border_min_y = (left+.1)/w, (bottom+.1)/h
+                border_max_x = min(1., (x1+margin+.1)/w)
+                border_max_y = min(1., (y1+margin+.1)/h)
+
             self.scene.render.use_border = True
             self.scene.render.use_crop_to_border = True
             self.scene.render.border_min_x = border_min_x
@@ -261,7 +276,17 @@ class SceneManager:
                 )
 
             tmp_image = bpy.data.images.load(tmp_filepath)
-            luminance = self._calculate_luminance_from_image(tmp_image)
+            if physical:
+                width, height = tmp_image.size
+                image = np.empty(width * height * tmp_image.channels, dtype=np.float32)
+                tmp_image.pixels.foreach_get(image)
+                rgb = apply(image.reshape(height, width, -1)[..., :3], optics)
+                spot = rgb[y0-bottom:y1-bottom, x0-left:x1-left]
+                if spot.shape[:2] != (y1-y0, x1-x0):
+                    raise ValueError("Incomplete spot metering region")
+                luminance = float(np.mean(spot @ np.array([.2126, .7152, .0722])))
+            else:
+                luminance = self._calculate_luminance_from_image(tmp_image)
 
             luminance = max(luminance, 1e-10)
             ev100 = math.log2(luminance) + self._EV_CALIBRATION
@@ -329,6 +354,9 @@ class SceneManager:
             image.pixels.update()
             width, height = image.size
             pixels = np.asarray(image.pixels[:], dtype=np.float32).reshape(height, width, image.channels)
+            if physical:
+                from .camera_optics import meter_rgb
+                pixels = meter_rgb(self.scene, pixels)
             reading = evaluate_matrix(pixels)
             reading["ev100"] = math.log2(reading["luminance"]) + self._EV_CALIBRATION
             reading["measurement_resolution"] = [width, height]

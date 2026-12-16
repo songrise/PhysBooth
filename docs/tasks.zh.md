@@ -23,7 +23,7 @@ with PhysBooth.from_config("examples/single_light.yaml") as host:
 
 - `initial_state` 接受有序动作列表，也可以传入带 `actions` 字段的字典或 YAML、JSON 文件。初始化动作受器材与模拟器限制，执行后才启用任务权限。此接口不直接导入 A3Pose 历史运行目录或任意 Blender 快照。
 - `host.set_task(...)` 由宿主调用。传给外部算法的 `host.planner` 不提供切换、重置和关闭接口。双方在同一 Python 进程里时仍然需要信任运行的 Python 代码。对外部模型只转发动作描述和观察。
-- `planner.action_schemas()` 返回当前任务、器材、人物及已部署设备允许的工具和参数。设备部署或移除后可重新查询。包级 `physbooth.action_schemas()` 是全部 33 个动作的目录，不能用于推断当前权限。
+- `planner.action_schemas()` 返回当前任务、器材、人物及已部署设备允许的工具和参数。设备部署或移除后可重新查询。包级 `physbooth.action_schemas()` 是全部动作的目录，不能用于推断当前权限。
 - `host.equipment.inventory()` 返回可携带的设备清单，动态模式返回 `None`。`planner.deployed_devices` 返回已部署设备与开关状态。
 
 ## 任务预设
@@ -35,10 +35,10 @@ with PhysBooth.from_config("examples/single_light.yaml") as host:
 | `composition_only` | 机位、朝向、焦距 | 对焦和快门 |
 | `viewpoint_only` | 机位和朝向 | 对焦和快门 |
 | `exposure_only` | 曝光参数及测光控制 | 取决于曝光模式 |
-| `camera_only` | 构图、对焦、曝光和曝光期间的镜头运动 | 取决于相机设置 |
+| `camera_only` | 构图、对焦、曝光、白平衡和曝光期间的镜头运动 | 取决于相机设置 |
 | `lighting_only` | 离机灯、反光板与黑旗 | 固定当前曝光和焦点 |
-| `lighting_exposure` | 离机设备、曝光、机顶闪光及曝光运动 | 取决于曝光模式 |
-| `available_light` | 人物、相机、曝光及曝光运动 | 进入时要求关闭便携设备和闪光灯 |
+| `lighting_exposure` | 离机设备、曝光、白平衡、机顶闪光及曝光运动 | 取决于曝光模式 |
+| `available_light` | 人物、相机、曝光、白平衡及曝光运动 | 进入时要求关闭便携设备和闪光灯 |
 | `joint` | 当前器材和人物支持的全部动作 | 取决于相机设置 |
 
 在允许完整人物控制的任务里，`actor.set_pose(pose, support="auto")` 和可选的 `actor.stage(..., support="seated")` 共用[支撑接触逻辑](staging.md#visual-support-fitting)。默认根据 SMPL-X 姿势和附近表面判断，也可指定 `standing`、`seated` 或 `none`。坐姿在水平半径 20 cm、上下各 30 cm 的范围内搜索座面，检查臀部两侧的覆盖、靠背和小腿空间。整体平移完成后，仅在脚底距离支撑面 5 cm 以内尝试微调。显式坐姿缺少可信座面时保留输入高度，宿主日志记录 `support_not_found`，仍可拍摄。这些调整只改善视觉接触，不评估受力或平衡。
@@ -70,12 +70,35 @@ task = Task(
 
 ## 器材
 
+机身名为 `full_frame`（默认）、`aps_c` 和 `smartphone`。全画幅默认使用 MULTI，另外两种机身默认使用 SPOT。若希望全画幅从点测光开始且允许切换到 MULTI，可用 `Equipment(camera={"body": "full_frame", "metering": ["spot", "multi"]})`。
+
 可选预设为 `smartphone`、`street`、`tourist`、`portrait`、`studio` 和 `a3pose_original`。显式配置器材且省略便携设备时，便携设备清单为空。机顶闪光灯独立于便携灯组，可用 `flash: false` 禁用。
 
 - 相机支持 `body`、`modes`、`iso`、`shutter_speeds`、`metering` 和 `initial`。ISO 可列举具体值，或设置 `min`、`max` 和 `step_ev`。快门使用字符串列表，顺序从快到慢。自动曝光允许在该列表的端点之间连续选择。测光可列出 `spot` 和 `multi`，首项决定自动测光方式。
 - 镜头用 `focal_length_mm` 和 `aperture` 指定单值或上下限。固定焦距时禁止变焦、滑动变焦和曝光变焦。限制只能在当前模拟器支持的范围内收窄。
 - 便携灯用唯一 ID 指定 `area`、`point` 或 `spot`，支持 `power_w`、`cct_k`，前两类还支持 `size_m`。引擎功率上限为 200 W。反光板和黑旗用 `reflector` 和 `black_flag`，尺寸为宽高二元组。可通过 `surfaces` 限定反光板表面。
 - 灯光预设按灯型匹配清单，优先匹配同名设备。设备不足时不提供相应预设。多设备共用工具的参数范围涵盖候选设备，执行时还会逐台核验功率、色温和尺寸，包括组调光的结果。任一动作越界会使整批回退。
+
+## 白平衡
+
+白平衡按独立权限 `isp.white_balance` 控制。默认手动 6500 K 保留原有相机增益。可在初始化时指定色温，或传入 `{"mode": "auto"}` 逐张自动估计。
+
+```python
+from physbooth import Equipment, PhysBooth
+
+kit = Equipment(camera={"initial": {"white_balance": {"kelvin": 4500}}})
+with PhysBooth(equipment=kit, task="lighting_exposure") as env:
+    env.reset()
+    p = env.planner
+    if "set_white_balance" in p.action_schemas():
+        print(p.capabilities["camera"]["white_balance"])
+        p.camera.set_white_balance(kelvin=4200)
+        fixed = p.observe()
+        p.camera.set_white_balance(mode="auto")
+        print(p.observe().camera["white_balance"])
+```
+
+手动色温为 2500–10000 K 的整数。同一场景下数值越大，图像越暖。自动模式从当前 Bayer 读数近似估计整体色温，单一主色可能影响估计。可用采样不足时回退至 6500 K 并返回 `fallback=True`。关闭 ISP 时不提供该能力，初始化时显式指定白平衡会报错。若实验需要锁定色温，请用手动初值并禁止此动作。禁用动作本身不会停止已经开启的自动白平衡。
 
 ## 相机模拟开关
 

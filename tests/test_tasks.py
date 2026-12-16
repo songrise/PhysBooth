@@ -20,7 +20,7 @@ def context(task, kit="portrait", obs="photographic", deployed=None):
     return (
         Task.parse(task),
         ObservationPolicy(obs),
-        Equipment.parse(kit).resolve("sony_a7_matrix"),
+        Equipment.parse(kit).resolve("full_frame"),
         "genesis9",
         ["right_elbow", "right_thumb1", "pelvis"],
         deployed or {},
@@ -84,7 +84,9 @@ class PolicyTests(unittest.TestCase):
 
     def test_equipment_boundaries(self):
         tools = schemas(*context("joint", "smartphone"))
-        for name in ("set_aperture", "zoom", "dolly_zoom", "set_light"):
+        for name in ("zoom", "dolly_zoom"):
+            self.assertIn(name, tools)
+        for name in ("set_aperture", "set_light"):
             self.assertNotIn(name, tools)
         self.assertNotIn("zoom_delta_mm", tools["set_exposure_motion"]["properties"])
         ctx = context("lighting_only")

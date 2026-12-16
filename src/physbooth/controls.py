@@ -56,6 +56,20 @@ class Camera(Controls):
             speed = str(Fraction(speed).limit_denominator(1000000))
         return self._run("set_shutter_speed", speed=speed)
 
+    def set_white_balance(self, *, kelvin: int | None = None, mode: str | None = None):
+        """Set a manual temperature in K or enable automatic WB with mode="auto"."""
+        params = {k: v for k, v in (("mode", mode), ("kelvin", kelvin)) if v is not None}
+        return self._run("set_white_balance", **params)
+
+    def set_nd_filter(self, stops: int):
+        """Fit ND in whole stops. Zero removes it."""
+        return self._run("set_nd_filter", stops=stops)
+
+    def set_diffusion_filter(self, kind: str, strength: str | None = None):
+        """Fit black_mist or white_mist. Use "off" without a strength to remove."""
+        params = {} if strength is None else {"strength": strength}
+        return self._run("set_diffusion_filter", kind=kind, **params)
+
     def set_flash(self, **settings):
         return self._run("set_camera_flash", **settings)
 

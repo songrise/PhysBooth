@@ -6,12 +6,14 @@ import json
 import re
 
 from .tasks import config
+from . import white_balance
 from .protocol import number
+from .optics import PHONE_LENS, lens_profile, linked_limits, filter_names, filter_options
 from ._engine.camera_controls import capabilities, shutter_settings
 from ._engine.camera_exposure import MANUAL_ISO_VALUES
 from ._engine.camera_flash import flash_settings
 
-PROFILES = ("sony_a7_matrix", "sony_a7", "sony_a6000", "iphone_11")
+PROFILES = ("full_frame", "aps_c", "smartphone")
 EMITTERS = ("area", "point", "spot")
 
 
@@ -81,7 +83,7 @@ def _device(data):
 
 
 KITS = {
-    "smartphone": dict(camera="iphone_11", lights=[]),
+    "smartphone": dict(camera="smartphone", lights=[]),
     "street": dict(lens=dict(focal_length_mm=35), flash=False, lights=[]),
     "tourist": dict(lens=dict(focal_length_mm=[24, 70]), lights=[]),
     "portrait": dict(
@@ -105,7 +107,7 @@ class Equipment:
     """An explicit kit has no off-camera devices until they are listed."""
 
     def __init__(
-        self, *, camera=None, lens=None, flash=None, lights=None, lighting=None
+        self, *, camera=None, lens=None, filters=None, flash=None, lights=None, lighting=None
     ):
         if lighting is not None:
             _only(lighting, "devices")
@@ -114,6 +116,7 @@ class Equipment:
             lights = lighting["devices"]
         self.camera = camera
         self.lens = lens
+        self.filters = filter_names(filters)
         self.flash = flash
         if lights is not None and not isinstance(lights, (list, tuple)):
             raise ValueError("Expected a list of devices")
@@ -144,18 +147,27 @@ class Equipment:
         _only(c, "body iso shutter shutter_speeds modes metering initial")
         body = c.get("body", fallback)
         if body not in PROFILES:
-            raise ValueError("Unknown camera profile")
+            raise ValueError(f"Unknown camera body {body!r}. Choose from {PROFILES}")
         props = json.loads(
             (Path(__file__).parent / "profiles" / (body + ".json")).read_text()
         )
         lens = {} if self.lens is None else self.lens
-        _only(lens, "focal_length_mm aperture")
+        if isinstance(lens, str):
+            lens = {"profile": lens}
+        _only(lens, "profile focal_length_mm aperture")
+        props["lens"] = lens_profile(lens.get("profile"), props["profile"])
+        props["filters"] = list(self.filters)
         for key, target in (
             ("focal_length_mm", "focal_length_mm"),
             ("aperture", "aperture_range"),
         ):
             if key in lens:
                 props["lens"][target] = _range(lens[key], props["lens"][target])
+        coupled = props["lens"]["profile"] == PHONE_LENS
+        if coupled:
+            if "aperture" in lens:
+                raise ValueError("Phone aperture follows focal length. Restrict focal_length_mm instead.")
+            props["lens"]["aperture_range"] = linked_limits(props["lens"])
         levels = list(MANUAL_ISO_VALUES)
         if "iso" in c:
             limits = c["iso"]
@@ -192,7 +204,9 @@ class Equipment:
         cap = capabilities(props)
         modes = _choices(c.get("modes", cap["modes"]), cap["modes"])
         initial = c.get("initial", {})
-        _only(initial, "mode iso aperture focal_length_mm shutter")
+        _only(initial, "mode iso aperture focal_length_mm shutter white_balance")
+        if coupled and "aperture" in initial:
+            raise ValueError("Phone aperture follows focal length. Set initial focal_length_mm instead.")
         init = dict(
             mode=initial.get("mode", modes[0]), iso=initial.get("iso", levels[0])
         )
@@ -210,14 +224,18 @@ class Equipment:
                 if not number(initial[key]):
                     raise ValueError(f"Invalid initial {key}")
                 init[key] = _range(initial[key], cap[field])[0]
+        if "white_balance" in initial:
+            init["white_balance"] = white_balance.setting(initial["white_balance"])
+        if coupled:
+            init.setdefault("focal_length_mm", cap["focal_length_mm"][1])
         if "shutter" in initial:
             init["shutter"] = _choices([initial["shutter"]], props["shutter_speeds"])[0]
         props["mode"] = init["mode"]
-        metering = _choices(c.get("metering", ["spot", "multi"]), ["spot", "multi"])
-        if "metering" in c:
-            props["auto_exposure_metering"] = (
-                "center" if metering[0] == "spot" else "matrix"
-            )
+        # Keep the initial method first in the planner's allowed choices.
+        defaults = (["multi", "spot"] if props["auto_exposure_metering"] == "matrix"
+                    else ["spot", "multi"])
+        metering = _choices(c.get("metering", defaults), defaults)
+        props["auto_exposure_metering"] = {"spot": "center", "multi": "matrix"}[metering[0]]
         f = deepcopy(self.flash)
         if f is False:
             f = {"available": False}
@@ -242,6 +260,10 @@ class Equipment:
             raise ValueError("Initial sync outside kit")
         props["flash"] = flash
         cap.update(
+            body=body,
+            white_balance=white_balance.capabilities(),
+            lens_profile=props["lens"]["profile"],
+            filters=filter_options(self.filters),
             modes=modes,
             iso=levels,
             metering=metering,

@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "profile": "sony_a6000",
+  "profile": "aps_c",
   "noise": true,
   "handheld_blur": true,
   "seed": 0,
@@ -32,16 +32,6 @@
         0.0,
         1.0
       ]
-    ]
-  },
-  "lens": {
-    "focal_length_mm": [
-      10.0,
-      200.0
-    ],
-    "aperture_range": [
-      1.4,
-      22.0
     ]
   },
   "shutter_speeds": [

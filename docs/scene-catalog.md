@@ -33,7 +33,7 @@ print(choices.initial_viewports, choices.lighting_conditions)
 start = "near_windows" if "near_windows" in choices.initial_viewports else "default"
 with PhysBooth("american_classroom", initial_viewport=start,
                lighting_condition=choices.lighting_condition,
-               camera="sony_a7_matrix") as env:
+               camera="full_frame") as env:
     frame = env.reset()
     assert frame.scene_options == env.planner.scene_options
     print(frame.scene_options.initial_viewport, frame.scene_options.lighting_condition)

@@ -1,6 +1,7 @@
 """Compile one task into both the planner tool schemas and the worker allowlist."""
 
 from .protocol import action_schemas, validate
+from .optics import MIST
 from .equipment import EMITTERS
 from ._engine.utils.lighting_presets import PRESET_REGISTRY
 
@@ -21,6 +22,9 @@ REQUIRES = {
     "set_subject_gaze_to_camera": "actor.gaze",
     "set_camera_mode": "exposure.mode",
     "set_iso": "exposure.iso",
+    "set_white_balance": "isp.white_balance",
+    "set_nd_filter": "exposure.nd",
+    "set_diffusion_filter": "exposure.diffusion",
     "set_aperture": "exposure.aperture",
     "set_shutter_speed": "exposure.shutter",
     "set_ae_lock": "exposure.metering",
@@ -204,6 +208,15 @@ def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
             if len(modes) < 2:
                 continue
             p["mode"]["enum"] = modes
+        if name == "set_white_balance" and not kit["settings"]["isp"]["enabled"]:
+            continue
+        if name == "set_nd_filter" and "nd" not in cap["filters"]:
+            continue
+        if name == "set_diffusion_filter":
+            choices = [k for k in MIST if k in cap["filters"]]
+            if not choices:
+                continue
+            p["kind"]["enum"] = ["off", *choices]
         if name == "set_iso":
             p["iso"]["enum"] = cap["iso"]
         if name == "set_aperture":
@@ -249,7 +262,9 @@ def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
                 field = k.split("_")[0]
                 if k != "enabled" and (
                     not task.allows("motion." + field)
-                    or (field == "zoom" and not cap["adjustable_focal_length"])
+                    or (field == "zoom" and (
+                        not cap["adjustable_focal_length"] or cap.get("aperture_coupled_to_zoom")
+                    ))
                 ):
                     p.pop(k)
             if len(p) == 1:

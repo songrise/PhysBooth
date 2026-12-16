@@ -96,7 +96,7 @@ class SimulationTests(unittest.TestCase):
         import numpy as np
         from physbooth._engine import camera_sensor as sensor
 
-        profile = Equipment.parse(None).resolve("sony_a7_matrix")["settings"]
+        profile = Equipment.parse(None).resolve("full_frame")["settings"]
         rgb = np.full((20, 22, 3), 4, dtype=np.float32)
 
         def capture(sim, **kwargs):

@@ -57,11 +57,11 @@ The probes used a 25 mm diffuse patch offset 5 mm along the surface normal, 256 
 
 ## Camera comparisons
 
-The SVG animation illustrates photon collection, Bayer sampling and RGB reconstruction. It loops automatically in view, pauses offscreen and respects reduced motion. The linear RGB and finished photograph use the same 720 × 420 Westminster crop at f/4, 1/40 s and ISO 100 with seed 42 on the Sony A7 profile and handheld motion disabled. The wipe compares the two plates.
+The SVG animation illustrates photon collection, Bayer sampling and RGB reconstruction. It loops automatically in view, pauses offscreen and respects reduced motion. The linear RGB and finished photograph use the same 720 × 420 Westminster crop at f/4, 1/40 s and ISO 100 with seed 42 on the full-frame profile (Sony A7 calibration) and handheld motion disabled. The wipe compares the two plates.
 
 The provisional Boutique zoom burst uses three SDK night captures at f/4, 1/8 s and ISO 100. Replace the three burst-*.jpg files together. The fixed shot uses 35 mm. Both zoom shots run from 26 to 35 mm, with 1/32 rear-curtain flash on the last shot only. Each uses a 424 × 318 crop at (28, 1) from 480 × 320.
 
-The two new pairs are matched crops of PhysBooth SDK night captures. Both use the Sony A7 profile, f/4, fixed viewpoint, no flash and no handheld shake. Shutter and ISO compensate to within 0.035 EV. The image changes come from the simulator. Each divider reveals two aligned JPEGs. Drag it or use the arrow keys. Click either photo beside the divider to enlarge the pair and see the full settings. The Creative exposure divider compares fixed focal length with a zoom burst and rear-curtain flash.
+The two new pairs are matched crops of PhysBooth SDK night captures. Both use the full-frame profile (Sony A7 calibration), f/4, fixed viewpoint, no flash and no handheld shake. Shutter and ISO compensate to within 0.035 EV. The image changes come from the simulator. Each divider reveals two aligned JPEGs. Drag it or use the arrow keys. Click either photo beside the divider to enlarge the pair and see the full settings. The Creative exposure divider compares fixed focal length with a zoom burst and rear-curtain flash.
 
 | Pair | Scene | Short exposure | Long exposure | Simulation | Identical crop within pair |
 | --- | --- | --- | --- | --- | --- |

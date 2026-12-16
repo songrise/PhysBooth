@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "profile": "iphone_11",
+  "profile": "smartphone",
   "noise": true,
   "handheld_blur": true,
   "seed": 0,
@@ -32,16 +32,6 @@
         0.0,
         1.0
       ]
-    ]
-  },
-  "lens": {
-    "focal_length_mm": [
-      4.25,
-      4.25
-    ],
-    "aperture_range": [
-      1.8,
-      1.8
     ]
   },
   "shutter_speeds": [

@@ -14,7 +14,7 @@ from typing import Mapping
 
 import numpy as np
 
-MODEL_VERSION = 14
+MODEL_VERSION = 15
 
 
 @dataclass(frozen=True)
@@ -63,13 +63,13 @@ PROFILES = {
     # 3.593 e-/DN, 14 bits. Full well assumes a usable full ADC code range.
     # RAW black offset 512 DN: rawspeed cameras.xml, Sony ILCE-7. Retain the
     # existing charge-capacity estimate and ideal 14-bit ADC upper endpoint.
-    "sony_a7": SensorProfile("sony_a7", "Original Sony A7-inspired, ISO100", 58864., 4.70, 14,
+    "full_frame": SensorProfile("full_frame", "Original Sony A7-inspired, ISO100", 58864., 4.70, 14,
                             adc_black_level_dn=512),
     # Original ILCE-6000 ISO100 PTC: 2.698 DN read noise, 2.686 e-/DN,
     # 14 bits. Rounded read noise is 7.25 e-; capacity is an ADC-range
-    # estimate, 2.686 * (2**14 - 1), using the same assumption as sony_a7.
+    # estimate, 2.686 * (2**14 - 1), using the same assumption as full_frame.
     # Source: https://www.photonstophotos.net/Charts/PTC.htm#Sony%20ILCE-6000
-    "sony_a6000": SensorProfile("sony_a6000", "Sony A6000-inspired APS-C, ISO100 (estimated)", 44005., 7.25, 14,
+    "aps_c": SensorProfile("aps_c", "Sony A6000-inspired APS-C, ISO100 (estimated)", 44005., 7.25, 14,
                                 sensor_width_mm=23.5, sensor_height_mm=15.6, adc_black_level_dn=512),
     # Ruiz et al., JBO 28(8), 086003 (2023), section 2.2 / figure 6:
     # ISO400 RAW, 0.52 DN/e-, read noise 3.4 DN, black 527, clip 4095.
@@ -91,22 +91,20 @@ def capture_settings(value=None):
         value = {}
     if not isinstance(value, Mapping):
         raise ValueError("camera_capture must be a mapping")
-    extra = set(value) - {"enabled", "sensor", "profile", "noise", "seed", "exposure_model", "shutter_min_seconds", "shutter_max_seconds", "auto_exposure_metering", "motion_blur", "handheld_blur", "isp", "mode", "lens", "shutter_speeds", "flash"}
+    extra = set(value) - {"enabled", "sensor", "profile", "noise", "seed", "exposure_model", "shutter_min_seconds", "shutter_max_seconds", "auto_exposure_metering", "motion_blur", "handheld_blur", "isp", "mode", "lens", "shutter_speeds", "flash", "filters"}
     if extra:
         raise ValueError("Unknown camera_capture options: " + ", ".join(sorted(extra)))
     sensor = value.get("sensor", True)
-    result = dict(enabled=value.get("enabled", True), sensor=sensor, profile=value.get("profile", "sony_a7"),
+    body = value.get("profile", "full_frame")
+    result = dict(enabled=value.get("enabled", True), sensor=sensor, profile=body,
                   noise=value.get("noise", sensor), seed=value.get("seed", 0),
                   exposure_model=value.get("exposure_model", "physical"),
-                  auto_exposure_metering=value.get("auto_exposure_metering", "center"),
+                  auto_exposure_metering=value.get("auto_exposure_metering", "matrix" if body == "full_frame" else "center"),
                   motion_blur=value.get("motion_blur", False))
     if not isinstance(result["profile"], str):
         raise ValueError("camera_capture.profile must be a profile name")
-    result["profile"] = {"dslr": "sony_a7", "phone": "smartphone", "iphone_11": "smartphone",
-                         "aps_c": "sony_a6000", "aps-c": "sony_a6000",
-                         "apsc": "sony_a6000"}.get(result["profile"], result["profile"])
     if result["profile"] not in PROFILES:
-        raise ValueError("camera_capture.profile must be sony_a7 (dslr), sony_a6000 (aps_c), or smartphone (phone, iphone_11)")
+        raise ValueError("camera_capture.profile must be full_frame, aps_c or smartphone")
     for key in ("enabled", "sensor", "noise", "motion_blur"):
         if not isinstance(result[key], bool):
             raise ValueError("camera_capture." + key + " must be boolean")
@@ -133,6 +131,8 @@ def capture_settings(value=None):
     if result["auto_exposure_metering"] not in ("center", "matrix"):
         raise ValueError("camera_capture.auto_exposure_metering must be center or matrix")
     from physbooth._engine.camera_controls import lens_settings, shutter_settings, shutter_seconds, validate_mode
+    from physbooth.optics import filter_names
+    result['filters'] = filter_names(value.get("filters"))
     result['lens'] = lens_settings(value.get('lens'), result['profile'])
     result['shutter_speeds'] = shutter_settings(value.get('shutter_speeds'))
     result['shutter_min_seconds'] = shutter_seconds(result['shutter_speeds'][0])
@@ -330,6 +330,25 @@ def sensor_capture(linear_rgb, *, exposure_ev=0., settings=None, capture_state=N
             sensor_width_mm=PROFILES[config['profile']].sensor_width_mm, time_window=flash_time_window)
         rgb = rgb + pulse
         handheld['flash_pulse'] = pulse_blur
+    optics = None
+    if config["enabled"] and rgb.ndim == 3:
+        from .camera_optics import apply, parameters
+        optics = parameters(config, capture_state or {}, rgb.shape[1])
+        rgb = apply(rgb, optics)
+    elif config["enabled"]:
+        # Independent RGB samples have no image grid for spatial diffusion.
+        from physbooth.optics import check_filters
+        active = check_filters(capture_state or {}, config["filters"])
+        if active["diffusion_filter"]:
+            raise ValueError("Diffusion requires a full RGB image")
+        rgb = rgb * (2. ** -active["nd_stops"])
+    result, metadata = _develop(rgb, config, capture_state, exposure_ev, handheld, _rng)
+    if optics is not None:
+        metadata["optics"] = optics
+    return result, metadata
+
+
+def _develop(rgb, config, capture_state, exposure_ev, handheld, _rng):
     if not config['enabled'] or not config['isp']['enabled']:
         rgb = np.asarray(rgb,dtype=np.float64)
         if not np.isfinite(rgb).all():
@@ -364,6 +383,7 @@ def sensor_capture(linear_rgb, *, exposure_ev=0., settings=None, capture_state=N
         return _sensor_readout(samples,exposure_ev=exposure_ev,settings=config,
                                capture_state=capture_state,_rng=stream)
     tone = lambda image: _smooth_shadow_response(image,PROFILES[config['profile']])
-    output, metadata = capture_isp(rgb,config,readout,tone,rng=rng)
+    output, metadata = capture_isp(rgb,config,readout,tone,rng=rng,
+                                   wb=(capture_state or {}).get("white_balance"))
     metadata['handheld_blur'] = handheld
     return output, metadata

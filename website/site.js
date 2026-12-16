@@ -413,7 +413,7 @@ with PhysBooth(
     actor=None,
     initial_viewport="default",
     lighting_condition="${lighting}",
-    camera="sony_a7_matrix",
+    camera="full_frame",
     handheld_blur=False,
 ) as env:
     view = env.reset()

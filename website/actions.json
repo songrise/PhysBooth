@@ -226,6 +226,119 @@
       "iso"
     ]
   },
+  "set_white_balance": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "mode": {
+        "type": "string",
+        "minLength": 1,
+        "enum": [
+          "auto",
+          "manual"
+        ]
+      },
+      "kelvin": {
+        "type": "integer",
+        "minimum": 2500,
+        "maximum": 10000
+      }
+    },
+    "required": [],
+    "description": "Use kelvin alone for manual WB (higher warms the image), or mode=auto alone.",
+    "if": {
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "const": "auto"
+        }
+      }
+    },
+    "then": {
+      "not": {
+        "required": [
+          "kelvin"
+        ]
+      }
+    },
+    "else": {
+      "required": [
+        "kelvin"
+      ]
+    }
+  },
+  "set_nd_filter": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "stops": {
+        "type": "integer",
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    "required": [
+      "stops"
+    ]
+  },
+  "set_diffusion_filter": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "off",
+          "black_mist",
+          "white_mist"
+        ]
+      },
+      "strength": {
+        "type": "string",
+        "enum": [
+          "1/8",
+          "1/4",
+          "1/2",
+          "1"
+        ]
+      }
+    },
+    "required": [
+      "kind"
+    ],
+    "if": {
+      "properties": {
+        "kind": {
+          "const": "off"
+        }
+      }
+    },
+    "then": {
+      "not": {
+        "required": [
+          "strength"
+        ]
+      }
+    },
+    "else": {
+      "required": [
+        "strength"
+      ]
+    }
+  },
   "set_aperture": {
     "type": "object",
     "additionalProperties": false,

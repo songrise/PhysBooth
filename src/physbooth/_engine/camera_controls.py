@@ -2,13 +2,10 @@
 import math
 import re
 
+from physbooth.optics import PHONE_LENS, linked_limits, phone_equivalent_mm
+
 DEFAULT_SHUTTER_SPEEDS = ('1/8000','1/4000','1/2000','1/1000','1/500','1/250',
                           '1/125','1/60','1/30','1/15','1/8','1/4')
-DEFAULT_LENSES = {
-    'sony_a7': dict(focal_length_mm=[10.,200.], aperture_range=[1.4,22.]),
-    'sony_a6000': dict(focal_length_mm=[10.,200.], aperture_range=[1.4,22.]),
-    'smartphone': dict(focal_length_mm=[4.25,4.25], aperture_range=[1.8,1.8]),
-}
 
 
 def pair(value, name):
@@ -20,10 +17,29 @@ def pair(value, name):
 
 
 def lens_settings(value, profile):
-    if value is None:value=DEFAULT_LENSES[profile]
-    if not isinstance(value,dict) or set(value)!={'focal_length_mm','aperture_range'}:
-        raise ValueError('camera_capture.lens requires focal_length_mm and aperture_range')
-    return {key:pair(value[key],'camera_capture.lens.'+key) for key in value}
+    from physbooth.optics import lens_profile
+    if value is None:
+        return lens_profile(None, profile)
+    if not isinstance(value, dict):
+        raise ValueError("Expected lens settings")
+    result = lens_profile(value.get("profile"), profile)
+    if value.keys() - result.keys():
+        raise ValueError("Unexpected lens fields")
+    for key in ("psf", "aperture_blades"):
+        if key in value and value[key] != result[key]:
+            raise ValueError("Inconsistent lens profile " + key)
+    for key in ("focal_length_mm", "aperture_range"):
+        lo, hi = result[key]
+        limits = pair(value.get(key, result[key]), "camera_capture.lens." + key)
+        if limits[0] < lo or limits[1] > hi:
+            raise ValueError("Outside lens profile " + key)
+        result[key] = limits
+    if result["profile"] == PHONE_LENS:
+        derived = linked_limits(result)
+        if "aperture_range" in value and result["aperture_range"] != derived:
+            raise ValueError("Phone aperture range must follow focal limits")
+        result["aperture_range"] = derived
+    return result
 
 
 def shutter_seconds(label):
@@ -45,10 +61,16 @@ def shutter_settings(value=None):
 
 def capabilities(settings):
     lens=settings['lens'];lo,hi=lens['aperture_range']
-    return dict(modes=['A','S','M'] if lo<hi else ['A','M'],
+    coupled = lens["profile"] == PHONE_LENS
+    adjustable = lo < hi and not coupled
+    cap = dict(modes=['A','S','M'] if adjustable else ['A','M'],
         focal_length_mm=list(lens['focal_length_mm']),aperture_range=[lo,hi],
         adjustable_focal_length=lens['focal_length_mm'][0]<lens['focal_length_mm'][1],
-        adjustable_aperture=lo<hi,shutter_speeds=list(settings['shutter_speeds']))
+        adjustable_aperture=adjustable,shutter_speeds=list(settings['shutter_speeds']))
+    if coupled:
+        cap.update(aperture_coupled_to_zoom=True,
+                   equivalent_focal_length_mm=[phone_equivalent_mm(f) for f in lens["focal_length_mm"]])
+    return cap
 
 
 def validate_mode(mode, settings):

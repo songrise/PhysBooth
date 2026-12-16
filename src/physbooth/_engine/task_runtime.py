@@ -11,11 +11,13 @@ from .camera_controls import shutter_seconds, validate_focal
 from .lighting_devices import DEVICE_ID, DEVICE_KIND, ENABLED, enumerate_devices
 from ..permissions import schemas, prepare_action, preset_ids, joint_field
 from ..tasks import Task, ObservationPolicy
+from ..optics import linked_aperture
+from ..white_balance import neutral
 
 
 def _same(a, b):
-    if b is None:
-        return a is None
+    if a is None or b is None:
+        return a is b
     if isinstance(a, dict):
         return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
     if isinstance(a, tuple):
@@ -99,13 +101,17 @@ class TaskRuntime:
         scene = self.scene
         init = self.kit["initial"]
         state = exposure.read_state(scene)
-        state.update(mode=init["mode"], iso=init["iso"])
+        state.update(mode=init["mode"], iso=init["iso"], nd_stops=0, diffusion_filter=None)
+        state["white_balance"] = init.get("white_balance", neutral())
         if "aperture" in init:
             state["f_stop"] = init["aperture"]
         if "shutter" in init:
             state["shutter_seconds"] = shutter_seconds(init["shutter"])
         if "focal_length_mm" in init:
             scene.camera.data.lens = init["focal_length_mm"]
+        linked = linked_aperture(self.kit["settings"]["lens"], scene.camera.data.lens)
+        if linked is not None:
+            state["f_stop"] = linked
         exposure.write_state(scene, state)
         self.manager.camera_wrapper.sync()
         self.session.run_actions(self.session.config["initial_state"], setup=True)
@@ -192,6 +198,9 @@ class TaskRuntime:
             "exposure.shutter": ae["shutter_seconds"],
             "exposure.mode": ae["mode"],
             "exposure.iso": ae["iso"],
+            "exposure.nd": ae["nd_stops"],
+            "exposure.diffusion": ae["diffusion_filter"],
+            "isp.white_balance": ae["white_balance"],
             "exposure.compensation": ae["exposure_compensation_ev"],
             "exposure.metering": (ae["ae_lock_enabled"], ae["locked_ev100"]),
             "flash.power": (pulse["enabled"], pulse["output_level"]),
@@ -269,6 +278,9 @@ class TaskRuntime:
             if self.task.fields[key] != "fixed":
                 continue
             target = after.get(key)
+            if key == "exposure.aperture" and self.kit["camera"].get("aperture_coupled_to_zoom"):
+                # A framing task can zoom, but cannot change the aperture independently.
+                value = linked_aperture(self.kit["settings"]["lens"], after["camera.focal_length"])
             if key.startswith("lighting.") and self.task.allows("lighting.deployment"):
                 # Existing equipment keeps its fixed settings. New equipment is
                 # initialized by the inventory, never by undeclared arguments.

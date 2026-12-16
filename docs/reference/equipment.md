@@ -6,7 +6,8 @@ Define the camera body, lens, on-camera flash and portable devices available to 
 
 @params
 camera | str or dict | Profile name or mapping of [camera restrictions](#ref-equipment/camera-settings). An omitted body inherits the session camera.
-lens | dict | `focal_length_mm` and `aperture` accept a fixed number or an inclusive `[min, max]` inside the body limits. A fixed focal length removes zoom. A fixed aperture removes aperture control and S mode.
+lens | str or dict | Choose a lens profile or give a mapping with optional `profile`, `focal_length_mm` and `aperture`. Each numerical restriction accepts a fixed number or an inclusive range inside the lens limits. A fixed focal length removes zoom. A fixed aperture removes aperture control and S mode.
+filters | str or list | None by default. Choose `"all"` or a list containing any of `nd`, `black_mist` and `white_mist`. All start off. Inspect `env.capabilities["camera"]["filters"]` after reset.
 flash | bool or dict | Inherit the body flash with `True` or `None`, disable it with `False`, or specify [flash limits](#ref-equipment/on-camera-flash). Availability alone does not fire it.
 lights | list or tuple | [Portable device definitions](#ref-equipment/portable-devices). Each ID must be unique. The empty list provides no off-camera devices.
 lighting | dict | Alternate form `{"devices": [...]}`. Supply either this mapping or `lights`, never both.
@@ -17,11 +18,27 @@ lighting | dict | Alternate form `{"devices": [...]}`. Supply either this mappin
 
 @profiles
 
-These are the simulator's supported configurations. The [initial viewport](#ref-session/initial_viewport) selects a position in the scene. The camera profile sets the lens and capture response. SPOT starts at the frame center.
+The session defaults to `full_frame`. The table shows each body's default lens and initial metering method. Select a starting position separately with [initial viewport](#ref-session/initial_viewport).
+
+All three bodies support MULTI and SPOT. For example, `Equipment(camera={"body": "full_frame", "metering": ["spot", "multi"]})` starts with a centered spot and also permits MULTI. After reset, `env.capabilities["camera"]["body"]` identifies the active body. Photographic observations report the same identifier in `obs.camera["profile"]`.
+
+Sensor parameters are based on the Sony A7 for full frame, Sony A6000 for APS-C and iPhone 11 main camera for the smartphone. Each model approximates sensor response and uses the simulator's common ISP.
+
+## Lens profiles
+
+The `full_frame` and `aps_c` bodies accept `generic_zoom` (default), `standard_24_70_f28`, `prime_35_f18` and `prime_50_f14`. Each lens has an approximate base PSF for diffraction, aberration and weak scatter. Added diffusion extends this PSF. The profiles use generic coefficients without calibration to a particular product.
+
+The `smartphone` body uses `phone_dual_zoom`. The simulator approximates the two rear cameras with one sensor. Focal length and aperture vary continuously between the two endpoints. This model omits sensor switching, parallax and digital cropping.
+
+Pass physical millimetres to `env.camera.zoom()` and `dolly_zoom`. The 0.5× end is 2.125 mm at f/2.4, 0.75× is 3.1875 mm at f/2.1 and 1× is 4.25 mm at f/1.8. The phone starts at the longest permitted focal length unless you set `camera.initial.focal_length_mm`. The read-only `equivalent_focal_length_mm` reports the nominal 13–26 mm equivalent range in capabilities and the current equivalent focal length in photographic observations.
+
+With `aperture_coupled_to_zoom`, a composition task can zoom while independent aperture control stays disabled. Restrict the phone lens by focal length alone. A mode sets the shutter automatically. M mode holds the selected shutter as the aperture follows zoom. S mode and zoom during exposure are unavailable. Exposure-time rotation remains available.
+
+A kit can supply both an ND and a diffusion filter. See [ND](#ref-camera-set-nd-filter) and [diffusion](#ref-camera-set-diffusion-filter) for the controls.
 
 ## Preset kits
 
-Pass a kit name to `PhysBooth(equipment=...)`. The portrait fill is limited to 1–60 W and the bounce panel measures 1.2 × 1.2 m. A kit must fit the selected body's lens limits.
+Pass a kit name to `PhysBooth(equipment=...)`. The portrait fill is limited to 1–60 W and the bounce panel measures 1.2 × 1.2 m. Restrictions must fit the selected lens.
 
 @kits
 
@@ -37,7 +54,7 @@ Within `Equipment(camera={...})`, a supplied list must be nonempty and contain u
 | `shutter_speeds` | List of supported strings ordered fastest to slowest. Excludes `shutter`. |
 | `modes` | Subset of the supported exposure modes. First mode initializes the camera unless overridden. Task activation may change it. |
 | `metering` | Choose `"spot"`, `"multi"` or both in a list. The first choice sets the initial method. Omitting the list preserves the profile default. |
-| `initial` | Mapping of `mode`, `iso`, `shutter`, `focal_length_mm` and `aperture`. Each value must be inside the kit. ISO starts at the first permitted value by default. |
+| `initial` | Mapping of `mode`, `iso`, `shutter`, `focal_length_mm`, `aperture` and `white_balance`. With the ISP enabled, set `white_balance` to `{"kelvin": 4500}` or `{"mode": "auto"}`. Default is manual 6500 K. Each value must be inside the kit. ISO starts at the first permitted value by default. |
 
 @levels
 

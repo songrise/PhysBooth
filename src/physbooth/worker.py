@@ -56,9 +56,13 @@ def readout(data):
     result = pick(
         state,
         "camera_mode iso f_stop shutter_seconds exposure_compensation_ev "
-        "meter_deviation_ev ael_enabled ael_active metering_method focal_length_mm "
-        "focus_mode focus_distance profile motion_blur_enabled",
+        "meter_deviation_ev ael_enabled ael_active metering_method focal_length_mm equivalent_focal_length_mm "
+        "focus_mode focus_distance profile motion_blur_enabled lens_profile nd_stops diffusion_filter",
     )
+    if state.get("white_balance"):
+        result["white_balance"] = pick(state["white_balance"], "mode kelvin fallback")
+    if state.get("diffusion_filter"):
+        result["diffusion_filter"] = pick(state["diffusion_filter"], "kind strength")
     overlay = state.get("meter_overlay") or {}
     if state.get("metering_method") == "spot" and overlay.get("visible"):
         result["meter_overlay"] = dict(visible=True, uv_point=overlay["uv_point"])

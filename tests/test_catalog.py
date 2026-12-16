@@ -133,14 +133,14 @@ class TestCatalog(unittest.TestCase):
                          choices.initial_viewports)
         env = PhysBooth.from_config(
             dict(scene="shop", initial_viewport="near_windows", lighting_condition="night",
-                 camera="sony_a7_matrix"), assets=self.root
+                 camera="full_frame"), assets=self.root
         )
         self.assertEqual(env.initial_viewport, "near_windows")
         self.assertEqual(env.planner.scene_options.initial_viewport, "near_windows")
         self.assertEqual(env.planner.scene_options.lighting_condition, "night")
         self.assertNotIn("Camera.004", repr(env.planner.scene_options))
         self.assertFalse(hasattr(env.planner, "camera_name"))
-        self.assertEqual(env._description()["camera"], "sony_a7_matrix")
+        self.assertEqual(env._description()["camera"], "full_frame")
         self.assertEqual(env._resolve_scene().camera, "Camera.004")
         self.assertEqual(env._resolve_scene().support_xyz, (1, 2, 3))
         self.assertEqual(self.catalog._resolve("shop", None, None).camera, "Front")

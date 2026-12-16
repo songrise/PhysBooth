@@ -1,5 +1,6 @@
 """Capture-time camera readout; pure Python, with no rendering or scene writes."""
 from copy import deepcopy
+from physbooth.optics import PHONE_LENS, phone_equivalent_mm
 import math
 
 
@@ -51,6 +52,9 @@ def readout_from_metadata(metadata):
         focus_mode=None, focus_distance=None, dof_enabled=None,
         motion_blur_enabled=motion if type(motion) is bool else None,
         profile=metadata.get('profile'),
+        lens_profile=metadata.get("optics", {}).get("lens_profile"),
+        nd_stops=state.get("nd_stops", 0),
+        diffusion_filter=deepcopy(state.get("diffusion_filter")),
         camera_flash=deepcopy(metadata.get('camera_flash')) if physical else None,
         flash_metering=deepcopy(metadata.get('flash_metering')) if physical else None,
         exposure_motion=deepcopy(metadata.get('exposure_motion')) if physical else None,
@@ -114,10 +118,15 @@ def capture_camera_readout(scene, metadata):
     """
     result = readout_from_metadata(metadata)
     data = getattr(getattr(scene, 'camera', None), 'data', None)
+    wb = metadata.get("isp", {}).get("white_balance")
+    if wb is not None:
+        result["white_balance"] = deepcopy(wb)
     if data is None:
         return result
     dof = getattr(data, 'dof', None)
     result['focal_length_mm'] = _number(getattr(data, 'lens', None), positive=True)
+    if result.get('lens_profile') == PHONE_LENS and result['focal_length_mm']:
+        result['equivalent_focal_length_mm'] = round(phone_equivalent_mm(result['focal_length_mm']), 5)
     result['focal_length_exposure_mm'] = _focal_length_exposure(data, metadata)
     result['sensor_width_mm'] = _number(getattr(data, 'sensor_width', None), positive=True)
     result['sensor_height_mm'] = _number(getattr(data, 'sensor_height', None), positive=True)

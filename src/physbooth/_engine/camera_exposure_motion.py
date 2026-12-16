@@ -64,6 +64,9 @@ def effective(state):
 
 def validate_path(state, focal, settings):
     from physbooth._engine.camera_controls import validate_focal
+    from physbooth.optics import PHONE_LENS
+    if settings['lens']['profile'] == PHONE_LENS and state['zoom_delta_mm'] != 0:
+        raise ValueError('Zoom-linked aperture only supports zoom between exposures')
     validate_focal(focal, settings)
     validate_focal(focal-state['zoom_delta_mm'], settings)
     if settings['lens']['focal_length_mm'][0] == settings['lens']['focal_length_mm'][1] and state['zoom_delta_mm'] != 0:
