@@ -334,6 +334,8 @@ PHYSBOOTH_TEST_BLENDER=1 python -m unittest discover -s tests
 
 The optional CPU tests cover a studio capture, rollback, task switching, fixed exposure, equipment limits, RGB-only observations and usage reporting.
 
+For the 34-scene release suite, see [Release QA](scripts/release_qa/README.md). Use [the scene audit](scripts/release_qa/README.md#scene-audit) to check Blender assets without rendering. Run `PYTHONPATH=src python -m scripts.release_qa --list` to inspect the scene, equipment and seeded action cases without launching Blender.
+
 ## Host logging and recording
 
 Enable standard Python logging in your application. The SDK configures no global handlers. You can select `physbooth.session`, `.blender`, `.camera`, `.lighting`, `.actor`, `.state` or `.capture` independently under the `physbooth` namespace.
