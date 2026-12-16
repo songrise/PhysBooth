@@ -1,5 +1,6 @@
 scene: studio
 actor: mannequin
+initial_placement: standing
 observation: photographic
 equipment:
   camera:

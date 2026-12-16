@@ -35,7 +35,8 @@ def vector(value, size):
 class SMPLXPose:
     """World pelvis in metres, global rotation relative to Blender upright rest.
     All joint rotations are axis-angle radians, fingers relative to flat hands.
-    Omitted translation keeps the existing placement anchor.
+    Omitted translation keeps the existing placement anchor. On first placement,
+    supply target_uv or allow the scene standing fallback.
     """
 
     body_pose: tuple = (ZERO,) * 21

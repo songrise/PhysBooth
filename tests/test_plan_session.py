@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from physbooth import PhysBooth, Recorder, SimulationError, replay
+from physbooth import PhysBooth, Recorder, RequestError, SimulationError, replay
 from physbooth.archive import read_recording
 
 
@@ -15,7 +15,7 @@ from physbooth.archive import read_recording
 class PlanSession(unittest.TestCase):
     def test_cross_task_restore_is_skipped_on_replay(self):
         with tempfile.TemporaryDirectory() as directory:
-            with PhysBooth(width=96, samples=1, preview_preset="draft",
+            with PhysBooth(initial_placement="standing", width=96, samples=1, preview_preset="draft",
                            task="composition_only") as env:
                 rec = env.attach(Recorder(Path(directory) / "session"))
                 env.reset()
@@ -24,33 +24,52 @@ class PlanSession(unittest.TestCase):
                 before = env.usage
                 with self.assertRaises(SimulationError) as failure:
                     env.restore_state(checkpoint)
-                self.assertEqual(failure.exception.code, "INVALID_ACTION")
+                self.assertEqual(failure.exception.code, "CHECKPOINT_TASK_MISMATCH")
                 self.assertEqual(before, env.usage)
                 env.release_state(checkpoint)
+                before = env.usage
+                skipped = [failure.exception.seq]
+                for fn, exc_type, code in (
+                    (lambda: env.restore_state(checkpoint), SimulationError, "CHECKPOINT_EXPIRED"),
+                    (lambda: env.release_state(checkpoint), SimulationError, "CHECKPOINT_EXPIRED"),
+                    (lambda: env.restore_state("0" * 32), SimulationError, "CHECKPOINT_UNKNOWN"),
+                    (lambda: env.camera.focus_uv([1.2, 0]), RequestError, "OUT_OF_RANGE"),
+                    (lambda: env.camera.set_iso(123), SimulationError, "UNSUPPORTED_VALUE"),
+                ):
+                    with self.assertRaises(exc_type) as error:
+                        fn()
+                    self.assertEqual(error.exception.code, code)
+                    self.assertNotIn(checkpoint, json.dumps(error.exception.to_dict()))
+                    skipped.append(error.exception.seq)
+                self.assertEqual(before, env.usage)
                 env.lighting.set_light("key", distance=1.5, azimuth=30, elevation=20, energy=15, size=.6)
                 env.observe()
             report = replay(rec.path, Path(directory) / "replay")
-            self.assertEqual(report["skipped_requests"], [failure.exception.seq])
+            self.assertEqual(report["skipped_requests"], skipped)
             self.assertTrue(report["metadata_match"], report["differences"])
             self.assertEqual(len(report["captures"]), 2)
 
-            # The same INVALID_ACTION with an unverified target is ambiguous.
+            # Neither a mismatched branch nor a fabricated release can be skipped.
             from physbooth.recording import file_hash
             stream = rec.path / "events.jsonl"
-            events = list(map(json.loads, stream.read_text().splitlines()))
-            request = next(e for e in events if e["event"] == "restore.requested")
-            request["target_state"] = "unrelated"
-            stream.write_text("".join(json.dumps(e) + "\n" for e in events))
-            summary = rec.path / "summary.json"
-            summary.write_text(json.dumps(dict(json.loads(summary.read_text()),
-                                               events_sha256=file_hash(stream))))
-            with self.assertRaisesRegex(ValueError, "Unconfirmed outcome"):
-                read_recording(rec.path)
+            original = stream.read_text()
+            self.assertNotIn(checkpoint, original)
+            for event, why in (("restore.requested", "Unconfirmed outcome"),
+                               ("restore.rejected", "Unclear rejection")):
+                events = list(map(json.loads, original.splitlines()))
+                request = next(e for e in events if e["event"] == event)
+                request["target_state"] = "unrelated"
+                stream.write_text("".join(json.dumps(e) + "\n" for e in events))
+                summary = rec.path / "summary.json"
+                summary.write_text(json.dumps(dict(json.loads(summary.read_text()),
+                                                   events_sha256=file_hash(stream))))
+                with self.assertRaisesRegex(ValueError, why):
+                    read_recording(rec.path)
 
     def test_stage_boundaries_and_private_feedback(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            with PhysBooth(task="staging_only", width=128, samples=1,
+            with PhysBooth(initial_placement="standing", task="staging_only", width=128, samples=1,
                            preview_preset="draft", device="cpu") as env:
                 rec = env.attach(Recorder(root / "session", images="all", profiling=True))
                 env.reset()

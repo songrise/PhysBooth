@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import unittest
@@ -7,6 +8,7 @@ from physbooth import (
     Task,
     Equipment,
     ObservationPolicy,
+    RequestError,
     SimulationError,
 )
 from physbooth.permissions import schemas, prepare_action, REQUIRES
@@ -101,6 +103,58 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Equipment(lights=[dict(id="key", type="area")] * 2)
 
+    def test_equipment_feedback_respects_kit(self):
+        kit = Equipment(
+            camera={"shutter_speeds": ["1/125", "1/60"]},
+            lights=[dict(id="key", type="area"), dict(id="bounce", type="reflector")],
+        )
+        ctx = context("joint", kit)
+        speed = dict(action="set_shutter_speed", params=dict(speed="1/100"))
+        with self.assertRaises(RequestError) as raised:
+            prepare_action(speed, *ctx)
+        self.assertIn("1/125, 1/60", str(raised.exception))
+        self.assertNotIn("1/250", str(raised.exception))
+        with self.assertRaises(ValueError) as denied:
+            prepare_action(speed, *context("composition_only", kit))
+        self.assertEqual(denied.exception.code, "TASK_PERMISSION_DENIED")
+        light = dict(
+            action="set_light",
+            params=dict(device_id="bounce", energy=20, distance=1, azimuth=0, elevation=0),
+        )
+        with self.assertRaisesRegex(RequestError, "Available device IDs: key"):
+            prepare_action(light, *ctx)
+        self.assertEqual(prepare_action(light, *context("joint", None)), light["params"])
+
+    def test_action_feedback(self):
+        kit = Equipment(
+            camera="full_frame", lens="standard_24_70_f28", flash=False,
+            lights=[dict(id="key", type="area", power_w=[1, 60]), dict(id="fill", type="area")],
+        )
+        ctx = context("joint", kit)
+        for action, params, code, field, expected in (
+            ("set_iso", {"iso": 123}, "UNSUPPORTED_VALUE", "parameter", "iso"),
+            ("zoom", {"focal_length": 200}, "OUT_OF_RANGE", "maximum", 70),
+            ("set_aperture", {"f_stop": 1.4}, "OUT_OF_RANGE", "minimum", 2.8),
+            ("set_exposure_motion", {"roll_delta_deg": -181}, "OUT_OF_RANGE", "minimum", -180),
+            ("set_nd_filter", {"stops": 3}, "FILTER_UNAVAILABLE", "action", "set_nd_filter"),
+            ("set_camera_flash", {"enabled": True}, "FLASH_UNAVAILABLE", "action", "set_camera_flash"),
+            ("set_pose", {"pose": {"joints": {"bad": [0, 0, 0]}}}, "UNKNOWN_JOINT", "value", "bad"),
+            ("set_light", {"device_id": "key", "energy": 100}, "OUT_OF_RANGE", "maximum", 60),
+            ("set_light", {"device_id": "key", "energy": 300}, "OUT_OF_RANGE", "maximum", 60),
+            ("set_light", {"device_id": "key", "energy": 10, "azimuth": 0},
+             "MISSING_LIGHT_PLACEMENT", "missing", ["distance", "elevation"]),
+        ):
+            with self.subTest(action=action, params=params):
+                with self.assertRaises(RequestError) as failure:
+                    prepare_action(dict(action=action, params=params), *ctx)
+                error = json.loads(json.dumps(failure.exception.to_dict()))
+                self.assertEqual(error["code"], code)
+                self.assertEqual(error["details"][field], expected)
+        with self.assertRaises(RequestError) as deferred:
+            prepare_action(dict(action="look_at_body_part", params={"subject": "head"}),
+                           *ctx, placed=False)
+        self.assertEqual(deferred.exception.code, "ACTOR_NOT_PLACED")
+
     def test_read_only_meter_and_rgb(self):
         ctx = context("composition_only")
         prepare_action(
@@ -146,6 +200,50 @@ class PolicyTests(unittest.TestCase):
     os.environ.get("PHYSBOOTH_TEST_BLENDER") == "1", "requires Blender"
 )
 class WorkerTests(unittest.TestCase):
+    def test_equipment_failure_and_rollback(self):
+        class Listener:
+            def on_event(self, event):
+                if event.get("diagnostic"):
+                    failures.append(event)
+
+        failures = []
+        with PhysBooth(
+            equipment=Equipment(), initial_placement="standing", width=96, samples=1
+        ) as env:
+            env.attach(Listener())
+            env.reset()
+            env.camera.set_mode("M")
+            iso = env.observe().camera["iso"]
+            usage = env.usage
+            with self.assertRaisesRegex(SimulationError, "No off-camera devices") as missing:
+                env.lighting.set_light("key", energy=45, distance=1.6, azimuth=40, elevation=25)
+            self.assertEqual(missing.exception.code, "LIGHT_DEVICE_UNAVAILABLE")
+            self.assertEqual(missing.exception.action_index, 0)
+            self.assertTrue(missing.exception.rolled_back)
+            with self.assertRaisesRegex(SimulationError, "1/100.*1/125") as unsupported:
+                env.step([
+                    dict(action="set_iso", params=dict(iso=800 if iso != 800 else 100)),
+                    dict(action="set_shutter_speed", params=dict(speed="1/100")),
+                ])
+            self.assertEqual(unsupported.exception.code, "UNSUPPORTED_SHUTTER_SPEED")
+            self.assertEqual(unsupported.exception.action_index, 1)
+            self.assertTrue(unsupported.exception.rolled_back)
+            self.assertEqual([e["action_index"] for e in failures], [0, 1])
+            self.assertEqual(env.usage, usage)
+            self.assertEqual(env.observe().camera["iso"], iso)
+            self.assertEqual(failures[1]["details"], unsupported.exception.details)
+            env.camera.set_shutter_speed("1/125")
+            with self.assertRaises(SimulationError) as mode:
+                env.apply([
+                    dict(action="set_camera_mode", params=dict(mode="A")),
+                    dict(action="set_shutter_speed", params=dict(speed="1/125")),
+                ])
+            self.assertEqual(mode.exception.code, "EXPOSURE_MODE_CONFLICT")
+            self.assertEqual(mode.exception.action_index, 1)
+            self.assertEqual(set(mode.exception.details["allowed"]), {"M", "S"})
+            self.assertTrue(mode.exception.rolled_back)
+            env.camera.set_shutter_speed("1/60")
+
     def test_restricted_lighting(self):
         with PhysBooth.from_config(
             EXAMPLE, width=128, samples=1, final_samples=1
@@ -161,10 +259,16 @@ class WorkerTests(unittest.TestCase):
                 lambda: env.camera.zoom(55),
                 lambda: env.lighting.remove("key"),
                 lambda: env.lighting.set_light("key", color_temperature=5300),
-                lambda: env.lighting.adjust_group(brightness_delta_ev=2),
             ):
-                with self.assertRaises(SimulationError):
+                with self.assertRaises(SimulationError) as denied:
                     fn()
+                self.assertEqual(denied.exception.code, "TASK_PERMISSION_DENIED")
+            with self.assertRaises(SimulationError) as group:
+                env.lighting.adjust_group(brightness_delta_ev=2)
+            self.assertEqual(group.exception.code, "OUT_OF_RANGE")
+            self.assertEqual(group.exception.action_index, 0)
+            self.assertEqual(group.exception.details["device_id"], "key")
+            self.assertEqual(group.exception.details["maximum"], 100)
             self.assertEqual(env.usage["steps"], 0)
             env.lighting.set_light("key", energy=50, azimuth=30)
             after = env.shoot()

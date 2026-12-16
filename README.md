@@ -21,7 +21,8 @@ python -m pip install .
 from physbooth import PhysBooth
 
 with PhysBooth(width=384, preview_preset="draft", final_preset="draft") as env:
-    initial = env.reset()
+    initial = env.reset()  # Empty studio until the first pose
+    env.actor.set_pose({"yaw_deg": -15})
     print(env.capabilities)
     checkpoint = env.save_state()
     trial = env.step([
@@ -37,6 +38,14 @@ with PhysBooth(width=384, preview_preset="draft", final_preset="draft") as env:
     env.release_state(checkpoint)
 ```
 
+### Initial actor placement
+
+By default, `initial_placement="deferred"` loads the selected rig and starts with an empty view. The first successful `set_pose` or `stage` places the actor. Until then AF-C has no subject to track. Query `planner.action_schemas()` again after placement or restore to discover subject-dependent tools such as orbit, subject metering and portrait lighting.
+
+- Supply `target_uv` for a visible support or send a complete SMPL-X pose with translation. Neither needs a default standing point. A first pose with only local joint edits or yaw requests the scene's standing point at that time.
+- For a portrait with fixed placement, use `PhysBooth(initial_placement="standing", task="composition_only")` or provide a `set_pose` action in `initial_state` before the task starts. The same choice applies to pose-only and lighting tasks.
+- With `actor=None` the session has no rig and cannot stage a subject.
+
 ### Render quality
 
 The host selects two independent Cycles presets. `reset()`, `observe()` and `step()` use `preview_preset="standard"`. Only `shoot()` uses `final_preset="high"`. Both accept all three choices.
@@ -44,7 +53,7 @@ The host selects two independent Cycles presets. `reset()`, `observe()` and `ste
 | Preset | Default SPP limit | Internal width and height | Max bounces | Cycles time limit |
 | --- | ---: | --- | ---: | --- |
 | `draft` | 8 preview, 32 final | 100% | Scene settings | 10 s |
-| `standard` | 196 | 80%, then bilinear upscale | 12 | 20 s |
+| `standard` | 64 | 80%, then bilinear upscale | 12 | 20 s |
 | `high` | 256 | 100% | 18 | 60 s |
 
 All presets return the requested output dimensions and honor the host device. The Cycles limits apply to rendering, so early termination can reduce actual samples and a full capture can take longer. The `draft` preset changes only the sample budget and the Cycles time limit.
@@ -244,7 +253,8 @@ Starting with 0.1.3, remove `Budget` imports and move any `budget` entries from 
 - Use `env.camera`, `env.lighting` and `env.actor` for [single commands](src/physbooth/controls.py). For example, `env.camera.meter_uv((.5, .6), adjust_exposure=False)` reads a spot. `meter_spot(uv)` and `meter_matrix()` request exposure adjustment and lock. Screen UVs use the lower-left origin. Lens lengths are in mm, distances in meters and camera angles in degrees.
 - `physbooth.action_schemas()` returns JSON parameter schemas for all supported actions. Send a list of up to 128 action objects via `apply()` for receipts or `step()` for receipts with a preview. The worker checks device and rig constraints. No planner stage, reward, model call or Judge is imposed.
 - `PhysBooth(timeout=300)` sets the Blender socket timeout in seconds. Use a positive finite number within the platform limit, or `None` for blocking I/O. The optional SMPLest-X request and startup timeouts require positive finite seconds.
-- Pass the opaque string returned by `save_state()` unchanged to `restore_state()` or `release_state()`. A malformed handle raises `ValueError` locally. A correctly formatted handle that has expired raises `SimulationError` with code `INVALID_ACTION`.
+- Pass the opaque string returned by `save_state()` unchanged to `restore_state()` or `release_state()`. A malformed handle raises `RequestError` locally. An already released or unknown handle raises `SimulationError` with `CHECKPOINT_EXPIRED` or `CHECKPOINT_UNKNOWN` before dispatch. Restoring across a task switch raises `CHECKPOINT_TASK_MISMATCH`. Recordings retain public checkpoint IDs and target states so replay can verify skipped requests.
+- Use `exc.to_dict()` on `RequestError` (a local `ValueError`) or `SimulationError` (a `RuntimeError`) for [structured action feedback](docs/action-feedback.md). The zero-based `action_index` identifies the failing action in a batch when available.
 - Each nonempty batch uses one private rollback file. Invalid schemas fail before execution. On an execution error check `SimulationError.rolled_back`. A lost worker has an unknown action outcome. Call `reset()` to start over. Checkpoints are full Blender snapshots, local to the session and potentially large. Group actions, release unneeded handles and use a context manager. Closing or resetting discards private files. Save photographs separately. Seeded GPU renders can still vary slightly.
 - Use trusted assets and callbacks. Pass only actions and observations to an external policy. The local Python client and worker are trusted processes, with no sandbox for arbitrary Python code.
 

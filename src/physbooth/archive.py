@@ -75,6 +75,7 @@ def read_recording(source):
     )
     pending = state = stage = None
     live = {}
+    released = {}
     ops = []
     skipped = []
     generation = 0
@@ -141,8 +142,22 @@ def read_recording(source):
             pending = e
             continue
         if status == "rejected":
+            # These are host rejections, before a packet is sent. A released
+            # checkpoint must refer to the same validated release and branch.
+            code = e.get("code")
+            cp = e.get("checkpoint")
+            checkpoint_rejection = op in ("restore", "release") and (
+                (code == "CHECKPOINT_UNKNOWN" and cp is None and e.get("target_state") is None)
+                or (code == "CHECKPOINT_EXPIRED" and isinstance(cp, str)
+                    and cp in released and e.get("target_state") == released[cp])
+            )
+            parameter_rejection = op in ("apply", "step") and code in (
+                "OUT_OF_RANGE", "INVALID_PARAMETER", "UNSUPPORTED_VALUE",
+            )
             require(
-                not pending and e.get("code") == "INVALID_REQUEST", "Unclear rejection"
+                not pending and not e.get("fatal") and not e.get("rolled_back")
+                and (code == "INVALID_REQUEST" or parameter_rejection or checkpoint_rejection),
+                "Unclear rejection",
             )
             skipped.append(seq)
             last = seq
@@ -157,12 +172,12 @@ def read_recording(source):
             # Confirm it from the validated history, never from the error alone.
             checkpoint = req.get("checkpoint")
             rejected_restore = (
-                op == "restore" and e.get("code") == "INVALID_ACTION"
+                op == "restore" and e.get("code") == "CHECKPOINT_TASK_MISMATCH"
                 and isinstance(checkpoint, str) and checkpoint in live
                 and req.get("target_state") == live[checkpoint][0]
                 and live[checkpoint][1] != generation
             )
-            if e.get("rolled_back") or rejected_restore:
+            if (op in ("step", "apply", "set_task") and e.get("rolled_back") is True) or rejected_restore:
                 skipped.append(seq)
                 continue
         require(
@@ -197,7 +212,7 @@ def read_recording(source):
                 require(live[cp][1] == generation, "Restore across task switch")
                 state = live[cp][0]
             else:
-                del live[cp]
+                released[cp] = live.pop(cp)[0]
         elif op != "apply" or e["actions"]:
             state = f"S{seq:06d}"
         require(e["state_after"] == state, "Invalid state transition")

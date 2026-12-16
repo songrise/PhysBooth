@@ -14,9 +14,9 @@ from physbooth import Equipment, PhysBooth, SimulationConfig, SimulationError, a
 class SimulationTests(unittest.TestCase):
     def test_render_presets(self):
         cfg = PhysBooth()._description()
-        self.assertEqual((cfg["preview_preset"], cfg["samples"]), ("standard", 196))
+        self.assertEqual((cfg["preview_preset"], cfg["samples"]), ("standard", 64))
         self.assertEqual((cfg["final_preset"], cfg["final_samples"]), ("high", 256))
-        for name, expected in (("draft", (8, 32)), ("standard", (196, 196)), ("high", (256, 256))):
+        for name, expected in (("draft", (8, 32)), ("standard", (64, 64)), ("high", (256, 256))):
             cfg = PhysBooth(preview_preset=name, final_preset=name)._description()
             self.assertEqual((cfg["samples"], cfg["final_samples"]), expected)
         cfg = PhysBooth.from_config(

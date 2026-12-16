@@ -90,4 +90,4 @@ class SessionTest(unittest.TestCase):
             env.release_state(cp)
             with self.assertRaises(SimulationError) as expired:
                 env.restore_state(cp)
-            self.assertEqual(expired.exception.code, "INVALID_ACTION")
+            self.assertEqual(expired.exception.code, "CHECKPOINT_EXPIRED")

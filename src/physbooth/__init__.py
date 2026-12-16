@@ -2,6 +2,7 @@
 
 from .catalog import SceneCatalog, SceneInfo, SceneOptions, SceneError
 from .pose import SMPLXPose, PoseCorrection, Rokoko
+from .errors import RequestError, SimulationError
 from .equipment import Equipment
 from .profiling import Profiler
 from .protocol import action_schemas
@@ -21,6 +22,7 @@ __all__ = [
     "visualize",
     "Observation",
     "SimulationError",
+    "RequestError",
     "SimulationConfig",
     "action_schemas",
     "Task",
@@ -45,7 +47,7 @@ def __getattr__(name):
         from .recording import Recorder
 
         return Recorder
-    if name in {"PhysBooth", "Observation", "SimulationError"}:
+    if name in {"PhysBooth", "Observation"}:
         from . import sdk
 
         return getattr(sdk, name)

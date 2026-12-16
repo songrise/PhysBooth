@@ -4,6 +4,7 @@ import json
 import math
 import threading
 
+from .errors import RequestError
 from .optics import MIST, STRENGTHS
 from . import white_balance
 
@@ -201,8 +202,8 @@ def _valid(value, field):
             and len(value) == field["minItems"]
             and all(_valid(x, field["items"]) for x in value)
         )
-    if kind == "number":
-        return (number(value)
+    if kind in ("number", "integer"):
+        return (number(value) and (kind == "number" or type(value) is int)
                 and field.get("minimum", -math.inf) <= value <= field.get("maximum", math.inf)
                 and value > field.get("exclusiveMinimum", -math.inf))
     if kind == "string":
@@ -223,38 +224,86 @@ def _valid(value, field):
             if not isinstance(key, str) or not rule or not _valid(item, rule):
                 return False
         return True
-    return type(value) is {"integer": int, "boolean": bool}[kind]
+    return kind == "boolean" and type(value) is bool
+
+
+def parameter_error(name, key, value, rule):
+    """Describe public constraints, without echoing arbitrary nested input."""
+    limits = rule.get("items", rule)
+    info = dict(action=name, parameter=key)
+    if isinstance(value, str):
+        info["value"] = value[:64]
+    elif number(value) or isinstance(value, bool):
+        info["value"] = value
+    for field in ("minimum", "maximum", "exclusiveMinimum"):
+        if field in limits:
+            info[field] = limits[field]
+    code = "INVALID_PARAMETER"
+    reason = f"Invalid {name}.{key}"
+    if rule["type"] in ("integer", "number") and (
+        not number(value) or (rule["type"] == "integer" and type(value) is not int)
+    ):
+        info["expected_type"] = rule["type"]
+        reason += f". Expected a finite {rule['type']}."
+    elif "enum" in rule:
+        info["allowed"] = rule["enum"]
+        code = "UNSUPPORTED_VALUE"
+        if name == "set_shutter_speed":
+            code = "UNSUPPORTED_SHUTTER_SPEED"
+        choices = ", ".join(map(str, rule["enum"]))
+        reason += f" {info.get('value')!r}. Choose from {choices}."
+    elif "minimum" in info and "maximum" in info:
+        code = "OUT_OF_RANGE"
+        reason += f". Expected a value in [{info['minimum']}, {info['maximum']}]."
+    elif "exclusiveMinimum" in info:
+        reason += f". Expected a value above {info['exclusiveMinimum']}."
+    return RequestError(reason, code=code, **info)
 
 
 def validate(actions, specs=None):
     if not isinstance(actions, list) or len(actions) > 128:
-        raise ValueError("Expected a list of at most 128 actions")
+        raise RequestError("Expected a list of at most 128 actions", parameter="actions")
     if specs is None:
         specs = action_schemas()
-    for a in actions:
-        if not isinstance(a, dict) or set(a) != {"action", "params"}:
-            raise ValueError("Expected {action, params}")
-        name, args = a["action"], a["params"]
-        if not isinstance(name, str) or name not in specs or not isinstance(args, dict):
-            raise ValueError(
-                f"Unknown or unavailable action or invalid parameter object: {name}"
-            )
-        spec = specs[name]
-        if (
-            len(args) < spec.get("minProperties", 0)
-            or set(spec["required"]) - args.keys()
-            or args.keys() - spec["properties"].keys()
-        ):
-            raise ValueError(
-                f"Invalid arguments for {name}. Allowed fields: {list(spec['properties'])}"
-            )
-        if name == "set_white_balance":
+    for index, a in enumerate(actions):
+        try:
+            _validate_action(a, specs)
+        except RequestError as exc:
+            exc.action_index = index
+            raise
+
+
+def _validate_action(a, specs):
+    if not isinstance(a, dict) or set(a) != {"action", "params"}:
+        raise RequestError("Expected {action, params}")
+    name, args = a["action"], a["params"]
+    if not isinstance(name, str) or name not in specs or not isinstance(args, dict):
+        action = name[:64] if isinstance(name, str) else None
+        raise RequestError(
+            f"Unknown or unavailable action or invalid parameter object: {action!r}",
+            action=action,
+        )
+    spec = specs[name]
+    missing = sorted(set(spec["required"]) - args.keys())
+    extra = args.keys() - spec["properties"].keys()
+    if len(args) < spec.get("minProperties", 0) or missing or extra:
+        allowed = list(spec["properties"])
+        raise RequestError(
+            f"Invalid arguments for {name}. Allowed fields: {allowed}",
+            action=name, allowed=allowed, missing=missing,
+        )
+    for key, value in args.items():
+        rule = spec["properties"][key]
+        if not _valid(value, rule):
+            raise parameter_error(name, key, value, rule)
+    if name == "set_white_balance":
+        try:
             white_balance.setting(args)
-        if name == "set_diffusion_filter" and (args["kind"] == "off") == ("strength" in args):
-            raise ValueError("Specify strength only when fitting a diffusion filter")
-        for key, value in args.items():
-            if not _valid(value, spec["properties"][key]):
-                raise ValueError(f"Invalid {name}.{key}")
+        except ValueError as exc:
+            raise RequestError(str(exc), action=name, parameter="kelvin") from exc
+    if name == "set_diffusion_filter" and (args["kind"] == "off") == ("strength" in args):
+        raise RequestError("Specify strength only when fitting a diffusion filter",
+                           action=name, parameter="strength")
 
 
 def encode(message):

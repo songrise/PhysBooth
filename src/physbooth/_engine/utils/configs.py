@@ -358,7 +358,7 @@ RENDER_PRESET_EEVEE_SSR = RenderPreset(
 # Preset 3 — Cycles draft: full GI at reduced resolution and geometry detail.
 RENDER_PRESET_CYCLES_DRAFT = RenderPreset(
     engine="CYCLES",
-    cycles_samples=196,
+    cycles_samples=64,
     cycles_device="GPU",
     cycles_use_denoising=True,
     cycles_use_reflective_caustics=False,

@@ -92,6 +92,12 @@ For a target character, import `Rokoko` from `physbooth` and set `actor="ariel_f
 
 Mixamo support targets the XBot and YBot Blender files with the complete `mixamorig:` body and finger mapping. The worker disconnects their animation on the private armature and accounts for the imported axis and unit scale during transfer. A fitted standing pose receives a final vertical correction on the visible Bot to account for leg length. Its signed shift appears in the contact diagnostics as `retarget_offset_mm`. Seated, unsupported and contact-disabled poses keep pelvis alignment. PhysBooth gives the stock YBot shell a light blue finish and the joints a darker blue tint with XBot’s metallic and roughness settings on the session copy. The Bots have no eye-gaze control. Other Mixamo exports may need a different mapping or import transforms.
 
+## First placement
+
+The default `initial_placement="deferred"` keeps the rig hidden from rendering and scene rays until the first successful placement. The first freely lifted pose uses its recovered pelvis translation directly. With no explicit target or previous subject, auxiliary proposal views orbit a virtual point 3 m ahead of the camera. This pivot never sets the subject location. An explicit marker takes priority for the view pivot and horizontal placement.
+
+A local pose without a marker or translation uses the standing fallback on first use. For tasks where placement is fixed, set `initial_placement="standing"` or supply an initial pose through host `initial_state`. Checkpoints and replay preserve which side of the first placement the session is on.
+
 ## Execution and replay
 
 - `stage(instruction, target_uv=None)` requires control of actor pose, placement, hands and gaze. `staging_only` and `joint` allow this. `pose_only` allows the narrower pose dictionary operations. The host checks permissions before calling a provider.

@@ -864,7 +864,7 @@ with PhysBooth(
 <div data-key="handheld_blur"><dt><a href="#ref-session/handheld_blur">handheld_blur</a><small>bool or None <code>None</code></small></dt><dd><p>Top-level override for <a href="#ref-simulation/handheld_blur">camera shake</a>. Leave unset when passing a simulation object.</p></dd></div>
 <div data-key="motion_blur"><dt><a href="#ref-session/motion_blur">motion_blur</a><small>bool or None <code>None</code></small></dt><dd><p>Top-level override for <a href="#ref-simulation/motion_blur">scene motion</a>. Conflicting top-level and simulation values raise <code>ValueError</code>.</p></dd></div>
 </dl>
-<table><thead><tr><th scope="col">Preset</th><th scope="col">Preview / final spp</th><th scope="col">Scale</th><th scope="col">Time limit</th></tr></thead><tbody><tr><td>draft</td><td>8 / 32</td><td>Scene</td><td>10 s</td></tr><tr><td>standard</td><td>196 / 196</td><td>80%</td><td>20 s</td></tr><tr><td>high</td><td>256 / 256</td><td>100%</td><td>60 s</td></tr></tbody></table>
+<table><thead><tr><th scope="col">Preset</th><th scope="col">Preview / final spp</th><th scope="col">Scale</th><th scope="col">Time limit</th></tr></thead><tbody><tr><td>draft</td><td>8 / 32</td><td>Scene</td><td>10 s</td></tr><tr><td>standard</td><td>64 / 64</td><td>80%</td><td>20 s</td></tr><tr><td>high</td><td>256 / 256</td><td>100%</td><td>60 s</td></tr></tbody></table>
 <p>The time limit covers rendering. Scene loading and image processing take additional time. See the <a href="#sdk-capture">capture guide</a> for example images.</p>
 <h2>Runtime and paths</h2>
 <dl class="spec-list">

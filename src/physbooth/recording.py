@@ -145,6 +145,7 @@ class EventStream:
         self.task = config["task"]["name"]
         self.state = None
         self.handles = {}
+        self.released = {}  # Opaque handle -> public checkpoint ID and target state.
         self.usage = {}
         self.started = time.monotonic()
         self.stage = None

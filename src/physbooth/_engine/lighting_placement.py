@@ -77,7 +77,7 @@ class Request:
         else:
             # A flag is specified in world coordinates, including its orientation.
             # An actor-free session can still deploy flags from the camera.
-            if manager.actor:
+            if manager.actor_placed:
                 manager._update_smpl_joint_cache()
                 self.pivot = manager._get_cached_joint_position("head")
             else:

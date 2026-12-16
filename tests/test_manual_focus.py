@@ -34,7 +34,7 @@ class FocusTests(unittest.TestCase):
     def test_studio(self):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "run"
-            with PhysBooth(width=192, threads=4, samples=2, final_samples=2,
+            with PhysBooth(initial_placement="standing", width=192, threads=4, samples=2, final_samples=2,
                            preview_preset="draft", final_preset="draft",
                            simulation={"noise": False, "handheld_blur": False}) as env:
                 env.attach(Recorder(src, images="all"))

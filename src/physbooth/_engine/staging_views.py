@@ -23,11 +23,15 @@ def prepare(session, count, uv):
     scene = actor.scene
     camera = scene.camera
     marker = actor._support(uv) if uv is not None else None
-    focus = (
-        marker + Vector((0, 0, 0.9))
-        if marker is not None
-        else actor.rig.matrix_world @ actor.joints["pelvis"].head
-    )
+    if marker is not None:
+        focus = marker + Vector((0, 0, 0.9))
+    elif actor.placed:
+        focus = actor.rig.matrix_world @ actor.joints["pelvis"].head
+    else:
+        # A virtual pivot for auxiliary views, independent of the hidden
+        # rig origin. It does not set or constrain the recovered placement.
+        world = camera.matrix_world
+        focus = world.translation - world.col[2].xyz.normalized() * 3.0
     for obj in actor.mount.children_recursive:
         obj.hide_render = True
     original = camera.matrix_world.copy()

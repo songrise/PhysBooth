@@ -1,8 +1,10 @@
 """Compile one task into both the planner tool schemas and the worker allowlist."""
 
-from .protocol import action_schemas, validate
+from .errors import RequestError
+from .protocol import action_schemas, parameter_error, validate
 from .optics import MIST
 from .equipment import EMITTERS
+from ._engine.lighting_limits import MIN_LIGHT_ENERGY_W, MAX_LIGHT_ENERGY_W
 from ._engine.utils.lighting_presets import PRESET_REGISTRY
 
 REQUIRES = {
@@ -114,6 +116,8 @@ def _restrict_lights(task, name, props, inventory, deployed):
     pool = inventory if deploy else deployed
     if name == "remove_lighting_device":
         pool = deployed
+    if name == "set_light" and "energy" in props and inventory is None:
+        _bounds(props["energy"], (MIN_LIGHT_ENERGY_W, MAX_LIGHT_ENERGY_W))
     if pool is not None:
         ids = [
             key
@@ -155,7 +159,7 @@ def _restrict_lights(task, name, props, inventory, deployed):
     return name == "remove_lighting_device" or len(props) > 1
 
 
-def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
+def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False, placed=True):
     specs = action_schemas()
     cap = kit["camera"]
     inventory = kit["devices"]
@@ -163,9 +167,12 @@ def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
     result = {}
     for name, spec in specs.items():
         if not task.allows(*REQUIRES[name].split()) or (
-            not actor and name in NEEDS_ACTOR
+            name in NEEDS_ACTOR and not actor
         ):
             continue
+        if not placed and name in NEEDS_ACTOR:
+            if name != "set_pose" or not task.allows("actor.placement"):
+                continue
         p = spec["properties"]
         if name == "set_subject_gaze_to_camera" and actor != "genesis9":
             continue
@@ -261,6 +268,8 @@ def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
             spec["minProperties"] = 1
         if name == "set_exposure_motion":
             for k in list(p):
+                if k.endswith("_delta_deg"):
+                    _bounds(p[k], (-180, 180))
                 field = k.split("_")[0]
                 if k != "enabled" and (
                     not task.allows("motion." + field)
@@ -286,11 +295,136 @@ def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False):
     return result
 
 
-def prepare_action(record, task, obs, kit, actor, joints, deployed, *, retarget=False):
+def _denied(name, fields):
+    return RequestError(
+        f"{name} requires task permission for {', '.join(fields)}.",
+        code="TASK_PERMISSION_DENIED", action=name, required_permissions=fields,
+    )
+
+
+def _explain_rejection(name, args, spec, task, kit, actor, joints, deployed, placed):
+    """Explain missing actions and parameters without exposing scene state."""
+    if name not in REQUIRES or not isinstance(args, dict):
+        return
+    missing = [k for k in REQUIRES[name].split() if not task.allows(k)]
+    if missing:
+        raise _denied(name, missing)
+    cap = kit["camera"]
+    props = spec.get(name, {}).get("properties", {})
+    if name in DEVICE_KINDS:
+        key = args.get("device_id")
+        inventory = kit["devices"]
+        if not isinstance(key, str):
+            return
+        if name != "remove_lighting_device" and key not in deployed:
+            deploy = ["lighting.deployment", "lighting.placement"]
+            missing = [p for p in deploy if not task.allows(p)]
+            if missing:
+                raise _denied(name, missing)
+        pool = deployed if name == "remove_lighting_device" else inventory
+        if pool is not None and (key not in pool or pool[key]["type"] not in DEVICE_KINDS[name]):
+            ids = props.get("device_id", {}).get("enum", [])
+            if ids:
+                hint = f"Available device IDs: {', '.join(ids[:12])}."
+            elif inventory == {}:
+                hint = "No off-camera devices configured. Declare them in Equipment(lights=...)."
+            else:
+                hint = "Check device type and deployment."
+            raise RequestError(
+                f"{name}: device {key[:64]!r} is unavailable for this action. {hint}",
+                code="LIGHT_DEVICE_UNAVAILABLE", action=name, parameter="device_id",
+                value=key[:64], allowed=ids,
+            )
+    if name in NEEDS_ACTOR and not actor:
+        raise RequestError("This action requires an actor.", code="ACTOR_UNAVAILABLE", action=name)
+    if not placed and name in NEEDS_ACTOR and name != "set_pose":
+        raise RequestError(
+            "Place the actor with set_pose before using this action.",
+            code="ACTOR_NOT_PLACED", action=name,
+        )
+    if name == "set_pose":
+        pose = args.get("pose", {})
+        if not isinstance(pose, dict) or not isinstance(pose.get("joints", {}), dict):
+            return
+        legal = props.get("pose", {}).get("properties", {}).get("joints", {}).get("properties", {})
+        for joint in pose.get("joints", {}):
+            if not isinstance(joint, str):
+                return
+            if joint not in legal:
+                if joint in joints:
+                    raise _denied(name, [joint_field(joint)])
+                raise RequestError(
+                    f"Unknown joint {joint[:64]!r}. Use a joint from the current pose schema.",
+                    code="UNKNOWN_JOINT", action=name, parameter="pose.joints",
+                    value=joint[:64], allowed=list(legal),
+                )
+        if (not placed or pose.keys() & {"target_uv", "yaw_deg"}) and not task.allows("actor.placement"):
+            raise _denied(name, ["actor.placement"])
+        if pose.keys() & {"body_pose", "anatomical", "collision"} and not task.allows("actor.pose"):
+            raise _denied(name, ["actor.pose"])
+    if name in DEVICE_KINDS or name == "control_light_group":
+        for field, params in LIGHT_FIELDS.items():
+            if args.keys() & set(params.split()) and not task.allows("lighting." + field):
+                raise _denied(name, ["lighting." + field])
+    if name == "set_camera_flash":
+        if not cap["flash"]["available"]:
+            raise RequestError("This kit has no camera flash.", code="FLASH_UNAVAILABLE", action=name)
+        for key in args:
+            field = "flash." + {"sync": "sync", "ttl_enabled": "ttl"}.get(key, "power")
+            if not task.allows(field):
+                raise _denied(name, [field])
+    if name == "set_exposure_motion":
+        for key in args:
+            field = "motion." + key.split("_")[0]
+            if key != "enabled" and not task.allows(field):
+                raise _denied(name, [field])
+    if name not in spec:
+        if name in ("set_nd_filter", "set_diffusion_filter"):
+            raise RequestError(
+                "This kit does not include the requested filter.",
+                code="FILTER_UNAVAILABLE", action=name, allowed=list(cap["filters"]),
+            )
+        raise RequestError(
+            f"{name} is unavailable. Check the current action schemas.",
+            code="ACTION_UNAVAILABLE", action=name,
+        )
+
+
+_MODE_REQUIREMENTS = {
+    "set_shutter_speed": ("M", "S"),
+    "set_aperture": ("A", "M"),
+    "adjust_exposure_compensation": ("A", "S"),
+}
+
+
+def check_mode(name, current, task, kit):
+    required = _MODE_REQUIREMENTS.get(name)
+    if required and current not in required:
+        modes = task.modes(kit["camera"]["modes"])
+        allowed = [m for m in modes if m in required]
+        raise RequestError(
+            f"{name} is unavailable in {current} mode. Use {' or '.join(allowed)} mode.",
+            code="EXPOSURE_MODE_CONFLICT", action=name, parameter="mode",
+            value=current, allowed=allowed,
+        )
+
+
+def prepare_action(record, task, obs, kit, actor, joints, deployed, *, retarget=False, placed=True):
     """Return normalized inputs. Never give callers authority over device creation by omission."""
     name = record["action"]
-    spec = schemas(task, obs, kit, actor, joints, deployed, retarget=retarget)
-    validate([record], spec)
+    spec = schemas(task, obs, kit, actor, joints, deployed, retarget=retarget, placed=placed)
+    # The public schema covers every emitter. Once an ID is known, report
+    # that emitter's power bounds even when the request exceeds the whole kit.
+    if name == "set_light" and name in spec and kit["devices"]:
+        props = spec[name]["properties"]
+        key = record["params"].get("device_id")
+        if "energy" in props and key in props["device_id"]["enum"]:
+            _bounds(props["energy"], kit["devices"][key]["power_w"])
+    try:
+        validate([record], spec)
+    except RequestError:
+        _explain_rejection(name, record["params"], spec, task, kit, actor, joints, deployed, placed)
+        raise
     args = record["params"].copy()
     if (
         name == "camera_meter_human"
@@ -301,19 +435,25 @@ def prepare_action(record, task, obs, kit, actor, joints, deployed, *, retarget=
         return args
     key = args["device_id"]
     creating = key not in deployed
-    if creating and not task.allows("lighting.deployment", "lighting.placement"):
-        raise ValueError(
-            "Deploying a new device needs deployment and placement permissions"
-        )
     if not creating and deployed[key]["type"] not in DEVICE_KINDS[name]:
-        raise ValueError("Wrong device kind")
+        raise RequestError(
+            "Device already deployed with a different type.",
+            code="LIGHT_DEVICE_UNAVAILABLE", action=name, parameter="device_id",
+        )
+    if name == "set_light" and creating:
+        missing = [k for k in ("distance", "azimuth", "elevation") if k not in args]
+        if missing:
+            raise RequestError(
+                f"Creating an emitter requires {', '.join(missing)}.",
+                code="MISSING_LIGHT_PLACEMENT", action=name, missing=missing,
+            )
     if kit["devices"] is None:
         return args
     d = kit["devices"][key]
     if name == "set_light":
         kind = d["type"].upper()
         if args.get("light_type", kind) != kind:
-            raise ValueError(f"{key} has fixed type {kind}")
+            raise parameter_error(name, "light_type", args["light_type"], dict(enum=[kind]))
         if creating:
             args["light_type"] = kind
         for attr, param, default in (
@@ -323,22 +463,25 @@ def prepare_action(record, task, obs, kit, actor, joints, deployed, *, retarget=
         ):
             if attr not in d:
                 if param in args:
-                    raise ValueError(f"Unsupported {param} for {key}")
+                    raise RequestError(
+                        f"This light does not support {param}.",
+                        code="INVALID_PARAMETER", action=name, parameter=param,
+                    )
                 continue
             lo, hi = d[attr]
             if creating:
                 args.setdefault(param, min(hi, max(lo, default)))
             if param in args and not lo <= args[param] <= hi:
-                raise ValueError(f"{key}.{param} must be in [{lo}, {hi}]")
+                raise parameter_error(name, param, args[param], dict(minimum=lo, maximum=hi))
     else:
         for k, dim in zip(("width", "height"), d["size_m"]):
             if args.get(k, dim) != dim:
-                raise ValueError(f"Incorrect {k} for {key}")
+                raise parameter_error(name, k, args[k], dict(enum=[dim]))
             if creating:
                 args[k] = dim
         if name == "set_reflector":
             if creating:
                 args.setdefault("tint", d["surfaces"][0])
             if "tint" in args and args["tint"] not in d["surfaces"]:
-                raise ValueError("Unsupported reflector surface")
+                raise parameter_error(name, "tint", args["tint"], dict(enum=d["surfaces"]))
     return args

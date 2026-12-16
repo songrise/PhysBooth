@@ -21,6 +21,8 @@ with PhysBooth.from_config("examples/single_light.yaml") as host:
 
 [单灯实验配置](../examples/single_light.yaml)先部署一盏 100 W 以内的面光源，然后只允许调整位置和功率。上例第二阶段进一步固定位置。任务切换保留当前人物、构图和已部署灯具。
 
+- `initial_placement="deferred"` 是默认值。重置时加载人物资产，首帧为空场景。首次成功执行 `set_pose` 或 `stage` 后人物才入场。提供 SMPL-X 平移量或 `target_uv` 时直接使用该位置。只提供局部姿态或朝向时，此时才尝试默认站位。首次布置失败或恢复到空场景检查点时，人物仍然隐藏。
+- 如果任务固定了 `actor.placement`，需要开场就有人物时请指定 `initial_placement="standing"`，或在 `initial_state` 里先执行 `set_pose`。人物入场前不提供依赖人体锚点的操作，入场或恢复检查点后应重新查询 `planner.action_schemas()`。指定 `actor=None` 时整个会话都没有人物。
 - `initial_state` 接受有序动作列表，也可以传入带 `actions` 字段的字典或 YAML、JSON 文件。初始化动作受器材与模拟器限制，执行后才启用任务权限。此接口不直接导入 A3Pose 历史运行目录或任意 Blender 快照。
 - `host.set_task(...)` 由宿主调用。传给外部算法的 `host.planner` 不提供切换、重置和关闭接口。双方在同一 Python 进程里时仍然需要信任运行的 Python 代码。对外部模型只转发动作描述和观察。
 - `planner.action_schemas()` 返回当前任务、器材、人物及已部署设备允许的工具和参数。设备部署或移除后可重新查询。包级 `physbooth.action_schemas()` 是全部动作的目录，不能用于推断当前权限。

@@ -17,6 +17,7 @@ from PIL import Image
 
 from .catalog import SceneCatalog, SceneError, SceneInfo, SceneOptions
 from .controls import Actor, Camera, Lighting
+from .errors import RequestError, SimulationError
 from .equipment import PROFILES, Equipment
 from .profiling import request_stats
 from .protocol import VERSION, encode, receive, validate, validate_timeout
@@ -25,13 +26,6 @@ from .pose import PoseCorrection, Rokoko
 from .rendering import resolve_samples
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task, config
-
-
-class SimulationError(RuntimeError):
-    def __init__(self, message, *, rolled_back=False, code="SESSION_CLOSED", seq=None):
-        self.code, self.seq = code, seq
-        super().__init__(message)
-        self.rolled_back = rolled_back
 
 
 @dataclass(frozen=True)
@@ -81,6 +75,7 @@ class PhysBooth:
         scene="studio",
         *,
         actor="mannequin",
+        initial_placement="deferred",
         camera="full_frame",
         equipment=None,
         simulation=None,
@@ -137,6 +132,10 @@ class PhysBooth:
             if "white_balance" in kit["initial"]:
                 raise ValueError("Initial white balance requires simulation.isp=True")
             kit["camera"].pop("white_balance", None)
+        if initial_placement not in ("deferred", "standing"):
+            raise ValueError("initial_placement must be 'deferred' or 'standing'")
+        if initial_placement == "standing" and actor is None:
+            raise ValueError("initial_placement='standing' requires an actor")
         self._task = Task.parse(task)
         obs = ObservationPolicy(observation)
         if initial_state is None:
@@ -167,6 +166,7 @@ class PhysBooth:
             raise TypeError("Expected PoseCorrection")
         self._staging = staging._session() if staging is not None else None
         self._config = dict(
+            initial_placement=initial_placement,
             correction=asdict(correction),
             retargeter="rokoko" if retargeter is not None else None,
             equipment=kit,
@@ -224,6 +224,7 @@ class PhysBooth:
             "actor",
             "camera_name",
             "initial_viewport",
+            "initial_placement",
             "lighting_condition",
             "equipment",
             "simulation",
@@ -548,12 +549,26 @@ class PhysBooth:
                     if type(handle) is not str or not re.fullmatch(
                         "[0-9a-f]{32}", handle
                     ):
-                        raise ValueError(
-                            "Expected a checkpoint handle from save_state()"
+                        raise RequestError(
+                            "Expected a checkpoint handle from save_state()", parameter="handle"
                         )
-                    cp, target = events.handles.get(handle, (None, None))
+                    if handle not in events.handles:
+                        released = events.released.get(handle)
+                        code = "CHECKPOINT_EXPIRED" if released else "CHECKPOINT_UNKNOWN"
+                        why = "Checkpoint already released" if released else "Unknown session checkpoint"
+                        info = dict(operation=op, parameter="handle")
+                        if released:
+                            details.update(checkpoint=released[0], target_state=released[1])
+                        failure(code, "rejected", diagnostic=why, details=info, **details)
+                        raise SimulationError(why, code=code, seq=seq, details=info)
+                    cp, target = events.handles[handle]
                     details.update(checkpoint=cp, target_state=target)
                 packet = encode(dict(version=VERSION, seq=seq, op=op, **fields))
+            except RequestError as exc:
+                exc.seq = seq
+                failure(exc.code, "rejected", diagnostic=str(exc),
+                        action_index=exc.action_index, details=exc.details)
+                raise
             except (ValueError, TypeError):
                 failure("INVALID_REQUEST", "rejected")
                 raise
@@ -591,18 +606,28 @@ class PhysBooth:
                 diagnostics = {}
                 if message.get("light_placements"):
                     diagnostics["light_placements"] = message["light_placements"]
+                if "details" in message:
+                    diagnostics.update(
+                        action_index=message.get("action_index"), diagnostic=message["diagnostic"],
+                        details=message["details"],
+                    )
                 failure(code, fatal=message.get("fatal", False), rolled_back=rollback, **diagnostics)
                 why = (
                     "Invalid action or unavailable operation"
                     if code == "INVALID_ACTION"
                     else "Simulation execution failed"
                 )
+                if "diagnostic" in diagnostics:
+                    why = diagnostics["diagnostic"]
+                    if diagnostics["action_index"] is not None:
+                        why = f"actions[{diagnostics['action_index']}] {why}"
                 if code == "LIGHT_PLACEMENT_BLOCKED":
                     why = "No clear position for portable lighting"
                 if op in ("initialize", "inspect_scene"):
                     why = f"{self._scene} ({self._selection.camera}): {message.get('diagnostic', why)}"
                 raise SimulationError(
-                    f"{why} ({op} #{seq})", code=code, seq=seq, rolled_back=rollback
+                    f"{why} ({op} #{seq})", code=code, seq=seq, rolled_back=rollback,
+                    action_index=diagnostics.get("action_index"), details=diagnostics.get("details"),
                 )
             image = None
             if "image" in message:
@@ -633,7 +658,7 @@ class PhysBooth:
                     Path(self._temp.name),
                 )
                 if op == "release":
-                    events.handles.pop(fields["handle"], None)
+                    events.released[handle] = events.handles.pop(handle)
             if image is not None:
                 return Observation(
                     image, message["camera"], message.get("results", []), self.scene_options

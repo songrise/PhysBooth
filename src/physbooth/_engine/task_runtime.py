@@ -9,6 +9,7 @@ from . import (
 )
 from .camera_controls import shutter_seconds, validate_focal
 from .lighting_devices import DEVICE_ID, DEVICE_KIND, ENABLED, enumerate_devices
+from ..errors import RequestError
 from ..permissions import schemas, prepare_action, preset_ids, joint_field
 from ..tasks import Task, ObservationPolicy
 from ..optics import linked_aperture
@@ -88,7 +89,7 @@ class TaskRuntime:
         )
 
     def tools(self):
-        return schemas(*self.context(), retarget=self.retarget)
+        return schemas(*self.context(), retarget=self.retarget, placed=self.manager.actor_placed)
 
     def task_usage(self):
         return {k: v - self.start[k] for k, v in self.usage.items()}
@@ -161,7 +162,7 @@ class TaskRuntime:
         ctx = self.context()
         if setup:
             ctx = (ctx[0], ObservationPolicy.PHOTOGRAPHIC, *ctx[2:])
-        return prepare_action(record, *ctx, retarget=self.retarget)
+        return prepare_action(record, *ctx, retarget=self.retarget, placed=self.manager.actor_placed)
 
     def reconcile_preset(self, name):
         mapping = preset_ids(name, self.kit["devices"])
@@ -212,7 +213,7 @@ class TaskRuntime:
             data["motion." + k.split("_")[0]] = (v, v if sweep["enabled"] else 0.0)
         actor = self.manager.actor
         if actor:
-            data["actor.placement"] = {"mount": _transform(actor.mount)}
+            data["actor.placement"] = {"mount": _transform(actor.mount), "placed": actor.placed}
             for name, joint in actor.joints.items():
                 data.setdefault(joint_field(name), {})[name] = tuple(
                     x for row in joint.matrix_basis for x in row
@@ -246,9 +247,15 @@ class TaskRuntime:
                 store("power", power)
                 store("temperature", temp)
                 store("modifiers", size)
+                if d and not _in_range(power, d["power_w"]):
+                    lo, hi = d["power_w"]
+                    raise RequestError(
+                        f"Resulting power for {key} must be in [{lo}, {hi}] W.",
+                        code="OUT_OF_RANGE", device_id=key, parameter="energy",
+                        value=power, minimum=lo, maximum=hi,
+                    )
                 if d and (
                     lamp.type.lower() != d["type"]
-                    or not _in_range(power, d["power_w"])
                     or temp is None
                     or not _in_range(temp, d["cct_k"])
                     or (

@@ -13,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import bpy
 from physbooth.catalog import SceneError
+from physbooth.errors import RequestError
+from physbooth.permissions import check_mode
 from physbooth.profiling import profile_request, span
 from physbooth.rendering import render_capture
 from physbooth.tasks import Task
@@ -154,6 +156,7 @@ class Session:
     def action(self, record, before, index, *, setup=False):
         name = record["action"]
         args = self.runtime.normalize(record, setup=setup)
+        check_mode(name, before["exposure.mode"], self.runtime.task, self.runtime.kit)
         if name == "set_pose":
             value = self.manager.actor.set_pose(
                 args["pose"], ground=self.runtime.task.allows("actor.placement")
@@ -185,19 +188,25 @@ class Session:
             before = self.runtime.state()
             with self.api._camera_action_batch() if batch else nullcontext():
                 for record in group:
-                    with span("action." + record["action"]):
-                        camera = self.manager.camera_wrapper
-                        camera.last_movement = None
-                        result = self.action(record, before, len(results), setup=setup)
-                        movement = camera.last_movement
-                        if movement is not None:
-                            self.camera_movements.append(dict(
-                                action_index=len(results), action=record["action"], **movement
-                            ))
-                            if movement["movement_limited"]:
-                                result["movement_limited"] = True
-                        results.append(result)
-                    before = self.runtime.verify(before, travel=not setup)
+                    index = len(results)
+                    try:
+                        with span("action." + record["action"]):
+                            camera = self.manager.camera_wrapper
+                            camera.last_movement = None
+                            result = self.action(record, before, index, setup=setup)
+                            movement = camera.last_movement
+                            if movement is not None:
+                                self.camera_movements.append(dict(
+                                    action_index=index, action=record["action"], **movement
+                                ))
+                                if movement["movement_limited"]:
+                                    result["movement_limited"] = True
+                            results.append(result)
+                        before = self.runtime.verify(before, travel=not setup)
+                    except RequestError as exc:
+                        exc.action_index = index
+                        exc.details.setdefault("action", record["action"])
+                        raise
             if batch:
                 self.runtime.verify(before)
         return self.runtime.obs.receipts(results)
@@ -235,6 +244,10 @@ class Session:
             self.runtime = TaskRuntime(self)
             try:
                 self.runtime.initialize()
+            except RequestError as exc:
+                raise SceneError(
+                    "INVALID_INITIAL_STATE", f"initial_state[{exc.action_index}] {exc}"
+                ) from exc
             except (ValueError, TypeError) as exc:
                 raise SceneError(
                     "INVALID_INITIAL_STATE", "Check task, equipment and initial actions"
@@ -284,8 +297,9 @@ class Session:
                 rt.record_usage(checkpoints=-1)
             else:
                 if generation != rt.generation:
-                    raise ValueError(
-                        "Cannot restore a checkpoint across a task boundary"
+                    raise RequestError(
+                        "Use a checkpoint saved during the current task.",
+                        code="CHECKPOINT_TASK_MISMATCH", operation=op, parameter="handle",
                     )
                 self.load(path)
             return {"result": True}
@@ -386,6 +400,10 @@ def main():
                     if isinstance(exc, (ValueError, TypeError))
                     else "EXECUTION_FAILED"
                 )
+                if isinstance(exc, RequestError):
+                    error = exc.code
+                    response.update(action_index=exc.action_index, diagnostic=str(exc),
+                                    details=exc.details)
                 if isinstance(exc, lighting_placement.PlacementBlocked):
                     error = "LIGHT_PLACEMENT_BLOCKED"
                     response["light_placements"] = session.light_placements
@@ -393,6 +411,12 @@ def main():
                     if isinstance(exc, SceneError):
                         error = exc.code
                         response["diagnostic"] = str(exc)
+                        if isinstance(exc.__cause__, RequestError):
+                            cause = exc.__cause__
+                            response.update(
+                                action_index=cause.action_index,
+                                details=dict(cause.details, reason_code=cause.code),
+                            )
                     else:
                         error = "SCENE_LOAD_FAILED"
                         response["diagnostic"] = (

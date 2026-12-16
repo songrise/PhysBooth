@@ -160,6 +160,16 @@ class Actor:
                     joint.rotation_quaternion = Quaternion(
                         axis, sign * math.radians(76)
                     )
+            if config.get("initial_placement") == "deferred":
+                # Keep the rig available for schemas and lifting. Suspend only
+                # its geometry, before any lights or retarget proxy are added.
+                self.mount["pb_unplaced"] = True
+                for obj in owner.objects:
+                    if obj.type in {"MESH", "CURVE", "CURVES"}:
+                        obj["pb_visibility"] = [int(obj.hide_render), int(obj.hide_viewport)]
+                        obj.hide_render = obj.hide_viewport = True
+                bpy.context.view_layer.update()
+                return
             try:
                 self.place_default()
             except (TypeError, ValueError) as exc:
@@ -257,7 +267,47 @@ class Actor:
         bpy.context.view_layer.update()
         return True
 
+    @property
+    def placed(self):
+        return not self.mount.get("pb_unplaced", False)
+
+    def _begin_placement(self, pose):
+        # Executed inside the worker transaction. Rollback and checkpoints
+        # restore the visibility flags together with the placement marker.
+        for obj in self.owner.objects:
+            if "pb_visibility" in obj:
+                render, viewport = obj["pb_visibility"]
+                obj.hide_render, obj.hide_viewport = bool(render), bool(viewport)
+                del obj["pb_visibility"]
+        bpy.context.view_layer.update()
+        if pose.get("smplx", {}).get("translation") is not None:
+            # A lifted pelvis is already positioned in world coordinates.
+            return
+        if "target_uv" not in pose:
+            # Local-only poses need a reference, but only on first use.
+            self.place_default()
+        elif "smplx" in pose:
+            # A translation-free canonical pose keeps the previous pelvis
+            # height. Establish that height at the requested support instead.
+            point = self._support(pose["target_uv"])
+            self.mount.location = point
+            self._ground(point.z)
+
     def set_pose(self, pose, *, ground=True):
+        first = not self.placed
+        if first:
+            if not ground:
+                raise ValueError("Initial staging requires actor placement permission")
+            self._begin_placement(pose)
+        result = self._apply_pose(pose, ground=ground, first=first)
+        if first:
+            if "support_z" not in self.mount:
+                # A free pose can intentionally have no nearby support.
+                self.mount["support_z"] = self._lowest_z()
+            del self.mount["pb_unplaced"]
+        return result
+
+    def _apply_pose(self, pose, *, ground, first):
         if "smplx" in pose:
             from .realization import realize
 
@@ -290,10 +340,10 @@ class Actor:
             point = self._support(pose["target_uv"])
             self.mount.location = point
             self.mount["support_z"] = point.z
-        if "yaw_deg" in pose:
+        if "yaw_deg" in pose or (first and "target_uv" in pose):
             delta = self.scene.camera.matrix_world.translation - self.mount.location
             self.mount.rotation_euler.z = math.atan2(delta.x, -delta.y) + math.radians(
-                pose["yaw_deg"]
+                pose.get("yaw_deg", 0)
             )
         if "body_pose" in pose:
             if (
@@ -331,6 +381,8 @@ class Actor:
         return {"applied": True}
 
     def anchors(self):
+        if not self.placed:
+            return {}
         bpy.context.view_layer.update()
 
         def world(key):

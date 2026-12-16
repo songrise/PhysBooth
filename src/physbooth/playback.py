@@ -20,6 +20,7 @@ CONFIG_FIELDS = {
     "equipment",
     "task",
     "initial_state",
+    "initial_placement",
     "device",
     "threads",
     "correction",
@@ -56,6 +57,7 @@ def _check_config(manifest):
         require(isinstance(cfg[key], str) and cfg[key] in PRESETS, "Invalid render preset")
     for key in ("task", "simulation"):
         require(isinstance(cfg[key], dict), "Expected inline settings")
+    require(cfg["initial_placement"] in ("deferred", "standing"), "Invalid initial placement")
     require(isinstance(cfg["initial_state"], list), "Expected inline actions")
     require(
         cfg["equipment"] is None or isinstance(cfg["equipment"], dict),

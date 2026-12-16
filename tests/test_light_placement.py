@@ -14,7 +14,7 @@ class LightingSessionTest(unittest.TestCase):
     def test_rollback_and_replay(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            with PhysBooth(width=96, samples=1, preview_preset="draft") as env:
+            with PhysBooth(initial_placement="standing", width=96, samples=1, preview_preset="draft") as env:
                 recorder = env.attach(Recorder(root / "session"))
                 env.reset()
                 receipt = env.lighting.set_light(

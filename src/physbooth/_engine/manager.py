@@ -143,6 +143,10 @@ class Manager:
             self._resolve_collection_name(collection_name)
         )
 
+    @property
+    def actor_placed(self):
+        return self.actor is not None and self.actor.placed
+
     def _update_smpl_joint_cache(self):
         self.anchors = self.actor.anchors() if self.actor else {}
 
@@ -153,7 +157,7 @@ class Manager:
 
     def camera_focus_on_human(self, apply=True):
         cam = self.camera_wrapper.camera_obj
-        if not self.actor or not cam.data.dof.use_dof:
+        if not self.actor_placed or not cam.data.dof.use_dof:
             return
         self._update_smpl_joint_cache()
         target = self._get_cached_joint_position("head")
