@@ -310,7 +310,7 @@
       // The spot belongs to the right capture, at UV (0.38, 0.62) from bottom left.
       if (panel.dataset.topic === 'meter') frame.classList.toggle('show-spot',value < 35);
       range.value = value;
-      range.setAttribute('aria-valuetext',value+'% '+labels[0]+', '+(100-value)+'% '+labels[1]);
+      range.setAttribute('aria-valuetext',range.value+'% '+labels[0]+', '+(100-range.value)+'% '+labels[1]);
       choices.forEach((button,i) => {
         const active = value === (i ? 0 : 100);
         button.setAttribute('aria-pressed',String(active));
@@ -328,10 +328,14 @@
       const divider = element('span','divider');
       divider.setAttribute('aria-hidden','true');
       frame.append(divider,range);
-      range.oninput = () => compare(range.valueAsNumber);
+      range.onpointerdown = () => stopSlide(range);
+      range.oninput = () => {
+        stopSlide(range);
+        compare(range.valueAsNumber);
+      };
     }
     choices.forEach((button,i) => {
-      button.onclick = () => compare(i ? 0 : 100);
+      button.onclick = () => glideDivider(range,i ? 0 : 100,compare);
       if (targets[i]) targets[i].onclick = button.onclick;
     });
     compare(focus ? 100 : range.valueAsNumber);

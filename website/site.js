@@ -19,6 +19,34 @@ document.addEventListener('keydown', event => {
 const chapters = all('.chapters section');
 const contents = all('.contents a');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Keep the native keyboard step at 1%, but draw at subpixel precision.
+const rootStyle = getComputedStyle(document.documentElement);
+const motionCurve = rootStyle.getPropertyValue('--ease-move').trim();
+const settleCurve = rootStyle.getPropertyValue('--ease-settle').trim();
+const slides = new WeakMap();
+function stopSlide(range) {
+  cancelAnimationFrame(slides.get(range));
+  slides.delete(range);
+}
+function glideDivider(range, end, render, duration = 480, done) {
+  stopSlide(range);
+  const from = parseFloat(range.closest('.comparison')?.style.getPropertyValue('--split') || range.value);
+  if (reduced.matches || from === end) return render(end);
+  const start = performance.now();
+  function tick(now) {
+    const t = reduced.matches ? 1 : Math.max(0, Math.min(1, (now-start)/duration));
+    // Quintic smoothstep starts and finishes with zero speed and acceleration.
+    const eased = t*t*t*(10 + t*(6*t - 15));
+    render(t === 1 ? end : from + (end-from)*eased);
+    if (t < 1) slides.set(range,requestAnimationFrame(tick));
+    else {
+      slides.delete(range);
+      done?.();
+    }
+  }
+  slides.set(range,requestAnimationFrame(tick));
+}
+
 const blocks = all('[data-reveal]');
 const home = one('#home');
 const masthead = one('header');
@@ -64,7 +92,8 @@ reduced.addEventListener('change', queueScroll);
 document.fonts.ready.then(queueScroll);
 function route() {
   const pages = all('main > section');
-  const target = chapters.find(p => p.id === location.hash.slice(1));
+  const target = location.hash === '#optical-bench' ? one('#optical-bench')
+    : chapters.find(p => p.id === location.hash.slice(1));
   const [pageId, anchor, time] = location.hash.slice(1).split('/');
   const routeId = pageId === 'doc' ? 'guides' : pageId;
   const current = pages.find(p => p.id === routeId) || home;
@@ -89,6 +118,11 @@ function route() {
 }
 
 let selectedMask = 15;
+// The example can show a subset of the actions allowed by the selected task.
+let shownMask = 15;
+let playTimer;
+const playShot = one('#play-shot');
+const shotSteps = all('.shot-steps [data-bit]');
 const controls = all('.toggles [role="switch"]');
 let variant = one('#variant');
 const variantLabel = one('#variant-label');
@@ -106,16 +140,119 @@ function plate(mask) {
   return plates.get(mask);
 }
 
-function showPlate(mask, changes) {
-  const img = plate(mask);
-  const frame = variant.parentElement;
+const scrub = one('#scrub');
+const original = one('#original');
+const shotFrame = one('.shot-frame');
+const readout = all('.shot-readout span');
+let comparing = false;
+let revision = 0;
+let motionFrames, moveIndex = 0;
+// The 25 intermediate views were rendered with an eased camera path in Cycles.
+// They only apply to the seated, ambient-light sequence, before exposure changes.
+function prepareMove() {
+  if (motionFrames || reduced.matches || navigator.connection?.saveData) return;
+  motionFrames = Array.from({length:25}, (_, i) => {
+    const img = new Image(840,630);
+    img.src = 'assets/move/' + String(i).padStart(2,'0') + '.jpg';
+    img.alt = 'Moving from the wide view to the piano keys';
+    return img;
+  });
+}
+function playMove() {
+  if (!motionFrames?.every(img => img.naturalWidth) || reduced.matches) return showPlate(3);
+  scrub.classList.add('moving');
+  variantLabel.textContent = 'Reframe';
+  const tick = () => {
+    const index = moveIndex;
+    const u = index / 24;
+    const eased = u*u*(3-2*u);
+    const progress = (1+eased)/Number(scrub.max);
+    scrub.style.setProperty('--percent',100*progress+'%');
+    one('#changes').textContent = 'Move closer · 32 → 47 mm';
+    const img = motionFrames[index];
+    readout[1].textContent = Math.round(32 + 15*eased) + ' mm';
+    img.className = 'travelling';
+    shotFrame.querySelector('.travelling')?.remove();
+    shotFrame.append(img);
+    if (++moveIndex < motionFrames.length) playTimer = setTimeout(tick,48);
+    else showPlate(3);
+  };
+  tick();
+}
+function stopShot() {
+  clearTimeout(playTimer);
+  playShot.setAttribute('aria-pressed', 'false');
+  playShot.textContent = 'Play';
+}
+function enabledSteps() {
+  return shotSteps.filter(button => !button.disabled);
+}
+function nextStep() {
+  return enabledSteps().find(button => Number(button.dataset.bit) & ~shownMask);
+}
+function showStep(bit) {
+  showPlate(selectedMask & (bit ? bit * 2 - 1 : 0));
+}
+function seek(bit) {
+  stopShot();
+  showStep(bit);
+}
+shotSteps.forEach(button => button.onclick = () => seek(Number(button.dataset.bit)));
+scrub.oninput = () => seek(Number(enabledSteps()[scrub.value].dataset.bit));
+original.onclick = () => {
+  stopShot();
+  showPlate(shownMask, !comparing);
+};
+playShot.onclick = () => {
+  if (playShot.getAttribute('aria-pressed') === 'true') return stopShot();
+  if ((selectedMask & 3) === 3) prepareMove();
+  playShot.setAttribute('aria-pressed','true');
+  playShot.textContent = 'Pause';
+  const next = nextStep();
+  if (!next || comparing) showPlate(0);
+  else if (shownMask === 1 && selectedMask & 2) playMove();
+  else showStep(Number(next.dataset.bit));
+};
+function stopOutside(element, stop) {
+  window.addEventListener('hashchange', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) stop(); }).observe(element);
+}
+stopOutside(shotFrame, stopShot);
+
+function showPlate(mask, compare = false) {
+  moveIndex = 0;
+  shownMask = mask;
+  comparing = compare;
+  const token = ++revision;
+  const visible = compare ? 0 : mask;
+  const img = plate(visible);
+  original.setAttribute('aria-pressed', String(compare));
+  original.textContent = compare ? 'Return to shot' : 'Initial view';
+  original.hidden = !mask;
+  const steps = enabledSteps();
+  const activeStep = steps.findLast(b => Number(b.dataset.bit) & mask) || steps[0];
+  const idx = steps.indexOf(activeStep);
+  scrub.classList.remove('moving');
+  scrub.disabled = !selectedMask;
+  scrub.max = Math.max(1,steps.length - 1);
+  scrub.value = idx;
+  scrub.setAttribute('aria-valuetext', activeStep.textContent);
+  scrub.style.setProperty('--percent', 100*idx/scrub.max + '%');
+  shotSteps.forEach(b => {
+    b.hidden = b.disabled;
+    b.setAttribute('aria-pressed', String(b === activeStep));
+  });
+
   function show() {
-    if (selectedMask !== mask) return;
-    frame.removeAttribute('aria-busy');
+    if (token !== revision) return;
+    shotFrame.removeAttribute('aria-busy');
+    shotFrame.querySelector('.travelling')?.remove();
     if (!img.naturalWidth) {
-      plates.delete(mask);
+      stopShot();
+      plates.delete(visible);
       variantLabel.textContent = 'Image unavailable';
-      one('#changes').textContent = 'Could not load the preview. Toggle a control to retry.';
+      one('#changes').textContent = 'Select the step again to retry.';
       return;
     }
     if (variant !== img) {
@@ -124,11 +261,28 @@ function showPlate(mask, changes) {
       variant.replaceWith(img);
       variant = img;
     }
-    img.alt = (mask & 1 ? 'XBot playing the piano. ' : 'XBot standing on the rug beside the bench. ') + changes.join(', ');
-    variantLabel.textContent = mask ? 'Example result' : 'No adjustments';
+    const changes = descriptions.filter((_,i) => visible & (1 << i));
+    img.alt = (visible & 1 ? 'XBot playing the piano. ' : 'XBot standing beside the bench. ') + changes.join(', ');
+    const values = ['f/3.2',visible & 2 ? '47 mm':'32 mm',visible & 4 ? 'Key on':'Key off',visible & 8 ? '+1 EV':'0 EV'];
+    readout.forEach((el,i) => {
+      if (el.textContent === values[i]) return;
+      el.textContent = values[i];
+      if (!reduced.matches) el.animate([{color:'#dff45b'}, {color:'#dff45b',offset:.55},{color:'#fff'}],{duration:900,easing:motionCurve});
+    });
+    const next = nextStep();
+    shotFrame.classList.toggle('finished', !next && !compare && mask !== 0);
+    variantLabel.textContent = compare || !mask ? 'Initial view' : next ? activeStep.textContent : 'Final frame';
+    one('#changes').textContent = changes.length ? changes.join(' · ') : 'Standing · 32 mm · Ambient light';
+    if (playShot.getAttribute('aria-pressed') === 'true') {
+      if (!next) stopShot();
+      else playTimer = setTimeout(() => {
+        if (mask === 1 && selectedMask & 2) playMove();
+        else showStep(Number(next.dataset.bit));
+      },1650);
+    }
   }
   if (img.complete) return show();
-  frame.setAttribute('aria-busy', 'true');
+  shotFrame.setAttribute('aria-busy','true');
   variantLabel.textContent = 'Loading…';
   img.fetchPriority = 'high';
   img.onload = img.onerror = () => {
@@ -162,19 +316,24 @@ const studies = [
   [8, 'Exposure', 'exposure_only', 'Bring out shadow detail with the camera controls, keeping the scene lighting fixed.'],
   [12, 'Lighting + exposure', 'lighting_exposure', 'Balance the key light with the existing lamp, then choose an exposure for the room.']
 ];
-for (const [mask, name] of studies) {
-  const button = document.createElement('button');
-  button.textContent = name.replace(/ planning$/, '').replace('Subject staging', 'Staging');
-  button.setAttribute('aria-label', name);
-  button.onclick = () => setControls(mask);
-  one('#studies').append(button);
-}
+const studyMenu = one('#studies');
+for (const [mask,name] of studies) studyMenu.add(new Option(name,mask));
+const custom = new Option('Custom task','custom');
+custom.disabled = true;
+studyMenu.add(custom);
+studyMenu.onchange = () => setControls(Number(studyMenu.value));
 one('#joint-link').onclick = () => setControls(15);
 
 function setControls(mask, initial = false) {
   // Plate number = staging + 2 × framing + 4 × key light + 8 × exposure.
   selectedMask = mask;
-  const fields = [], changes = [];
+  stopShot();
+  playShot.disabled = !mask;
+  shotSteps.forEach(button => {
+    const bit = Number(button.dataset.bit);
+    button.disabled = bit !== 0 && !(mask & bit);
+  });
+  const fields = [];
   controls.forEach((button, i) => {
     const on = Boolean(mask & (1 << i));
     button.setAttribute('aria-checked', String(on));
@@ -182,20 +341,16 @@ function setControls(mask, initial = false) {
       const field = button.dataset.field;
       if (field === 'camera') fields.push('camera.position', 'camera.orientation', 'camera.focal_length');
       else fields.push(field);
-      changes.push(descriptions[i]);
     }
   });
-  one('#changes').textContent = changes.length ? changes.join('   ·   ') : 'Switch on a control to change the right image.';
-  showPlate(mask, changes);
+  showPlate(mask);
   if (!initial) warmChoices();
   const study = studies.find(row => row[0] === mask);
-  all('#studies button').forEach((button, i) =>
-    button.setAttribute('aria-pressed', String(studies[i][0] === mask)));
-  const title = document.createElement('strong');
-  title.textContent = study ? study[1] : mask ? 'Custom task' : 'Fixed controls';
-  one('#brief').replaceChildren(title, study ? study[3] : mask
-    ? 'Your planner can use the selected controls. The other settings stay fixed.'
-    : 'Choose a task or enable individual controls.');
+  custom.textContent = mask ? 'Custom task' : 'Fixed controls';
+  studyMenu.value = study ? String(mask) : 'custom';
+  one('#brief').textContent = study ? study[3] : mask
+    ? 'Your planner can use the selected controls.'
+    : 'Choose a task or enable individual controls.';
   const preset = study?.[2];
   const args = fields.map(key => '    "' + key + '",').join('\n');
   const task = preset ? '"' + preset + '"' : 'Task(controllable=[' + (args ? '\n' + args + '\n' : '') + '])';
@@ -218,6 +373,15 @@ controls.forEach((button,i) => button.onclick = () => {
 one('#reset-controls').onclick = () => setControls(0);
 one('#enable-controls').onclick = () => setControls(15);
 setControls(15, true);
+// Play once on first arrival. A deliberate choice always takes priority.
+if (!reduced.matches && !navigator.connection?.saveData) {
+  const arrival = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < .62) return;
+    arrival.disconnect();
+    if (!document.hidden && !reduced.matches && revision === 1) playShot.click();
+  },{threshold:.62});
+  arrival.observe(shotFrame);
+}
 one('.settings').addEventListener('toggle',queueScroll);
 function buttonPair(selector, handler) {
   const buttons = all(selector);
@@ -235,16 +399,28 @@ detail.addEventListener('click', event => {
 });
 detail.addEventListener('close', () => detailFigure.replaceChildren());
 
+function setStudySplit(study, value) {
+  study.querySelector('input').value = value;
+  study.querySelector('.comparison').style.setProperty('--split',value+'%');
+  study.dispatchEvent(new Event('split'));
+}
+
 for (const study of all('.camera-studies figure')) {
   const frame = study.querySelector('.comparison');
   const slider = frame.querySelector('input');
-  const updateSplit = () => frame.style.setProperty('--split', slider.value + '%');
+  const updateSplit = () => {
+    stopSlide(slider);
+    setStudySplit(study,slider.valueAsNumber);
+  };
+  slider.addEventListener('pointerdown',() => stopSlide(slider));
   slider.addEventListener('input', updateSplit);
   updateSplit();
 
   frame.querySelector('.enlarge').onclick = () => {
+    stopSlide(slider);
     const larger = frame.cloneNode(true);
     larger.querySelector('.enlarge').remove();
+    for (const image of larger.querySelectorAll('img')) image.sizes = 'auto, 90vw';
     const labels = study.querySelector('.values').cloneNode(true);
     for (const label of labels.querySelectorAll('[data-full]')) label.textContent = label.dataset.full;
     const handle = larger.querySelector('input');
@@ -260,27 +436,30 @@ for (const study of all('.camera-studies figure')) {
   };
 }
 
-// 840 × 630 source image coordinates, key off and on in estimated lux.
+// Projected probe locations in the 840 x 630 reference frame. Values come
+// from the same geometry and lamp positions as the pre-rendered stills.
 const samples = [
-  ["Shoulder", 408, 225, 67, 133],
-  ["Sheet music", 529, 239, 95, 207],
-  ["Rug", 554, 536, 113, 284],
-  ["Back wall", 705, 208, 57, 285],
-  ["Cabinet", 91, 393, 77, 150]
+  ['Shoulder',408,225], ['Sheet music',529,239], ['Rug',554,536],
+  ['Back wall',705,208], ['Cabinet',91,393]
 ];
 const labFrame = one('#probe-photo');
 const probes = one('#probes');
+const angle = one('#azimuth'), radius = one('#radius');
+const map = one('#light-map');
+const beam = one('#beam');
+const keyButtons = all('.lab-inputs div:first-child button');
 let labPhoto = one('#probe-photo img');
-let keyOn = true, extraStop = true, displayedKey = true, chosen = 0;
+let keyOn = true, extraStop = true, chosen = 0;
+let measurements, currentProbe, labRequest = 0;
 const pins = [], meters = [];
-samples.forEach(([label, x, y], i) => {
+samples.forEach(([label,x,y],i) => {
   const pin = document.createElement('button');
-  pin.style.left = x / 840 * 100 + '%';
-  pin.style.top = y / 630 * 100 + '%';
-  pin.textContent = i + 1;
-  pin.setAttribute('aria-label', label);
+  pin.style.left = x/840*100 + '%';
+  pin.style.top = y/630*100 + '%';
+  pin.textContent = i+1;
+  pin.setAttribute('aria-label',label);
   const meter = document.createElement('button');
-  meter.innerHTML = `<span><b>${i+1}</b>${label}</span><i></i><output></output>`;
+  meter.innerHTML = '<span><b>'+(i+1)+'</b>'+label+'</span><i></i><output></output>';
   pin.onclick = meter.onclick = () => { chosen = i; showReadings(); };
   pins.push(pin);
   meters.push(meter);
@@ -288,79 +467,82 @@ samples.forEach(([label, x, y], i) => {
   probes.append(meter);
 });
 function showReadings() {
-  samples.forEach(([name, x, y, off, on], i) => {
-    const value = displayedKey ? on : off;
-    const meter = meters[i];
-    for (const item of [meter, pins[i]]) item.setAttribute('aria-pressed', String(chosen === i));
-    meter.style.setProperty('--value', value / 300 * 100 + '%');
-    meter.querySelector('output').value = value + ' lx';
+  if (!measurements || !currentProbe) return;
+  const max = Math.ceil(Math.max(...Object.values(measurements).flat())/100)*100;
+  one('#lux-scale').textContent = '0 – '+max+' lx';
+  const readings = measurements[currentProbe];
+  meters.forEach((meter,i) => {
+    for (const item of [meter,pins[i]]) item.setAttribute('aria-pressed',String(chosen===i));
+    meter.style.setProperty('--value',readings[i]/max*100+'%');
+    const lux = Math.round(readings[i])+' lx';
+    meter.querySelector('output').value = lux;
+    pins[i].dataset.lux = lux;
+    pins[i].setAttribute('aria-label',samples[i][0]+' · '+lux);
   });
-  const [name, , , off, on] = samples[chosen];
-  one('#reading').textContent = name + ' · ' + (displayedKey ? on : off) + ' lx at both exposures. ' +
-    'The key light adds about ' + (on - off) + ' lx here.';
+  const change = Math.round(readings[chosen])-Math.round(measurements.off[chosen]);
+  one('#reading').textContent = samples[chosen][0]+' · '+(change>0?'+':'')+change+' lx from the key. Changing exposure leaves this reading unchanged.';
 }
-// Reveal the bars once per page load. Later changes keep the measured lengths.
-function fadeBars(first = false) {
-  if (reduced.matches || !Element.prototype.animate) return;
-  meters.forEach((meter, i) => {
-    const bar = meter.querySelector('i');
-    for (const animation of bar.getAnimations()) animation.cancel();
-    bar.animate(first
-      ? [{opacity:0, transform:'scaleX(0)'}, {opacity:1, transform:'scaleX(1)'}]
-      : [{opacity:.35}, {opacity:1}],
-      {duration:first ? 540 : 320, delay:i * (first ? 65 : 24), easing:'ease-out', fill:'backwards'});
-  });
+function updatePlan() {
+  const a = angle.valueAsNumber*Math.PI/180;
+  const r = radius.valueAsNumber*.517;
+  const x = 150+r*Math.sin(a), y = 18+r*Math.cos(a);
+  const dx = Math.cos(a)*24, dy = Math.sin(a)*24;
+  beam.children[0].setAttribute('d', 'M'+x+' '+y+'L'+(150-dx)+' '+(18+dy)+' L'+(150+dx)+' '+(18-dy)+'Z');
+  beam.children[1].setAttribute('d','M150 18L'+x+' '+y);
+  for (const dot of beam.querySelectorAll('circle')) {
+    dot.setAttribute('cx',x);
+    dot.setAttribute('cy',y);
+  }
+  beam.style.opacity = keyOn ? 1 : .28;
+  angle.nextElementSibling.value = angle.value+'°';
+  radius.nextElementSibling.value = (radius.value/100).toFixed(2)+' m';
+  radius.setAttribute('aria-valuetext',radius.nextElementSibling.value);
+  angle.setAttribute('aria-valuetext',angle.nextElementSibling.value);
+  keyButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(Boolean(i)===keyOn)));
 }
-if (window.IntersectionObserver && Element.prototype.animate && !reduced.matches) {
-  probes.classList.add('waiting');
-  const entrance = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.intersectionRatio >= .25)) return;
-    entrance.disconnect();
-    probes.classList.remove('waiting');
-    fadeBars(true);
-  }, {threshold:.25});
-  entrance.observe(probes);
-}
-let labRequest = 0;
-const labCache = new Map([[13, labPhoto]]);
 async function updateLab() {
+  updatePlan();
   const request = ++labRequest;
-  const mask = 1 + (keyOn ? 4 : 0) + (extraStop ? 8 : 0);
-  // The task comparison owns its image nodes. Reuse the same URL, never move them.
-  const next = labCache.get(mask) || new Image(720, 540);
-  next.alt = 'XBot at the piano, key light ' + (keyOn ? 'on' : 'off') + (extraStop ? ', +1 EV' : ', 0 EV');
-  if (!next.src) next.src = 'assets/record/' + mask + '.jpg';
-  labCache.set(mask, next);
-  labFrame.setAttribute('aria-busy', 'true');
+  const sample = keyOn ? angle.value+'_'+radius.value : 'off';
+  const url = 'assets/orbit/'+sample+'_'+Number(extraStop)+'.jpg';
+  const next = new Image(840,630);
+  next.src = url;
+  next.alt = 'XBot at the piano, key light '+(keyOn ? angle.value+'°, radius '+radius.value/100+' m' : 'off')+(extraStop?', +1 EV':', 0 EV');
   try {
     await next.decode();
     if (request !== labRequest) return;
-    if (labPhoto !== next) labPhoto.replaceWith(next);
+    labPhoto.replaceWith(next);
     labPhoto = next;
+    currentProbe = sample;
+    showReadings();
   } catch {
     if (request !== labRequest) return;
     labPhoto.hidden = true;
-    labCache.delete(mask);
-  } finally {
-    if (request === labRequest) {
-      labFrame.removeAttribute('aria-busy');
-      displayedKey = keyOn;
-      showReadings();
-      if (!probes.classList.contains('waiting')) fadeBars();
-    }
+    currentProbe = null;
+    one('#reading').textContent = 'Image unavailable. Select another position.';
   }
 }
-buttonPair('.lab-inputs div:first-child button', i => {
-  if (keyOn === Boolean(i) && !labPhoto.hidden) return;
-  keyOn = Boolean(i);
-  updateLab();
-});
-buttonPair('.lab-inputs div:last-child button', i => {
-  if (extraStop === Boolean(i) && !labPhoto.hidden) return;
-  extraStop = Boolean(i);
-  updateLab();
-});
-showReadings();
+function relight() { keyOn = true; updateLab(); }
+angle.oninput = radius.oninput = relight;
+function dragLight(e) {
+  if (!map.hasPointerCapture(e.pointerId)) return;
+  const pt = new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());
+  const dx = pt.x-150, dy = pt.y-18;
+  const last = angle.value+':'+radius.value;
+  angle.value = Math.atan2(dx,dy)*180/Math.PI;
+  radius.value = Math.hypot(dx,dy)/.517;
+  if (!keyOn || last!==angle.value+':'+radius.value) relight();
+}
+map.onpointerdown = e => { if (!e.button) { map.setPointerCapture(e.pointerId); dragLight(e); } };
+map.onpointermove = dragLight;
+buttonPair('.lab-inputs div:first-child button', i => { keyOn=!!i; updateLab(); });
+buttonPair('.lab-inputs div:last-child button', i => { extraStop=!!i; updateLab(); });
+updatePlan();
+currentProbe = '15_145';
+fetch('assets/orbit/lux.json').then(r=>r.json()).then(data => {
+  measurements = data;
+  showReadings();
+}).catch(()=>{ one('#reading').textContent='Surface readings unavailable.'; });
 
 const tasks = {
   joint: 'Combine posing, camera control and lighting. The available actions depend on the actor and the equipment you select.',
@@ -429,23 +611,14 @@ switches.forEach(button => button.onclick = () => {
   showScene();
 });
 
-const sampleIds = ['american_classroom', 'japanese', 'record_shop', 'hong_kong'];
-function sampleScenes(i) {
-  const lighting = i ? 'night' : 'day';
-  one('.contact').replaceChildren();
-  for (const key of sampleIds) {
-    const a = document.createElement('a');
-    a.href = `#scene/${key}/${lighting}`;
-    a.setAttribute('aria-label', `Explore ${scenes[key]} by ${lighting} in 360°`);
-    a.innerHTML = `<span class="scene-thumb">
-      <img loading="lazy" src="scenes/${key}-${lighting}.jpg" alt="">
-      <span class="scene-hint" aria-hidden="true">Explore 360° <svg><use href="#arrow"/></svg></span>
-    </span><span class="scene-caption">${scenes[key]}</span>`;
-    one('.contact').append(a);
-  }
-}
-buttonPair('.contact-head button',sampleScenes);
-sampleScenes(0);
+buttonPair('.camera-studies .segments button', index => {
+  all('.camera-studies figure').forEach((figure,i) => figure.hidden = i !== index);
+  queueScroll();
+});
+buttonPair('.sdk-output button', index => {
+  all('.sdk-output img').forEach((image,i) => image.hidden = i !== index);
+  one('.sdk-output figcaption').textContent = index ? 'portrait.jpg' : 'Observation · 52 mm';
+});
 
 // Follow the pressed button, including presets selected by the individual switches.
 for (const bar of all('.segments')) {
@@ -506,7 +679,7 @@ function setupCaptureFlow(demo) {
   function animate(node, frames, delay, length, iterations = 1) {
     // Give every track the same end time so the loops stay in sync.
     const clip = node.animate(frames, {
-      delay, duration:length, iterations, fill:'backwards',
+      delay, duration:length, iterations, easing:'ease-in-out', fill:'backwards',
       endDelay:duration - delay - length * iterations
     });
     clip.pause();
@@ -571,7 +744,7 @@ function setupCaptureFlow(demo) {
   demo.querySelectorAll('.rgb-plane').forEach((plane,i) => {
     const dx = 39*(1-i);
     animate(plane, [
-      {transform:shift(0,0),easing:'ease-in-out'},
+      {transform:shift(0,0)},
       {transform:shift(dx,9*(i-1)),offset:.49,opacity:1},
       {transform:shift(dx,9*(i-1)),offset:.76,opacity:0},
       {transform:shift(0,0),opacity:1}
@@ -588,11 +761,19 @@ function setupCaptureFlow(demo) {
     {opacity:1,offset:.95}, {opacity:0,transform:shift(196,0)}
   ],6480,1750);
 
-  let visible = false;
+  let visible = false, paused = false;
+  const toggle = one('#pause-flow');
+  toggle.onclick = () => {
+    paused = !paused;
+    toggle.textContent = paused ? 'Play animation' : 'Pause animation';
+    toggle.setAttribute('aria-pressed',String(paused));
+    sync();
+  };
   function sync() {
+    toggle.hidden = reduced.matches;
     for (const clip of motion) {
       if (reduced.matches) clip.cancel();
-      else if (visible && !document.hidden) clip.play();
+      else if (!paused && visible && !document.hidden) clip.play();
       else clip.pause();
     }
   }

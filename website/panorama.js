@@ -306,25 +306,12 @@
     return data[((y*scale)&mask)*(mask+1)+((x*scale)&mask)];
   }
 
-  // A ray through every output pixel avoids gaps along cube edges. During motion
-  // cap the pixel count, then redraw at display resolution when the view settles.
-  function paint(moving,collect=false) {
-    if (!active || !current || !focal) return;
-    const {world,grid} = current;
+  // The homepage and full viewer use identical bearings and tile orientation.
+  function project(output,width,height,maps,grid,yaw,pitch,step,moving,collect) {
     const edge = grid*512;
-    const w = eye.clientWidth, h = eye.clientHeight;
-    if (!w || !h) return;
-    const budget = moving ? motionPixels : level() > 4 ? 4000000 : 2250000;
-    const factor = Math.min(moving ? 1 : devicePixelRatio, Math.sqrt(budget/(w*h)));
-    const width = Math.max(1,Math.round(w*factor)), height = Math.max(1,Math.round(h*factor));
     let missing = 0;
-    const ctx = world.getContext('2d',{alpha:false});
-    const buffer = ctx.createImageData(width,height);
-    const output = new Uint32Array(buffer.data.buffer);
-    const maps = directions.map(face => current.faces[face] ? faceMap(face) : null);
     const sy = Math.sin(yaw*rad), cy = Math.cos(yaw*rad);
     const sp = Math.sin(pitch*rad), cp = Math.cos(pitch*rad);
-    const step = 1/(factor*focal);
     let index = 0;
     for (let row=0;row<height;row++) {
       const dy = (height/2-row-.5)*step;
@@ -374,6 +361,50 @@
         }
       }
     }
+    return missing;
+  }
+
+  // Load a bounded set of tiles only when the inline tour enters the viewport.
+  window.previewPanorama = async (path,start,grid,signal) => {
+    const maps = await Promise.all(directions.map(face => Promise.all(
+      Array.from({length:grid*grid},async (_,i) => {
+        const file = [face,grid,i%grid,Math.floor(i/grid)].join('-')+'.jpg';
+        const data = await loadPixels(path+file+versionTag(start),signal);
+        return {data,scale:1,mask:511};
+      })
+    )));
+    let buffer,output;
+    return (canvas,yaw,pitch,focal,moving) => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const factor = Math.min(devicePixelRatio,Math.sqrt((moving?420000:1300000)/(w*h)));
+      const width = Math.max(1,Math.round(w*factor)), height = Math.max(1,Math.round(h*factor));
+      const ctx = canvas.getContext('2d',{alpha:false});
+      if (!buffer || buffer.width!==width || buffer.height!==height) {
+        canvas.width=width;
+        canvas.height=height;
+        buffer=ctx.createImageData(width,height);
+        output=new Uint32Array(buffer.data.buffer);
+      }
+      project(output,width,height,maps,grid,yaw,pitch,1/(factor*focal),moving,false);
+      ctx.putImageData(buffer,0,0);
+    };
+  };
+
+  // A ray through every output pixel avoids gaps along cube edges. During motion
+  // cap the pixel count, then redraw at display resolution when the view settles.
+  function paint(moving,collect=false) {
+    if (!active || !current || !focal) return;
+    const {world,grid} = current;
+    const w = eye.clientWidth, h = eye.clientHeight;
+    if (!w || !h) return;
+    const budget = moving ? motionPixels : level() > 4 ? 4000000 : 2250000;
+    const factor = Math.min(moving ? 1 : devicePixelRatio, Math.sqrt(budget/(w*h)));
+    const width = Math.max(1,Math.round(w*factor)), height = Math.max(1,Math.round(h*factor));
+    const ctx = world.getContext('2d',{alpha:false});
+    const buffer = ctx.createImageData(width,height);
+    const output = new Uint32Array(buffer.data.buffer);
+    const maps = directions.map(face => current.faces[face] ? faceMap(face) : null);
+    const missing = project(output,width,height,maps,grid,yaw,pitch,1/(factor*focal),moving,collect);
     // Use the actual projected rays, including thin slivers at cube seams.
     // Keep the previous complete frame until every visible face is ready.
     if (missing) {
@@ -649,6 +680,17 @@
     if (scene && Object.hasOwn(catalog, scene)) {
       if (compact.matches) panel(false);
       const info = catalog[scene];
+      const preview = document.getElementById('open-view');
+      if (preview.dataset.view && preview.hash === location.hash) {
+        const pose = JSON.parse(preview.dataset.view);
+        delete preview.dataset.view;
+        if (info.conditions[time]?.[pose.view]) {
+          yaw = pose.yaw;
+          pitch = pose.pitch;
+          fov = compact.matches ? 78 : 92;
+          return visit(scene,time,pose.view,true);
+        }
+      }
       return visit(scene, Object.hasOwn(info.conditions, time) ? time : info.default);
     }
     if (!current) return visit(catalog.record_shop ? 'record_shop' : Object.keys(catalog)[0]);

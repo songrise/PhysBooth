@@ -35,7 +35,7 @@
 #tour-links button,.tour-top button,.tour-top .segments,#tour-views{pointer-events:auto}
 #tour-links button{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;color:white}
 #tour-links span{background:#080e11ce;border:1px solid #ffffff4d;font-size:.85rem;font-weight:500;padding:.28em .78em;border-radius:1rem}
-#tour-links i{display:grid;place-items:center;margin-top:.36rem;background:#0f1518ad;width:3.1rem;height:1.58rem;border-radius:50%;border:2px solid;box-shadow:0 1px 8px #0007;transition:transform .2s}
+#tour-links i{display:grid;place-items:center;margin-top:.36rem;background:#0f1518ad;width:3.1rem;height:1.58rem;border-radius:50%;border:2px solid;box-shadow:0 1px 8px #0007;transition:transform .28s var(--ease-settle)}
 #tour-links i:after{content:"";width:.82rem;height:.82rem;border:solid;border-width:3px 3px 0 0;transform:scaleY(.6) translateY(.3rem) rotate(-45deg)}
 #tour-links button:hover i{color:var(--lime);transform:scale(1.16)}
 .tour-top,.tour-bottom,#tour-tools,#tour-message{position:absolute;z-index:2}

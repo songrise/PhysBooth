@@ -1,0 +1,37 @@
+[
+  {
+    "mm": 27,
+    "meter": -3.09,
+    "shutter": 0.25,
+    "aperture": 5.4,
+    "iso": 100
+  },
+  {
+    "mm": 27,
+    "meter": -3.08,
+    "shutter": 0.25,
+    "aperture": 5.4,
+    "iso": 100
+  },
+  {
+    "mm": 52,
+    "meter": -1.94,
+    "shutter": 0.25,
+    "aperture": 5.4,
+    "iso": 100
+  },
+  {
+    "mm": 52,
+    "meter": -0.26,
+    "shutter": 0.25,
+    "aperture": 5.4,
+    "iso": 100
+  },
+  {
+    "mm": 52,
+    "meter": -0.14,
+    "shutter": 0.25,
+    "aperture": 5.4,
+    "iso": 100
+  }
+]

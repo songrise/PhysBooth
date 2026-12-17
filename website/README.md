@@ -49,19 +49,28 @@ To add or refresh a scene, follow the offline builder instructions in
 
 ## Interactive examples
 
-The flow diagram distinguishes an external policy from the SDK interface. The explorer maps seven example tasks to illustration masks. Where an SDK preset exists, the generated code selects it with all of its automatic controls and permissions. The four switches illustrate representative decisions. Pose + camera uses staging and framing permissions together. All images are illustrative and do not report planner performance.
+The Home chapters follow one shoot, a separate SDK recording, the lighting and camera studies, the comparison table, the scene tour and the Python example. The sidebar and chapter order must match for scroll tracking. Keep all seven fragment IDs stable.
 
-The light and exposure comparison uses the same seated XBot, pose and camera for plates 1, 5, 9 and 13. The five sample locations and estimated lux values in site.js refer to that scene only. The fixed camera projections are in the 840 × 630 source grid. Remeasure when changing the scene, light, actor or camera.
+- `#controls` is an illustrative Cycles study. The switches choose allowed actions. The timeline shows which of those actions have happened so far and skips disabled steps. For a named task the generated code uses its SDK preset, including automatic controls. Pose + camera combines staging and framing permissions. The first play can start on entering the viewport. Reduced motion and data saving suppress automatic playback and the additional 25 frames in `assets/move/`. Those frames only connect plates 1 and 3. They follow the seated subject with the key off and a 32–47 mm lens.
+- `#environment` replays the rule-based Python example in `#session`. It is a separate portrait sitting in Record Shop, independent of BeforeTheShutter. Run the example with the licensed Record Shop and XBot assets. Save the images from reset, pose, framing, lighting and capture as `assets/replay/0.jpg` through `4.jpg`. Export only focal length in mm, meter deviation in EV, shutter seconds, f-number and ISO to `camera.json` in the same order. The recorded 1/4 s reading triggers the key light. Keep both chapters in sync when replacing the recording.
+- `#illuminance` uses a fixed seated XBot and the 32 mm camera. Dragging snaps to 15° steps from −60° to +60° at horizontal radii of 0.85, 1.45 and 2.05 m. The disk light stays 0.73 m above its aim point. Each sample in `assets/orbit/` has two JPEGs from the same linear render, with a one-stop exposure difference. File names use angle, radius in cm and the exposure offset. The ambient pair uses `off`. The five columns in `lux.json` follow the projected probe order in site.js on the 840 × 630 grid. Remeasure if the scene, light, actor or camera changes.
+- `#scenes` loads cube faces on entry using the same projection and catalog bearings as the full viewer. The inline preview uses 512 or 1024 px faces. The full viewer requests additional tiles, and opens at the chosen camera position, yaw and pitch.
 
 The probes used a 25 mm diffuse patch offset 5 mm along the surface normal, 256 Cycles samples and a linear luminance average over the central 16 × 16 pixels of a 32 × 32 render. A simulated 800 lm point source at 1 m set the scale. At 2 m the response was 0.25001 times the 1 m value. The additional area light used 10 Blender power units. Both exposure settings reuse the same illuminance readings. No probes are included in planner observations.
 
 ## Camera comparisons
 
+The optical bench (`#optical-bench`) follows the larger side of each comparison. Its two settings also drive the divider. The light paths, sensor readout traces and zoom / flash timing are schematic. Sensor gain follows ISO / 100 as in camera_sensor.py. The blur plot uses a 100 mm thin lens focused at an illustrative 3 m. The shutter plot assumes constant light, the ND curve shows ideal transmission, and the ISO histograms measure luma in the displayed JPEG crops.
+
 The SVG animation illustrates photon collection, Bayer sampling and RGB reconstruction. It loops automatically in view, pauses offscreen and respects reduced motion. The linear RGB and finished photograph use the same 720 × 420 Westminster crop at f/4, 1/40 s and ISO 100 with seed 42 on the full-frame profile (Sony A7 calibration) and handheld motion disabled. The wipe compares the two plates.
 
-The provisional Boutique zoom burst uses three SDK night captures at f/4, 1/8 s and ISO 100. Replace the three burst-*.jpg files together. The fixed shot uses 35 mm. Both zoom shots run from 26 to 35 mm, with 1/32 rear-curtain flash on the last shot only. Each uses a 424 × 318 crop at (28, 1) from 480 × 320.
+Home shares the Camera Manual’s aperture, shutter speed, ISO, ND and rear-sync comparisons in `assets/reference/camera/`. Refresh the small and full-size JPEGs together using the [SDK capture workflow](../docs/templates/README.md#reproduce-a-comparison). Keep the labels, settings and links in `#camera` in sync with the captures. Drag the divider or use the arrow keys to compare the two images. Click either side to see the larger pair.
 
-The two new pairs are matched crops of PhysBooth SDK night captures. Both use the full-frame profile (Sony A7 calibration), f/4, fixed viewpoint, no flash and no handheld shake. Shutter and ISO compensate to within 0.035 EV. The image changes come from the simulator. Each divider reveals two aligned JPEGs. Drag it or use the arrow keys. Click either photo beside the divider to enlarge the pair and see the full settings. The Creative exposure divider compares fixed focal length with a zoom burst and rear-curtain flash.
+### Earlier crops in `assets/camera/`
+
+The earlier Boutique zoom burst uses three SDK night captures at f/4, 1/8 s and ISO 100. Replace the three burst-*.jpg files together. The fixed shot uses 35 mm. Both zoom shots run from 26 to 35 mm, with 1/32 rear-curtain flash on the last shot only. Each uses a 424 × 318 crop at (28, 1) from 480 × 320.
+
+The earlier traffic and ticket booth examples use matched crops of PhysBooth SDK night captures. Both use the full-frame profile (Sony A7 calibration), f/4, fixed viewpoint, no flash and no handheld shake. Shutter and ISO compensate to within 0.035 EV.
 
 | Pair | Scene | Short exposure | Long exposure | Simulation | Identical crop within pair |
 | --- | --- | --- | --- | --- | --- |
@@ -72,12 +81,12 @@ The ticket booth comparison illustrates the combined effect of photon exposure a
 
 ## Content
 
-- The hero uses editorial art and example settings. The floor plan is schematic. Home uses small Cycles illustrations of XBot in the Record Shop piano corner. The task controls select pre-rendered views and generate an SDK permission example. They do not run Blender in the browser.
+- The hero uses editorial art and example settings. The lighting plan is schematic. The Record Shop timeline uses Cycles renders. The task controls select pre-rendered views and generate an SDK permission example. They do not run Blender in the browser.
 - In assets/record, files 0–15 use the sum of four flags. Staging (1) moves XBot from standing on the rug to sitting on the bench and playing the piano. Composition (2) switches from the fixed 32 mm view to a 47 mm view framed for the current pose. Lighting (4) adds a key light. Exposure (8) adds one stop. Files 16 and 17 compare f/1.4 and f/11 at 55 mm without an actor.
 - The chapter links and the scroll transitions use native browser APIs. Enable reduced motion in your system settings to disable transitions.
-- The quick start shows XBot rendered with SDK 0.3.0 on CPU at 800 px with draft presets. Place the licensed XBot.blend in $PHYSBOOTH_ASSETS/human/ to reproduce it. Keep the camera manual readouts in sync with the preview when replacing this pair. The SDK and Blender run on the user's machine.
+- The quick start shows XBot rendered with SDK 0.3.0 on CPU at 800 px with draft presets. Place the licensed XBot.blend in $PHYSBOOTH_ASSETS/human/ to reproduce it. The SDK and Blender run on the user's machine.
 - The API reference includes common calls and a searchable action catalog. Tasks lists the ten task presets.
-- Gallery uses 16 actor-free SDK previews from the default viewpoints of eight paired scenes. The rounded exposure readouts in readings.js come from their capture metadata.
+- The Home scene strip and Gallery share 16 actor-free SDK previews from the default viewpoints of eight paired scenes. The rounded exposure readouts in readings.js come from their capture metadata.
 - Inter, Source Serif 4 and a Latin subset of DejaVu Sans Mono are bundled with their licenses in fonts/.
 
 Before public release, check the distribution permissions for XBot imagery and the scene previews and replace the repository links if the SDK remains private.
