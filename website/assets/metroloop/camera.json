@@ -1,0 +1,50 @@
+[
+  {
+    "frame": "front",
+    "mode": "A",
+    "shutter": 0.004343910641587254,
+    "meter": -8.881784197001252e-16,
+    "mm": 32,
+    "iso": 3200,
+    "aperture": 1.6
+  },
+  {
+    "frame": "wave",
+    "mode": "A",
+    "shutter": 0.004490144236425726,
+    "meter": -8.881784197001252e-16,
+    "mm": 32,
+    "iso": 3200,
+    "aperture": 1.6
+  },
+  {
+    "frame": "frame",
+    "mode": "A",
+    "shutter": 0.0023149124810305914,
+    "meter": -4.440892098500626e-16,
+    "mm": 21,
+    "iso": 3200,
+    "aperture": 1.6,
+    "compensation": -1.15
+  },
+  {
+    "frame": "light",
+    "mode": "A",
+    "shutter": 0.0019240068377677129,
+    "meter": -4.440892098500626e-16,
+    "mm": 21,
+    "iso": 3200,
+    "aperture": 1.6,
+    "compensation": -1.15
+  },
+  {
+    "frame": "subway",
+    "mode": "M",
+    "shutter": 0.125,
+    "meter": -0.9767151279549431,
+    "mm": 21,
+    "iso": 100,
+    "aperture": 2.2,
+    "compensation": -1.15
+  }
+]

@@ -939,5 +939,91 @@
         }
       }
     }
+  },
+  "moroccan_riad": {
+    "default": "day",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": -11.53,
+          "pitch": 5.707,
+          "hfov": 73.74,
+          "links": {},
+          "maxTiles": 4,
+          "revision": "d978e89b65019800"
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": -11.53,
+          "pitch": 5.707,
+          "hfov": 73.74,
+          "links": {},
+          "maxTiles": 4,
+          "revision": "bc08d55ba7a59454"
+        }
+      }
+    }
+  },
+  "vintage_natatorium": {
+    "default": "day",
+    "conditions": {
+      "day": {
+        "default": {
+          "yaw": 26.868,
+          "pitch": 4.064,
+          "hfov": 78.58,
+          "links": {
+            "starting_blocks": {
+              "yaw": 7.37,
+              "pitch": 0.461
+            }
+          },
+          "maxTiles": 4,
+          "revision": "1a12f92c686920b3"
+        },
+        "starting_blocks": {
+          "yaw": 137.691,
+          "pitch": -8.933,
+          "hfov": 86.9,
+          "links": {
+            "default": {
+              "yaw": -172.63,
+              "pitch": -0.461
+            }
+          },
+          "maxTiles": 4,
+          "revision": "d1b11edd9e1f0270"
+        }
+      },
+      "night": {
+        "default": {
+          "yaw": 26.868,
+          "pitch": 4.064,
+          "hfov": 78.58,
+          "links": {
+            "starting_blocks": {
+              "yaw": 7.37,
+              "pitch": 0.461
+            }
+          },
+          "maxTiles": 4,
+          "revision": "8a61a273d9d74a48"
+        },
+        "starting_blocks": {
+          "yaw": 137.691,
+          "pitch": -8.933,
+          "hfov": 86.9,
+          "links": {
+            "default": {
+              "yaw": -172.63,
+              "pitch": -0.461
+            }
+          },
+          "maxTiles": 4,
+          "revision": "410d042ba5559b42"
+        }
+      }
+    }
   }
 }

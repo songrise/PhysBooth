@@ -1,4 +1,4 @@
-// Full-width companion to the SDK photographs. The light paths are schematic.
+// Full-width companion to the photography studies. The light paths are schematic.
 (() => {
   const bench = one('#optical-bench');
   const studies = all('.camera-studies figure');
@@ -28,32 +28,39 @@
   const zoomEnd = .86;
   const exposureTime = () => index===4 ? 5200 : 4200;
   // A crop is [left, top, magnification] in fractions of the original photograph.
+  const focusPoints = all('#sample-focus .focus-point');
+  const distances = focusPoints.map(point => Number(point.dataset.distance));
   const specs = [
-    {lens:'100 mm', sensor:'ISO 800', crop:[.535,.05,3], source:1,
-     choices:['f/1.4','f/8'], values:['71.4 mm','12.5 mm'], metric:'Entrance pupil',
-     notes:['A wide opening spreads an out-of-focus point across more of the sensor.',
-            'The smaller opening shrinks each blur circle. Look at the lettering across the street.'],
-     title:'Blur circle on sensor', unit:'100 mm · 3 m focus · model'},
-    {lens:'24 mm', sensor:['ISO 3200','ISO 100'], crop:[.64,.45,3],
-     choices:['1/125 s','1/4 s'], values:['8 ms','250 ms'], metric:'Shutter open',
-     notes:['The shutter closes after 8 ms. The taillights barely move during the exposure.',
-            'The sensor integrates 31.25× as much time. Moving lights leave a trail.'],
-     title:'Collected light', unit:'Relative to 1/4 s · f/4'},
-    {lens:'32 mm', sensor:['ISO 100 · 1/4 s','ISO 6400 · 1/250 s'],crop:[.49,.19,4],
+    {lens:'85 mm', sensor:'ISO 400', crop:[.50,.18,3], splitAt:65,
+     choices:['f/1.4','f/8'], values:['60.7 mm','10.6 mm'], metric:'Entrance pupil',
+     notes:['A wide opening turns the distant lamp into a large blur circle.',
+            'The smaller opening shrinks the blur circle. Look for the space around the lamp.'],
+     title:'Blur circle on sensor', unit:'85 mm · 1.59 m focus · model'},
+    {lens:'21 mm', f:['f/1.6','f/2.2'], sensor:['ISO 3200','ISO 100'], crop:[.61,.16,3],
+     choices:['1/193 s','1/8 s'], values:['5.2 ms','125 ms'], metric:'Shutter open',
+     notes:['The short exposure keeps the train windows distinct.',
+            'The shutter stays open about 24× longer. The moving train leaves a continuous streak.'],
+     title:'Shutter timing', unit:'Relative to 125 ms'},
+    {lens:'42 mm', f:'f/4.5', sensor:['ISO 100 · 1/4 s','ISO 6400 · 1/250 s'],crop:[.162,.50,4],
      choices:['ISO 100','ISO 6400'], values:['1×','64×'],metric:'Sensor readout gain',
      notes:['At 1/4 s the sensor collects more light. The readout uses unity gain.',
             'At 1/250 s the sensor collects less light. Gain amplifies both signal and noise.'],
      title:'Shadow histogram',unit:'JPEG crop · luma'},
-    {lens:'32 mm', sensor:'ISO 100',crop:[.57,.14,3],
+    {lens:'41 mm', f:'f/1.6', sensor:'ISO 100',crop:[.05,.56,3],source:1,
      choices:['No filter','3-stop ND'],values:['100%','12.5%'],metric:'Light transmitted',
-     notes:['With no filter, the full beam passes through. The shutter stays open for 1/4 s.',
-            'At the same 1/4 s, three stops cut the light to one eighth. Matching exposure would take 2 s.'],
-     title:'Filter transmission',unit:'Fixed exposure · f/4'},
+     notes:['With the aperture wide open, the brightest part of the cliff washes out.',
+            'Three stops cut the light to one eighth. The chalk face retains detail at the same aperture.'],
+     title:'Filter transmission',unit:'1/60 s · f/1.6'},
     {lens:'40 → 52 mm',sensor:'ISO 100',crop:[.338,.20,3],source:1,
      choices:['Flash off','Rear sync'],values:['Off','1/16'],metric:'Flash power',
      notes:['Ambient light records the entire zoom. The face blurs along with the lights.',
             'A brief pulse just before closing adds a sharp face over the ambient trails.'],
-     title:'Flash timing',unit:'1/8 s · schematic'}
+     title:'Flash timing',unit:'1/8 s · schematic'},
+    {lens:'76 mm', f:'f/1.6', sensor:'Manual focus',crop:[.13,.60,3],
+     choices:['XBot','Boat'],values:distances.map(m => m.toFixed(2)+' m'),metric:'Focus distance',
+     notes:['Focus on XBot. The edges of the paper boat soften in the foreground.',
+            'Focus on the boat. Its folds sharpen as XBot falls out of focus.'],
+     title:'Blur by distance',unit:'76 mm · f/1.6 · model'}
   ];
 
   function syncMotion() {
@@ -75,108 +82,141 @@
     syncMotion();
   }).observe(bench);
 
-  // The sensor model applies ISO / 100 to charge after shot and read noise.
-  // These traces illustrate the readout. Only the histogram samples JPEG pixels.
-  function readout(gain) {
-    const tint = gain ? gold : ice;
-    const traces = [ice,lime,gold].map((color,i)=>{
-      const y = 73+i*39;
-      const wave = repeat(35,j=>{
-        const noise = Math.sin((i+3)*j*j*1.17)*(gain ? 10 : 1.25);
-        return `L${486+2*j} ${(y+5*Math.sin(j*.49)+noise).toFixed(1)}`;
-      });
-      const d = `M461 112 Q467 ${y} 483 ${y} ${wave}L560 ${y}`;
-      return `<path d="${d}" stroke="${color}" stroke-width="1.8" opacity=".75"/>
-        <path d="${d}" stroke="${color}" stroke-width="3" pathLength="100"
-          stroke-dasharray="12 88" stroke-dashoffset="${30*i}" class="bench-stream"/>`;
-    }).join('');
-    return `<rect x="355" y="35" width="119" height="154" rx="7" stroke="${tint}" fill="${tint}" fill-opacity=".045"/>
-      <path d="M395 112H413" stroke="${tint}" stroke-width="2"/>
-      <path d="M411 77L461 112L411 147Z" stroke="${tint}" stroke-width="2" fill="${tint}" fill-opacity=".13"/>
-      ${svgText(438,64,gain ? '64×' : '1×',tint)}
-      ${svgText(438,174,'GAIN',tint)}
-      <path class="read-row" d="M363 47h23" stroke="#fff" stroke-width="3"/>
-      ${traces}`;
+  // Dim paths stay visible between pulses and when motion is disabled.
+  function trace(d, color, phase, opacity, weight=1.3, tele='') {
+    const zoom = tele ? ` data-tele="${tele}"` : '';
+    const light = phase==='light-pulse';
+    const narrow = light && index===0 && side===1;
+    const highlight = light ? (color===gold ? '#ffcf85' : '#aceeff') : color;
+    return `<path d="${d}"${zoom} stroke="${color}" opacity="${opacity}" stroke-width="${weight}"/>
+      ${phase ? `<path d="${d}"${zoom} stroke="${highlight}" class="${phase}" pathLength="100"
+        stroke-width="${narrow?1.8:2.8}" stroke-dasharray="${narrow?'7 113':'10 110'}" stroke-dashoffset="10" opacity="0"/>` : ''}`;
+  }
+
+  // The sensor applies ISO / 100 after shot and read noise. These curves are
+  // schematic, while the histogram below is sampled from the displayed crop.
+  function readout(iso) {
+    if (!iso) {
+      return [-1,0,1].map(i => trace(
+        `M392 ${112+i*12} C456 ${112+i*12} 481 ${112+i*43} 560 ${112+i*43}`,
+        i===0 ? ice : '#95bfc8','signal-pulse',i===0 ? .58 : .28
+      )).join('');
+    }
+    // A softly tapered envelope keeps the signal anchored at both ends.
+    const wave = phase => 'M392 112'+repeat(84,i=>{
+      const t = (i+1)/84;
+      const noise = Math.sin(83*t+phase)+.65*Math.sin(134*t-phase);
+      const amplitude = (side ? 28 : 11)*Math.sin(Math.PI*t)**2;
+      const y = 112 + amplitude*(Math.sin(7*Math.PI*t+phase) + (side ? .37 : .07)*noise);
+      return `L${394+2*i} ${y.toFixed(2)}`;
+    });
+    return repeat(6,i=>`<path d="${wave((i-2.5)*.42)}" stroke="${ice}" opacity=".16"/>`)
+      + trace(wave(0),ice,'signal-pulse',.93,2);
+  }
+
+  // Schematic principal planes in SVG units. The ray bends and glass share
+  // these positions, including at the long end of the zoom.
+  const lens = {front:113, stop:149, middle:178, rear:244, sensor:364};
+  const zoomTravel = {front:-34, rear:19};
+
+  function lensGroups() {
+    // Keep the edges quiet across the beam, with more colour at the rims.
+    return `<g stroke="url(#lens-edge)" stroke-width="1.22" fill="url(#lens-tint)">
+      <g transform="translate(${lens.front} 112)">
+        <path class="zoom-front"
+          d="M4 -74 Q-44 0 4 74 H12 Q24 0 12 -74 Z"/>
+      </g>
+      <path transform="translate(${lens.middle} 112)" fill-opacity=".62"
+        d="M-15 -59 Q6 0 -15 59 H15 Q-6 0 15 -59 Z"/>
+      <g transform="translate(${lens.rear} 112)">
+        <g class="zoom-rear">
+          <path fill-opacity=".86" d="M-8 -65 Q-30 0 -8 65 H-2 Q24 0 -2 -65 Z"/>
+          <path fill-opacity=".44" stroke-opacity=".76" d="M-2 -65 Q24 0 -2 65 H11 Q31 0 11 -65 Z"/>
+        </g>
+      </g>
+    </g>`;
   }
 
   function opticalPath(spec) {
-    const opening = index === 0 ? (side ? 8.75 : 50) : 30;
-    const nd = index === 3 && side;
-    const iso = index === 2;
-    const sensorX = iso ? 364 : 444;
+    const aperture = index===0, nd = index===3 && side, iso = index===2;
+    const opening = aperture ? (side ? 9.45 : 54) : 39;
+    const fStop = Array.isArray(spec.f) ? spec.f[side] : spec.f || 'f/4';
     const label = Array.isArray(spec.sensor) ? spec.sensor[side] : spec.sensor;
-    // The in-focus bundle meets at the sensor. The background bundle crosses earlier.
-    function bundle(color,offset,focus,samples) {
-      const path = n => {
-        const r = n*opening;
-        const end = offset*.42 + r*(focus-sensorX)/(focus-304);
-        return `M0 ${112-offset} L146 ${112+r*1.1-offset*.3} L224 ${112+r} L304 ${112+r+offset*.42} L${sensorX} ${112+end}`;
+    // The stop sets the ray height. The front group bends rays inward, the
+    // negative group spreads them, and the rear group forms the image.
+    function beam(color,origin,focus) {
+      const {front,stop,middle,rear,sensor} = lens;
+      const path = (r,tele=false) => {
+        const first = front + (tele ? zoomTravel.front : 0);
+        const last = rear + (tele ? zoomTravel.rear : 0);
+        const slope = r*.004;
+        const chief = x => origin*(x-stop)/(focus-stop);
+        const frontY = 112 + chief(first) + r + slope*(stop-first);
+        const midY = 112 + chief(middle) + r - slope*(middle-stop);
+        const height = r - slope*(middle-stop) + slope*.65*(last-middle);
+        const rearY = 112 + chief(last) + height;
+        const endY = 112 + chief(sensor) + height*(focus-sensor)/(focus-last);
+        return `M0 ${112-origin} L${first} ${frontY} L${middle} ${midY} L${last} ${rearY} L${sensor} ${endY}`;
       };
-      const ray = n => path(2*n/(samples-1)-1);
-      return `<g stroke="${color}">
-        ${repeat(samples,i=>`<path d="${ray(i)}" stroke-width="${i===0||i===samples-1?1.35:.7}" opacity="${i===0||i===samples-1 ? .84:.47}"/>`)}
-        ${repeat(4,i=>`<path class="bench-stream" d="${ray(i*(samples-1)/3)}" pathLength="500" stroke-width="2.4" stroke-dasharray="2 ${[123,98,248,123][i]}" stroke-dashoffset="${i*53}"/>`)}
-      </g>`;
+      const ray = (r,emphasis) => {
+        const tele = index===4 ? path(r,true) : '';
+        return emphasis ? trace(path(r),color,'light-pulse',.8,1.4,tele)
+          : trace(path(r),color,null,.32,1,tele);
+      };
+      return repeat(7,i=>ray((i-3)*opening/3,i===0||i===3||i===6));
     }
-    const glass = (x,w,h,bend) => `<path d="M${x} ${112-h} Q${x-bend} 112 ${x} ${112+h}h${w} Q${x+w+bend} 112 ${x+w} ${112-h}Z" fill="url(#bench-glass)" stroke="#97dfed" stroke-width=".9"/>
-      <path d="M${x+2} ${117-h} Q${x+2-bend} 112 ${x+2} ${107+h}" stroke="#bdedfb" opacity=".54"/>`;
-    const barrel = `<g fill="url(#bench-metal)" stroke="#647782" stroke-width=".8">
-      <path d="M114 49V31h9v-5h55v4h18v5h66v-4h30v6h22v7h15v14h-36v-5h-16v-6h-86v2z"/>
-      <path d="M128 28v16m50-13v12m18-6v9m66-10v9m32-6v12m20-5v9" stroke="#0a1116" stroke-width="3"/>
-      ${repeat(14,i=>`<path d="M${132+i*3} 28v13" stroke="#a7b2b8" opacity=".42"/>`)}
-      <path d="M119 33h58m21 4h60m13-4h18" stroke="#c0d0d5" opacity=".56"/>
-      <path d="M182 31h6v16h-6z" stroke="none" fill="#fe963c"/>
-      <path d="M224 48V${112-opening}h5V48" stroke="#ffb25f" fill="#bb651c"/>
-    </g>`;
     stage.innerHTML = `<svg viewBox="0 0 560 224" aria-hidden="true">
       <defs>
-        <clipPath id="bench-gate"><rect x="45" y="15" width="65" height="174"/></clipPath>
-        <clipPath id="bench-curtain"><rect x="400" y="42" width="28" height="140"/></clipPath>
-        <linearGradient id="bench-glass"><stop stop-color="#aceaf5" stop-opacity=".68"/><stop offset=".3" stop-color="#236386" stop-opacity=".35"/><stop offset=".74" stop-color="#174666" stop-opacity=".56"/><stop offset="1" stop-color="#9be1ff" stop-opacity=".68"/></linearGradient>
-        <linearGradient id="bench-metal" x2="0" y2="1"><stop stop-color="#51636d"/><stop offset=".28" stop-color="#1e2931"/><stop offset=".62" stop-color="#263640"/><stop offset="1" stop-color="#0a1115"/></linearGradient>
-        <radialGradient id="bench-light"><stop stop-color="#fff3bd"/><stop offset=".22" stop-color="#ffb149" stop-opacity=".72"/><stop offset="1" stop-color="#ff7526" stop-opacity="0"/></radialGradient>
-        <pattern id="bench-cfa" width="8" height="8" patternUnits="userSpaceOnUse"><path fill="#f28365" d="M0 0h3v3H0z"/><path fill="#95dc83" d="M4 0h3v3H4zM0 4h3v3H0z"/><path fill="#6dbaf9" d="M4 4h3v3H4z"/></pattern>
+        <linearGradient id="lens-tint" x1="0" y1="0" x2=".35" y2="1">
+          <stop stop-color="#b5e5f9" stop-opacity=".34"/>
+          <stop offset=".32" stop-color="#74b9d9" stop-opacity=".19"/>
+          <stop offset=".62" stop-color="#698fae" stop-opacity=".1"/>
+          <stop offset="1" stop-color="#8bc5e0" stop-opacity=".27"/>
+        </linearGradient>
+        <linearGradient id="lens-edge" x2="0" y2="1">
+          <stop stop-color="#c1e4f3" stop-opacity=".84"/>
+          <stop offset=".46" stop-color="#8bbaca" stop-opacity=".48"/>
+          <stop offset="1" stop-color="#acd7e9" stop-opacity=".72"/>
+        </linearGradient>
+        <filter id="ray-halo" filterUnits="userSpaceOnUse" x="-10" y="20" width="390" height="184" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="3.2"/>
+          <feComponentTransfer><feFuncA type="linear" slope=".52"/></feComponentTransfer>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <clipPath id="bench-gate"><rect x="34" y="14" width="68" height="176"/></clipPath>
+        <clipPath id="bench-curtain"><rect x="327" y="42" width="16" height="140"/></clipPath>
+        <radialGradient id="bench-light"><stop stop-color="#fff3bd"/><stop offset=".2" stop-color="#ffb149" stop-opacity=".65"/><stop offset="1" stop-color="#ff9c42" stop-opacity="0"/></radialGradient>
       </defs>
-      <path d="M0 112H560 M226 21V204 M${sensorX} 21V204" stroke="#a6b8be" opacity=".26" stroke-dasharray="4 5"/>
-      ${svgText(226,15,spec.lens+' · '+(index===0?spec.choices[side]:'f/4'),'#cfdee3')}
-      ${svgText(iso?445:454,15,label,'#cfdee3')}
+      ${svgText(177,16,spec.lens+' · '+(aperture?spec.choices[side]:fStop),'#d8e0e3')}
+      ${svgText(iso?402:378,16,label,'#d8e0e3')}
       ${index===4 ? `
-        ${svgText(153,216,'40','#94abba')}${svgText(315,216,'52 mm','#94abba')}
-        <path d="M174 210H278" stroke="#769099"/>
-        ${repeat(13,i=>`<path d="M${174+i*104/12} 210v${i%3?3:6}" stroke="#769099"/>`)}
-        <circle class="zoom-index" cx="174" cy="210" r="5" fill="${gold}"/>`
-        : svgText(226,216,'LENS','#94abba','middle',11)}
-      ${svgText(iso?414:454,216,'SENSOR','#94abba','middle',11)}
-      ${barrel}<g transform="translate(0 224) scale(1 -1)">${barrel}</g>
-      <g class="zoom-front">
-        ${index===4 ? repeat(2,i=>`<g transform="translate(0 ${i*224}) scale(1 ${i?-1:1})">
-          <path d="M114 49V31h9v-5h55v4h11v19z" fill="url(#bench-metal)" stroke="#647782"/>
-          ${repeat(14,n=>`<path d="M${132+n*3} 28v14" stroke="#8799a3"/>`)}
-          <path d="M183 31v16" stroke="#fe963c" stroke-width="5"/>
-        </g>`):''}
-        ${glass(144,10,62,36)}${glass(181,13,61,-9)}
+        ${svgText(113,215,'40')}${svgText(252,215,'52 mm')}
+        <path d="M135 209H215" stroke="#607680"/>
+        <circle class="zoom-index" cx="135" cy="209" r="4" fill="${gold}"/>`
+        : svgText(177,215,'Lens')}
+      ${svgText(378,215,iso ? 'Sensor · '+spec.values[side]+' gain' : 'Sensor',iso ? ice : '#a4b7c0')}
+      ${lensGroups()}
+      ${aperture ? `<path d="M${lens.stop} 46V${112-opening} M${lens.stop} 178V${112+opening}" stroke="${gold}" stroke-width="3.5"/>` : ''}
+      <g filter="url(#ray-halo)" opacity="${nd ? .25 : 1}">
+        ${index===5 ? beam(ice,-11,side ? 332 : lens.sensor) : ''}
+        ${aperture ? beam(ice,-11,lens.sensor) : ''}
+        ${beam(gold,aperture||index===5?11:0,aperture?332:index===5&&!side?412:lens.sensor)}
       </g>
-      ${glass(205,4,58,14)}
-      <g class="zoom-rear">${glass(251,5,61,23)}${glass(279,15,60,-10)}</g>${glass(307,4,54,22)}
-      <g class="bench-rays">
-      <path d="M0 112L146 ${112-opening*1.1}L224 ${112-opening}H304L${sensorX} 112L304 ${112+opening}H224L146 ${112+opening*1.1}Z" fill="#ff9a37" opacity=".09"/>
-      <g opacity="${nd ? .3:1}">
-        ${index===0?bundle(ice,-12,444,6):''}
-        ${bundle(gold,index===0?12:0,index===0?412:sensorX,nd?2:11)}
+      ${nd ? repeat(7,i=>`<path d="M0 112 L68 ${112+(i-3)*opening/3*(1+.004*(lens.stop-lens.front))*68/lens.front}" stroke="${gold}" opacity=".58"/>`) : ''}
+      ${index===3?`<g clip-path="url(#bench-gate)">
+        <g class="nd-glass" style="transform:translateY(${side?0:-193}px)">
+          <path d="M68 63V161" stroke="#84b1c7" stroke-width="8"/>${svgText(68,48,'ND 3',ice)}
+        </g>
+      </g>`:''}
+      ${index===1||index===4?'<g clip-path="url(#bench-curtain)"><path class="curtain" d="M335 42V182" stroke="#c0ced4" stroke-linecap="butt" stroke-width="5"/></g>':''}
+      <g fill="${ice}">
+        ${repeat(4,i=>`<path d="M${365+i*8} 51v122" stroke="${ice}" stroke-dasharray="4 4" stroke-linecap="butt"
+          stroke-width="5" opacity="${[.36,.75,.55,.3][i]}"/>`)}
+        ${iso ? '<path class="read-row" d="M363 47h28" stroke="#edffff" stroke-width="3"/>' : ''}
       </g>
-      </g>
-      ${index===3?`<g clip-path="url(#bench-gate)"><g class="nd-glass" style="transform:translateY(${side?0:-193}px)"><rect x="71" y="41" width="12" height="142" rx="2" fill="#425d72" stroke="#b2dae2"/>${svgText(77,30,'ND 3',ice)}</g></g>
-        ${nd?repeat(16,i=>`<path d="M0 112L71 ${95+i*2.25}" stroke="${gold}" opacity=".58"/>`):''}`:''}
-      <g transform="translate(${sensorX-444} 0)">
-      <rect x="442" y="40" width="24" height="144" rx="3" fill="#101b1f" stroke="#7296a6"/>
-      <path d="M445 44h17v136h-17z" fill="url(#bench-cfa)"/>
-      ${repeat(21,i=>`<path d="M467 ${52+i*6}h5" stroke="#cb9960" stroke-width="2"/>`)}
-      <circle cx="444" cy="${index===0?117:112}" r="17" fill="url(#bench-light)" class="bench-hit"/>
-      </g>
-      ${iso ? readout(side) : [ice,lime,gold].map((color,i)=>`<path d="M472 ${89+i*23}C508 ${89+i*23} 521 ${71+i*41} 560 ${71+i*41}" stroke="${color}" opacity=".4"/>
-        <path d="M472 ${89+i*23}C508 ${89+i*23} 521 ${71+i*41} 560 ${71+i*41}" stroke="${color}" class="bench-stream" stroke-dasharray="5 95" stroke-dashoffset="${30*i}" pathLength="100" stroke-width="2"/>`).join('')}
-      ${index===1||index===4?'<g clip-path="url(#bench-curtain)"><path class="curtain" d="M411 42h10v140h-10z" fill="url(#bench-metal)" stroke="#92a2ab"/></g>':''}
-      ${index===4&&side?'<ellipse class="flash-hit" cx="444" cy="112" rx="72" ry="90" fill="url(#bench-light)" opacity=".5"/>':''}
+      <circle cx="364" cy="${aperture||index===5&&!side?123:index===5?101:112}" r="22" fill="url(#bench-light)" class="bench-hit"/>
+      ${readout(iso)}
+      ${index===4&&side?'<ellipse class="flash-hit" cx="367" cy="112" rx="74" ry="88" fill="url(#bench-light)" opacity=".5"/>':''}
     </svg>`;
   }
 
@@ -187,15 +227,12 @@
     function travel(selector,from,to) {
       frames(selector,sweep('transform',from,to),exposureTime(),'ease-in-out');
     }
-    // The first bend follows the front element from x=146 to x=108.
-    frames('.bench-rays path',node=>{
-      const wide = node.getAttribute('d');
-      const tele = wide.replaceAll('L146 ', 'L108 ');
-      return sweep('d',`path("${wide}")`,`path("${tele}")`);
-    },exposureTime(),'ease-in-out');
-    travel('.zoom-front','translateX(0)','translateX(-38px)');
-    travel('.zoom-rear','translateX(0)','translateX(-12px)');
-    travel('.zoom-index','translateX(0)','translateX(104px)');
+    frames('[data-tele]',node=>sweep('d',
+      `path("${node.getAttribute('d')}")`,`path("${node.dataset.tele}")`
+    ),exposureTime(),'ease-in-out');
+    travel('.zoom-front','translateX(0)',`translateX(${zoomTravel.front}px)`);
+    travel('.zoom-rear','translateX(0)',`translateX(${zoomTravel.rear}px)`);
+    travel('.zoom-index','translateX(0)','translateX(80px)');
     travel('.bench-scene i','scale(1.3)','scale(1)');
     // Keep the selected crop's centre fixed as the field narrows by 40/52.
     const [x,y,zoom] = specs[index].crop;
@@ -231,17 +268,26 @@
     switch(index) {
       case 0: {
         // Thin lens, distances in millimetres, geometric defocus diameter in µm.
-        const f = 100, focus = 3000;
-        return {max:1300, yt:[0,600,1200], suffix:' µm', xt:['2 m','3 m','4 m','5 m','6 m'],
-          marker:.25, hint:'Focus', curve:(x,s)=>{
-            const z = 2000 + 4000*x;
+        const f = 85, focus = 1590, near = 1000, span = 8000;
+        return {max:3000, yt:[0,1400,2800], suffix:' µm', xt:['1 m','3 m','5 m','7 m','9 m'],
+          marker:(focus-near)/span, hint:'Focus', curve:(x,s)=>{
+            const z = near + span*x;
             return 1000*f*f*Math.abs(z-focus)/((s?8:1.4)*z*(focus-f));
           }};
       }
+      case 5: {
+        const f = 76, near = 1.6, span = 2;
+        return {max:1200, yt:[0,600,1200],suffix:' µm',xt:['1.6 m','2.1 m','2.6 m','3.1 m','3.6 m'],
+          marker:(distances[side]-near)/span, hint:side?'Boat':'XBot',
+          curve:(x,s)=>{
+            const z=1000*(near+span*x), focus=1000*distances[s];
+            return 1000*f*f*Math.abs(z-focus)/(1.6*z*(focus-f));
+          }};
+      }
       case 1:
-        return {max:1, yt:[0,.5,1],suffix:'×',xt:['0','50','100','150','200','250 ms'],
-          marker:side?1:8/250, hint:side?'250 ms':'8 ms',
-          curve:(x,s)=>Math.min(x,s?1:8/250)};
+        return {max:1, yt:[0,.5,1],suffix:'×',xt:['0','25','50','75','100','125 ms'],
+          marker:side?1:8/193, hint:side?'125 ms':'5.2 ms',
+          curve:(x,s)=>Math.min(x,s?1:8/193)};
       case 2: {
         if (!histogram) return null;
         const max = Math.max(2,2*Math.ceil(Math.max(...histogram.flat())/2));
@@ -249,7 +295,7 @@
           count:127,curve:(x,s)=>histogram[s][Math.round(127*x)]};
       }
       case 3:
-        return {max:100,yt:[0,25,50,75,100],suffix:'%',xt:['0','1','2','3','4','5','6 stops'],
+        return {max:100,yt:[0,25,50,75,100],suffix:'%',xt:['0','2','4','6 stops'],
           marker:side ? .5:0,hint:side?'12.5%':'100%',curve:x=>100*2**(-6*x)};
       case 4:
         return {max:1,yt:[],xt:['0','25','50','75','100','125 ms'],
@@ -329,11 +375,20 @@
       art = repeat(9,i=>`<path d="M-40 ${i*8-31}h80" stroke="#23363d" stroke-dasharray="4 4"/>
         <path d="M${-36+i*2} ${i*8-31}h${side?60:2}" stroke="${i%2?gold:'#ff7351'}" stroke-width="3" opacity="${.45+i/16}"/>`);
     } else if (index===2) {
-      art = repeat(100,i=>`<rect x="${i%10*8-39}" y="${Math.floor(i/10)*8-39}" width="6" height="6" rx="1" fill="${[gold,ice,ice,lime][(i%2)+2*(Math.floor(i/10)%2)]}" opacity="${.58+(side ? .42:.06)*Math.sin(i*i*17)}"/>`);
+      art = repeat(64,i=>`<rect x="${i%8*10-39}" y="${Math.floor(i/8)*10-39}" width="7" height="7" rx="1.5"
+        fill="${ice}" opacity="${.55+(side ? .43 : .09)*Math.sin(i*i*17)}"/>`);
     } else if (index===3) {
       art = repeat(8,i=>`<path d="M-41 ${i*10-35}H-4" stroke="${gold}" stroke-width="2"/>
         <path d="M5 ${i*10-35}H41" opacity="${side&&i!==3 ? .08:1}" stroke="${gold}" stroke-width="2"/>`)+
         `<rect x="-5" y="-42" width="10" height="84" fill="#476377" stroke="${ice}" opacity="${side?1:.15}"/>`;
+    } else if (index===5) {
+      art = repeat(2,i=>{
+        const x = i ? -20 : 20;
+        const color = i ? gold : ice;
+        const r = side===i ? 3 : 14;
+        return `<circle cx="${x}" r="${r}" fill="${color}" fill-opacity="${side===i?1:.15}" stroke="${color}"/>
+          <path d="M${x-12} -27h24M${x-12} 27h24" stroke="${color}" opacity="${side===i?1:.25}"/>`;
+      });
     } else {
       art = repeat(6,i=>`<rect x="${-25-i*3}" y="${-16-i*2}" width="${50+i*6}" height="${32+i*4}" stroke="${gold}" opacity="${.26+i*.1}"/>`)+
         (side?`<path d="M5-20L-13 3H-2L-7 20 14-5H3Z" fill="${lime}"/>`:'');
@@ -376,20 +431,30 @@
     opticalPath(spec);
     chart(spec);
     meter();
-    frames('.bench-stream',node=>{
-      const start = Number(node.getAttribute('stroke-dashoffset'));
-      return [{strokeDashoffset:start},{strokeDashoffset:start-500}];
-    },4200);
+    // One pass from the scene to the sensor, then from readout to the crop.
+    const cycle = exposureTime();
+    frames('.light-pulse',[
+      {strokeDashoffset:10,opacity:0},{opacity:1,offset:.07},
+      {opacity:1,offset:.39},{strokeDashoffset:-100,opacity:0,offset:.46},
+      {strokeDashoffset:-100,opacity:0}
+    ],cycle,'ease-in-out');
+    frames('.signal-pulse',[
+      {strokeDashoffset:10,opacity:0},{strokeDashoffset:10,opacity:0,offset:.52},
+      {opacity:1,offset:.61},{opacity:1,offset:.89},
+      {strokeDashoffset:-100,opacity:0}
+    ],cycle,'ease-in-out');
     if (index===2) {
-      frames('.read-row',[{transform:'translateY(0)',opacity:0},{opacity:1,offset:.12},
-        {opacity:1,offset:.88},{transform:'translateY(130px)',opacity:0}],2100,'ease-in-out');
+      frames('.read-row',[{transform:'translateY(0)',opacity:0,offset:0},
+        {transform:'translateY(0)',opacity:0,offset:.27},{opacity:1,offset:.4},
+        {opacity:1,offset:.58},{transform:'translateY(130px)',opacity:0,offset:.72},
+        {transform:'translateY(130px)',opacity:0}],cycle,'ease-in-out');
     }
     if (index===1 || index===4) {
-      const close = index===4 ? zoomEnd : (side ? 1 : .032);
-      frames('.curtain',[{transform:'translateY(0px)'},{transform:'translateY(-140px)',offset:.015},
-        {transform:'translateY(-140px)',offset:close-.015},{transform:'translateY(0px)',offset:close},
+      const close = index===4 ? zoomEnd : (side ? 1 : 8/193);
+      frames('.curtain',[{transform:'translateY(0px)'},{transform:'translateY(-142px)',offset:.01},
+        {transform:'translateY(-142px)',offset:close-.01},{transform:'translateY(0px)',offset:close},
         {transform:'translateY(0px)'}],exposureTime(),'ease-in-out');
-      frames('.bench-hit',[{opacity:0},{opacity:1,offset:.015},{opacity:1,offset:close-.015},
+      frames('.bench-hit',[{opacity:0},{opacity:1,offset:.01},{opacity:1,offset:close-.01},
         {opacity:0,offset:close},{opacity:0}],exposureTime(),'ease-in-out');
       if (index===4) {
         zoomExposure();
@@ -397,7 +462,7 @@
           {opacity:0,offset:close},{opacity:0}],exposureTime(),'ease-in-out');
       }
     } else {
-      frames('.bench-hit',[{opacity:.52},{opacity:1},{opacity:.52}],2100,'ease-in-out');
+      frames('.bench-hit',[{opacity:.16},{opacity:1,offset:.45},{opacity:.16}],cycle,'ease-in-out');
     }
     if (iris) iris();
     else if (animate) {
@@ -411,7 +476,10 @@
   }
 
   function sync(i) {
-    const next = studies[i].querySelector('input').valueAsNumber >= 50 ? 0 : 1;
+    const slider = studies[i].querySelector('input');
+    // Follow the lamp as the divider crosses it in the aperture study.
+    const next = slider ? (slider.valueAsNumber >= (specs[i].splitAt ?? 50) ? 0 : 1)
+      : focusPoints.findIndex(point => point.getAttribute('aria-pressed')==='true');
     if (index===i && next===side) return;
     const changingSide = index===i;
     side=next;
@@ -437,21 +505,27 @@
         if (index===2) plot.innerHTML = svgText(300,90,'Crop unavailable');
       });
     }
+    if (!slider) scene.src = detail[side].src;
     draw(changingSide);
   }
 
   tabs.forEach((tab,i)=>{
     tab.addEventListener('click',()=>{
-      if (index>=0) stopSlide(studies[index].querySelector('input'));
+      const previous = studies[index]?.querySelector('input');
+      if (previous) stopSlide(previous);
       sync(i);
     });
-    studies[i].addEventListener('split',()=>sync(i));
+    studies[i].addEventListener(studies[i]===focusStudy?'focuschange':'split',()=>sync(i));
   });
   options.forEach((button,i)=>button.onclick=()=>{
     const study=studies[index];
-    glideDivider(study.querySelector('input'),i?0:100,value=>setStudySplit(study,value));
+    if (study===focusStudy) selectFocusPoint(i);
+    else glideDivider(study.querySelector('input'),i?0:100,value=>setStudySplit(study,value));
   });
-  sync(0);
+  const studyName = new URLSearchParams(location.search).get('study');
+  const requested = tabs.find(tab => tab.textContent.trim().toLowerCase() === studyName);
+  if (requested) requested.click();
+  else sync(0);
   let compact = plot.clientWidth < 520;
   new ResizeObserver(()=>{
     const next = plot.clientWidth < 520;

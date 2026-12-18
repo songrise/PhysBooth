@@ -6,6 +6,7 @@
   const list = find('#tour-list');
   const views = find('#tour-views');
   const links = find('#tour-links');
+  const spinButton = find('#tour-spin');
   const message = find('#tour-message');
   const lighting = find('.segments');
   const compact = matchMedia('(max-width:900px),(max-height:540px)');
@@ -17,7 +18,7 @@
   const folder = (id, time, view) => 'panoramas/' + [id,time,view].join('/') + '/';
   const versionTag = start => start.revision ? '?v=' + start.revision : '';
   let catalog, current, active = false, indexRequest, pending, frame, timer;
-  let yaw, pitch, fov, focal, zoom;
+  let yaw, pitch, fov, focal, zoom, rotation;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const pointers = new Map();
   // Share decoded JPEGs across viewpoints, including quick day/night switches.
@@ -143,6 +144,7 @@
     cancelAnimationFrame(frame);
     frame = 0;
     if (!current) return;
+    rotate(false);
     current.controller.abort();
     for (const request of current.loading.values()) request.abort();
     current.jobs = [];
@@ -170,9 +172,13 @@
   }
 
   function visit(id, time=catalog[id].default, view='default', keep=false) {
+    // Keep a manual pause when comparing viewpoints or lighting in one scene.
+    const entering = !current || current.id !== id || current.controller.signal.aborted;
+    const autoRotate = entering ? !reducedMotion.matches : Boolean(rotation);
     stopLoading();
     zoom = null;
     pending = true;
+    rotate(autoRotate);
     message.textContent = 'Loading panorama…';
     const path = folder(id,time,view);
     const start = catalog[id].conditions[time][view];
@@ -404,7 +410,8 @@
     const buffer = ctx.createImageData(width,height);
     const output = new Uint32Array(buffer.data.buffer);
     const maps = directions.map(face => current.faces[face] ? faceMap(face) : null);
-    const missing = project(output,width,height,maps,grid,yaw,pitch,1/(factor*focal),moving,collect);
+    // Bilinear sampling prevents fine details from shimmering during slow pans.
+    const missing = project(output,width,height,maps,grid,yaw,pitch,1/(factor*focal),moving && !rotation?.start,collect);
     // Use the actual projected rays, including thin slivers at cube seams.
     // Keep the previous complete frame until every visible face is ready.
     if (missing) {
@@ -425,6 +432,7 @@
       pending = false;
       eye.replaceChildren(world);
       links.hidden = false;
+      if (rotation) rotate(true, 2000);
     }
     if (collect) requestVisible(maps);
     if (first) for (const face of directions) loadFace(current,face,'low');
@@ -513,6 +521,7 @@
   function zoomAt(e) {
     e.preventDefault();
     if (!current || pending || !e.deltaY) return;
+    if (rotation) rotate(false);
     const rect = eye.getBoundingClientRect();
     const size = Math.max(rect.width,rect.height);
     if (!size) return;
@@ -550,6 +559,33 @@
     if (progress === 1) zoom = null;
   }
 
+  // The delay starts after the first complete panorama, never on the thumbnail.
+  function rotate(enable, delay=0) {
+    clearTimeout(rotation?.timer);
+    rotation = enable ? {} : null;
+    spinButton.setAttribute('aria-pressed', String(enable));
+    spinButton.title = enable ? 'Pause rotation' : 'Start rotation';
+    if (!enable || pending || document.hidden) return;
+    rotation.timer = setTimeout(() => {
+      rotation.start = rotation.last = performance.now();
+      draw();
+    }, delay);
+  }
+
+  spinButton.onclick = () => rotate(!rotation);
+  document.addEventListener('visibilitychange', () => {
+    if (rotation) rotate(true, 2000);
+  });
+  reducedMotion.addEventListener('change', () => rotate(false));
+
+  function advanceRotation(now) {
+    const dt = Math.min(now-rotation.last, 100);
+    const t = clamp((now-rotation.start)/1600,0,1);
+    const speed = 2.5*t*t*(3-2*t); // degrees per second
+    yaw = (yaw + speed*dt/1000)%360;
+    rotation.last = now;
+  }
+
   function draw() {
     if (!active || !current || frame) return;
     cancelFade();
@@ -559,10 +595,14 @@
       if (zoom) updateZoom(now);
       const w = eye.clientWidth, h = eye.clientHeight;
       focal = Math.max(w,h)/(2*Math.tan(fov/2*rad));
+      if (rotation?.start) {
+        if (now-rotation.last < 30) return draw();
+        advanceRotation(now);
+      }
       // Start fetching during a turn, but skip intermediate zoom levels.
       const collect = !zoom && now >= current.nextLoad;
       const started = performance.now();
-      if (!collect) current.jobs = [];
+      if (!collect && !rotation?.start) current.jobs = [];
       if (!paint(true,collect)) return;
       if (collect) current.nextLoad = now+110;
       current.world.dataset.view = [yaw,pitch,fov].join(',');
@@ -593,13 +633,14 @@
         }
       }
       clearTimeout(timer);
-      if (zoom) draw();
+      if (zoom || rotation?.start) draw();
       else timer = setTimeout(detail,80);
     });
   }
 
   function reset() {
     if (!current) return;
+    if (!pending) rotate(false);
     zoom = null;
     yaw = current.start.yaw;
     pitch = current.start.pitch;
@@ -608,6 +649,7 @@
   }
   function move(dx,dy,scale=1) {
     if (!current) return;
+    if (rotation) rotate(false);
     zoom = null;
     yaw = (yaw+dx)%360;
     pitch = clamp(pitch+dy,-89,89);
@@ -618,6 +660,7 @@
   eye.onpointerdown = e => {
     if (!current || e.button || pointers.size >= 2) return;
     zoom = null;
+    if (rotation) rotate(false);
     eye.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,e);
   };

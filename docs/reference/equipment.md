@@ -37,7 +37,7 @@ The `full_frame` and `aps_c` bodies share these profiles. Select one at initiali
 
 Lens profiles apply a near focus limit and mild optical vignetting automatically. Stopping down reduces corner falloff. APS-C captures the central region of the lens image circle. The macro profile models closer focusing without specifying a reproduction ratio.
 
-Each lens has an approximate base PSF for diffraction, aberration and weak scatter. Added diffusion extends this PSF. The profiles use generic coefficients without calibration to a particular product.
+For eight prime and zoom profiles, PhysBooth fits the core of the point spread function (PSF) to published MTF50 measurements across the frame and aperture range. Other profiles use a generic core. Weak scatter is modeled separately. A diffusion filter extends the PSF. See [imaging calibration](#ref-simulation/imaging-calibration) for the measurements and assumptions.
 
 The `smartphone` body uses `phone_dual_zoom`. The simulator approximates the two rear cameras with one sensor. Focal length and aperture vary continuously between the two endpoints. This model omits sensor switching, parallax and digital cropping.
 

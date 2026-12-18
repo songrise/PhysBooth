@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0e1316">
-  <meta name="description" content="PhysBooth is a Python environment for agentic photography. Direct a subject, frame a photograph, and control the light through a simulated camera.">
+  <meta name="description" content="PhysBooth is a Python environment for agentic photography. Simulate image formation with measured lens and sensor data and a single-frame Bayer ISP.">
   <title>PhysBooth — Agentic Photography Simulator</title>
   <link rel="icon" href="assets/mark.svg">
   <link rel="preload" href="fonts/source-serif-4.woff2" as="font" crossorigin>
   <link rel="preload" href="fonts/inter.woff2" as="font" crossorigin>
   <script>if (location.hash === '#scene' || location.hash.startsWith('#scene/')) document.documentElement.classList.add('start-tour')</script>
   <style>.start-tour #home{display:none}</style>
-  <link rel="stylesheet" href="site.css?v=bench2">
-  <link rel="stylesheet" href="panorama.css?v=motion1">
+  <link rel="stylesheet" href="site.css?v=compactTable1">
+  <link rel="stylesheet" href="panorama.css?v=spin1">
   <script defer src="readings.js"></script>
-  <script defer src="panorama.js?v=story1"></script>
+  <script defer src="panorama.js?v=spin1"></script>
   <link rel="stylesheet" href="docs.css?v=motion1">
   <script defer src="docs.js?v=motion1"></script>
-  <script defer src="site.js?v=bench2"></script>
-  <script defer src="home.js?v=bench2"></script>
-  <script defer src="optics.js?v=bench2"></script>
+  <script defer src="site.js?v=autoReplay1"></script>
+  <script defer src="home.js?v=autoReplay1"></script>
+  <script defer src="optics.js?v=pinch85"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
@@ -51,7 +51,7 @@
   <section id="home" aria-label="Home">
     <div class="hero">
       <div class="art" aria-hidden="true">
-        <img loading="lazy" src="assets/studio.webp" alt="" fetchpriority="high">
+        <img src="assets/studio.webp?v=f179150701" width="1586" height="992" alt="" fetchpriority="high">
       </div>
       <div class="finder" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
       <div class="readout" title="Illustrative camera settings" aria-label="Example camera settings">
@@ -61,14 +61,14 @@
         <div class="kicker">Research infrastructure</div>
         <h1>PhysBooth</h1>
         <p class="tagline">A simulation environment for<br><em>agentic photography.</em></p>
-        <p class="lead">Give your agent a viewfinder. Let it pose the subject, frame the shot and adjust the light before it takes a photo.</p>
+        <p class="lead">Your agent controls pose, framing and light. PhysBooth combines measured lens and sensor data with a simulated ISP for <a href="#home/imaging">physically based imaging</a>.</p>
         <div class="actions">
           <a class="cta" href="#docs">Get Started <svg><use href="#arrow"/></svg></a>
           <a class="secondary" href="#controls">Try the controls</a>
         </div>
       </div>
       <div class="facts">
-        <a href="#scene"><svg><use href="#layers"/></svg><span><strong>34</strong>3D Scenes</span></a>
+        <a href="#scene"><svg><use href="#layers"/></svg><span><strong>36</strong>3D Scenes</span></a>
         <a href="#tasks"><svg><use href="#task"/></svg><span><strong>10</strong>Task Presets</span></a>
         <a href="#ref-session"><svg><use href="#code"/></svg><span><b>Python SDK</b>Camera &amp; lights</span></a>
         <a href="#docs"><svg><use href="#cube"/></svg><span><b>Extensible</b>Scenes &amp; tasks</span></a>
@@ -89,23 +89,23 @@
         <section id="controls">
           <div data-reveal>
             <h2><small>01</small>One scene. Four decisions.</h2>
-            <p>Play the shoot, then switch individual controls to see what each decision changes.</p>
+            <p>Start on the balcony and move down to the stage for a concert portrait. Play the shoot or toggle each decision.</p>
           </div>
           <div class="workbench">
             <figure class="shoot">
               <div class="shot-frame">
-                <img id="variant" src="assets/record/15.jpg" width="720" height="540" alt="XBot playing piano in the Record Shop">
+                <img id="variant" src="assets/theatre/0.jpg?v=theatreISO3200" width="1440" height="900" alt="Empty stage seen from the balcony">
+                <video id="reframe" hidden aria-hidden="true" muted playsinline preload="none" src="assets/theatre/reframe.webm?v=theatreISO3200"></video>
                 <div class="shot-overlay" aria-hidden="true">
-                  <div class="shot-readout"><span>f/3.2</span><span>47 mm</span><span>Key on</span><span>+1 EV</span></div>
+                  <div class="shot-readout"><span>A</span><span>1/28 s</span><span>f/4.5</span><span>ISO 320</span><span>37 mm</span><span>Ambient</span></div>
                   <i></i>
                 </div>
-                <button id="original" aria-pressed="false">Initial view</button>
               </div>
               <figcaption>
                 <div class="transport">
                   <button id="play-shot" class="run" aria-pressed="false">Play</button>
                   <div class="timeline">
-                    <input id="scrub" type="range" min="0" max="4" value="4" aria-label="Shot progress">
+                    <input id="scrub" type="range" min="0" max="4" value="0" aria-label="Shot progress">
                     <div class="shot-steps" role="group" aria-label="Example steps">
                       <button data-bit="0">Start</button>
                       <button data-bit="1">Pose</button>
@@ -115,7 +115,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="shot-state"><span id="variant-label" role="status"></span><span id="changes"></span></div>
+                <span id="variant-label" role="status"></span>
               </figcaption>
             </figure>
             <div class="assignment">
@@ -130,12 +130,12 @@
                 <button role="switch" aria-checked="true" data-field="exposure">Exposure</button>
                 <div><button id="reset-controls">Reset</button><button id="enable-controls">Select all</button></div>
               </div>
-              <p class="fineprint">Record Shop · Pre-rendered study</p>
+              <p class="fineprint">Theatre · Pre-rendered study</p>
             </div>
           </div>
           <details class="settings" data-reveal>
             <summary>Python task configuration</summary>
-            <p>These pre-rendered examples illustrate possible actions. The code sets permissions for your planner. Install the Record Shop and XBot assets to try it.</p>
+            <p>These pre-rendered examples illustrate possible actions. The code sets permissions for your planner. Requires the Theatre expansion scene and XBot.</p>
             <pre><code id="permissions"></code></pre>
           </details>
           <a class="inline" href="#tasks">Explore all 10 task presets <svg><use href="#arrow"/></svg></a>
@@ -143,183 +143,222 @@
         <section id="environment">
           <div data-reveal>
             <h2><small>02</small>Inside the loop.</h2>
-            <p>Watch a Python planner take a portrait in the same room. After each action, PhysBooth returns a new view and camera readings.</p>
+            <p>On a Manhattan subway platform, a Python planner reframes the shot and switches from auto to manual exposure to blur the passing train.</p>
           </div>
           <div class="loop">
             <figure>
               <div class="loop-view">
-                <img loading="lazy" src="assets/replay/0.jpg" width="1080" height="675" alt="The empty Record Shop">
+                <img loading="lazy" src="assets/metroloop/front.jpg?v=metroLight2" width="1296" height="864" alt="XBot standing at attention on the subway platform">
                 <div class="loop-data"></div>
               </div>
               <figcaption class="loop-transport">
-                <button id="run-loop" class="run" aria-pressed="false">Play</button>
+                <button id="run-loop" class="run" disabled aria-pressed="false">Play</button>
                 <span id="loop-caption" role="status"></span>
               </figcaption>
             </figure>
             <div class="log">
-              <div class="loop-route"><span>Planner</span><i aria-hidden="true"><b>Action →</b><b>← View</b></i><span>PhysBooth</span></div>
-              <div id="actions-log" role="group" aria-label="Recorded SDK actions"></div>
+              <div class="loop-route" role="group" aria-label="Planner action and simulator response">
+                <div class="loop-node">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9l-7 7 7 7m14-14 7 7-7 7M19 5l-6 22"/></svg>
+                  Planner
+                </div>
+                <div class="loop-signals">
+                  <div class="command"><span></span><div aria-hidden="true"><i></i></div></div>
+                  <div class="response"><span></span><div aria-hidden="true"><i></i></div></div>
+                </div>
+                <div class="loop-node">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12V6h7m10 0h7v6m0 8v6h-7m-10 0H4v-6"/><circle cx="16" cy="16" r="5"/></svg>
+                  PhysBooth
+                </div>
+              </div>
+              <div class="log-heading">Action log <span id="loop-count"></span></div>
+              <div id="actions-log" role="group" aria-label="Planner actions. Select any step to jump to it."></div>
               <a class="inline" href="#session">See the Python code <svg><use href="#arrow"/></svg></a>
             </div>
           </div>
-          <p class="example-note"><span>This recorded SDK session uses a rule-based planner. <strong>BeforeTheShutter</strong> is another external planner that uses the <a href="#controls" id="joint-link">joint task</a>. <a href="#sdk-loop">Connect a planner →</a></span></p>
         </section>
         <section id="illuminance">
           <div data-reveal>
             <h2><small>03</small>Shape the light.</h2>
-            <p>Move the key light, then change exposure. Which adjustment changes the light on the pianist?</p>
+            <p>Move the key light. Compare the lux readings on Ariel’s cheeks and the record sleeve. What changes when you switch exposure?</p>
           </div>
           <div class="lab" data-reveal>
             <figure>
               <div id="probe-photo">
-                <img src="assets/orbit/15_145_1.jpg" loading="lazy" width="840" height="630" alt="XBot at the piano under a key light">
+                <img src="assets/ariel/45_90_1.jpg?v=isp1219" loading="lazy" width="1200" height="900" alt="Ariel in three-quarter profile beside a crate of records, lit from the right">
               </div>
-              <figcaption>Record Shop · 32 mm · Fixed pose and camera</figcaption>
+              <figcaption><span>Ariel · Record Shop · 76 mm · f/4</span><span>Cheek ratio <strong id="cheek-ratio">—</strong></span></figcaption>
               <p id="reading" role="status"></p>
             </figure>
             <div class="measurements">
               <div class="rig">
                 <svg id="light-map" viewBox="0 0 300 148" role="img" aria-label="Overhead lighting plan. Drag the key light along the arcs.">
                   <g stroke="#586165" stroke-width="1" stroke-dasharray="2 4">
-                    <path d="M58.2 71 A106 106 0 0 0 241.8 71 M85.1 55.5 A75 75 0 0 0 214.9 55.5 M111.9 40 A44 44 0 0 0 188.1 40"/>
+                    <path d="M58.2 71 A106 106 0 0 0 241.8 71 M81.15 57.75 A79.5 79.5 0 0 0 218.85 57.75 M104.1 44.5 A53 53 0 0 0 195.9 44.5"/>
                     <path d="M58 71 150 18 242 71 M150 18V124"/>
                   </g>
+                  <defs>
+                    <radialGradient id="lamp-glow">
+                      <stop offset="30%" stop-color="var(--orange)"/>
+                      <stop offset="60%" stop-color="var(--orange)" stop-opacity=".35"/>
+                      <stop offset="100%" stop-color="var(--orange)" stop-opacity="0"/>
+                    </radialGradient>
+                  </defs>
                   <g id="beam">
                     <path fill="var(--orange)" opacity=".16" stroke="none"/>
                     <path stroke="var(--orange)" stroke-dasharray="4 4" stroke-width="1"/>
-                    <circle r="13" fill="var(--orange)" stroke="none" opacity=".2"/>
+                    <circle class="lamp-halo" r="21" fill="url(#lamp-glow)" stroke="none" pointer-events="none"/>
+                    <circle r="13" fill="var(--orange)" stroke="none" opacity=".16"/>
                     <circle r="7" fill="var(--orange)" stroke="#ffddba"/>
                   </g>
                   <path d="M136 20 Q150 8 164 20" stroke="var(--ink)" stroke-width="3"/>
                   <circle cx="150" cy="18" r="6" stroke="var(--ink)" fill="#21292b"/>
                   <g stroke="none" fill="#bcc3c7" font-size="10" font-family="Inter">
-                    <text x="10" y="20">TOP VIEW</text><text x="250" y="20">PIANO</text>
-                    <text x="19" y="77">−60°</text><text x="253" y="77">+60°</text><text x="145" y="141">0°</text>
+                    <text x="10" y="20">TOP VIEW</text>
+                    <text x="19" y="77">−60°</text><text x="253" y="77">+60°</text>
                   </g>
                   <g stroke="#dce2df" stroke-width=".85" opacity=".75">
-                    <rect x="210" y="6" width="34" height="21" rx="1"/>
-                    <path d="M210 20h34m-29 0v7m5-7v7m5-7v7m5-7v7m5-7v7m5-7v7"/>
-                    <path d="M35 111l12-10 7 8-12 10zM46 102l1-5 8 9-5-1"/>
-                    <path d="M56 98L132 31" stroke-dasharray="2 4" opacity=".6"/>
+                    <path d="M143 144v-9h14v9zM146 135v-4h8v4"/> <text x="163" y="143" fill="#bcc3c7" stroke="none" font-size="10">0°</text>
                   </g>
                 </svg>
-                <label>Angle <input type="range" id="azimuth" min="-60" max="60" step="15" value="15"><output for="azimuth"></output></label>
-                <label>Radius <input type="range" id="radius" min="85" max="205" step="60" value="145"><output for="radius"></output></label>
+                <label>Angle <input type="range" id="azimuth" min="-60" max="60" step="15" value="45"><output for="azimuth"></output></label>
+                <label>Radius <input type="range" id="radius" min="60" max="120" step="30" value="90"><output for="radius"></output></label>
               </div>
               <div class="lab-inputs">
                 <div role="group" aria-label="Key light"><span>Key light</span><button aria-pressed="false">Off</button><button aria-pressed="true">On</button></div>
                 <div role="group" aria-label="Exposure change"><span>Exposure</span><button aria-pressed="false">0 EV</button><button aria-pressed="true">+1 EV</button></div>
               </div>
-              <div class="axis"><span>Estimated illuminance</span><span id="lux-scale"></span></div>
-              <div id="probes" role="group" aria-label="Surface illuminance"></div>
-              <p class="probe-note">27 lamp positions · Fixed height. Only the demo shows surface readings. The planner uses the <a href="#manual-focus/meter">camera meter</a>.</p>
+              <div class="axis"><span>Estimated illuminance</span><span id="lux-scale">lx</span></div>
+              <div id="probes" role="group" aria-label="Surface illuminance in lux"></div>
             </div>
           </div>
         </section>
         <section id="camera">
           <div class="camera-studies" id="optical-bench">
             <div class="camera-head">
-              <h2><small>04</small>Through the lens.</h2>
+              <h2><small>04</small>The physics of a shot.</h2>
               <div class="segments" role="group" aria-label="Camera setting">
                 <button aria-pressed="true" aria-controls="sample-set_aperture">Aperture</button>
                 <button aria-pressed="false" aria-controls="sample-set_shutter_speed">Shutter</button>
                 <button aria-pressed="false" aria-controls="sample-set_iso">ISO</button>
                 <button aria-pressed="false" aria-controls="sample-set_nd_filter">ND filter</button>
                 <button aria-pressed="false" aria-controls="sample-set_exposure_motion">Flash</button>
+                <button aria-pressed="false" aria-controls="sample-focus">Focus</button>
               </div>
             </div>
             <figure id="sample-set_aperture">
               <div class="study-frame">
-                <div class="comparison" style="aspect-ratio:1600/1000">
-                  <img loading="lazy" width="1600" height="1000" src="assets/reference/camera/set_aperture-after-small.jpg" srcset="assets/reference/camera/set_aperture-after-small.jpg 720w, assets/reference/camera/set_aperture-after.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Record Shop · f/8">
-                  <img loading="lazy" width="1600" height="1000" src="assets/reference/camera/set_aperture-before-small.jpg" srcset="assets/reference/camera/set_aperture-before-small.jpg 720w, assets/reference/camera/set_aperture-before.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Record Shop · f/1.4">
+                <div class="comparison" style="aspect-ratio:1536/1024">
+                  <img loading="lazy" width="1536" height="1024" src="assets/camera/rainy-alley-f8.jpg" alt="At f/8, the small streetlight leaves a gap between XBot’s fingertips.">
+                  <img loading="lazy" width="1536" height="1024" src="assets/camera/rainy-alley-f14.jpg" alt="At f/1.4, a blurred streetlight fills the space between XBot’s fingertips.">
                   <span class="divider" aria-hidden="true"></span>
                   <button class="enlarge" type="button" aria-label="Enlarge Aperture comparison" aria-haspopup="dialog"></button>
-                  <input type="range" min="0" max="100" value="70" aria-label="f/1.4 on the left, f/8 on the right">
+                  <input type="range" min="0" max="100" value="90" aria-label="f/1.4 · 1/1000 s on the left, f/8 · 1/30 s on the right">
                 </div>
-                <div class="values"><span>f/1.4</span><span>f/8</span></div>
+                <div class="values"><span>f/1.4 · 1/1000 s</span><span>f/8 · 1/30 s</span></div>
               </div>
               <figcaption>
-                <span class="eyebrow">Record Shop</span>
-                <h3>Separate the subject</h3>
-                <p>Compare the edges of the buildings behind the subject. The camera adjusts shutter time at a fixed 100 mm and ISO 800.</p>
+                <span class="eyebrow">Rainy Alley</span>
+                <h3>Catch a streetlight</h3>
+                <p>At f/1.4, a distant light fills the gap between XBot’s fingertips. Stop down to f/8 and watch the glow shrink. Focus stays on the fingers.</p>
                 <a href="#manual-exposure/aperture" class="inline">Camera manual <svg><use href="#arrow"/></svg></a>
               </figcaption>
             </figure>
             <figure id="sample-set_shutter_speed" hidden>
               <div class="study-frame">
-                <div class="comparison" style="aspect-ratio:1600/1067">
-                  <img loading="lazy" width="1600" height="1067" src="assets/reference/camera/set_shutter_speed-after-small.jpg" srcset="assets/reference/camera/set_shutter_speed-after-small.jpg 720w, assets/reference/camera/set_shutter_speed-after.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Hong Kong · 1/4 s · ISO 100">
-                  <img loading="lazy" width="1600" height="1067" src="assets/reference/camera/set_shutter_speed-before-small.jpg" srcset="assets/reference/camera/set_shutter_speed-before-small.jpg 720w, assets/reference/camera/set_shutter_speed-before.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Hong Kong · 1/125 s · ISO 3200">
+                <div class="comparison" style="aspect-ratio:1296/864">
+                  <img loading="lazy" width="1296" height="864" src="assets/subway/11.jpg?v=isp1219" alt="Manhattan subway · 1/8 s · ISO 100">
+                  <img loading="lazy" width="1296" height="864" src="assets/subway/3.jpg?v=isp1219" alt="Manhattan subway · 1/193 s · ISO 3200">
                   <span class="divider" aria-hidden="true"></span>
                   <button class="enlarge" type="button" aria-label="Enlarge Shutter comparison" aria-haspopup="dialog"></button>
-                  <input type="range" min="0" max="100" value="71" aria-label="1/125 s · ISO 3200 on the left, 1/4 s · ISO 100 on the right">
+                  <input type="range" min="0" max="100" value="50" aria-label="1/193 s · ISO 3200 on the left, 1/8 s · ISO 100 on the right">
                 </div>
-                <div class="values"><span>1/125 s · ISO 3200</span><span>1/4 s · ISO 100</span></div>
+                <div class="values"><span>1/193 s · ISO 3200</span><span>1/8 s · ISO 100</span></div>
               </div>
               <figcaption>
-                <span class="eyebrow">Hong Kong</span>
-                <h3>Trace the traffic</h3>
-                <p>Watch the taillights stretch across the road. ISO drops as the shutter stays open longer. Both shots use f/4.</p>
+                <span class="eyebrow">Manhattan subway</span>
+                <h3>Let the train streak by</h3>
+                <p>At 1/193 s the doors are distinct. At 1/8 s they stretch into bands behind a still figure. The aperture changes from f/1.6 to f/2.2.</p>
                 <a href="#manual-exposure/shutter" class="inline">Camera manual <svg><use href="#arrow"/></svg></a>
               </figcaption>
             </figure>
             <figure id="sample-set_iso" hidden>
               <div class="study-frame">
-                <div class="comparison" style="aspect-ratio:1600/1000">
-                  <img loading="lazy" width="1600" height="1000" src="assets/reference/camera/set_iso-after-small.jpg" srcset="assets/reference/camera/set_iso-after-small.jpg 720w, assets/reference/camera/set_iso-after.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Record Shop · ISO 6400 · 1/250 s">
-                  <img loading="lazy" width="1600" height="1000" src="assets/reference/camera/set_iso-before-small.jpg" srcset="assets/reference/camera/set_iso-before-small.jpg 720w, assets/reference/camera/set_iso-before.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Record Shop · ISO 100 · 1/4 s">
+                <div class="comparison" style="aspect-ratio:1440/960">
+                  <img loading="lazy" width="1440" height="960" src="assets/studio/iso-1.jpg?v=rainMotion1" alt="XBot holding a red umbrella and reaching out for rain at Night Mart · ISO 6400 · 1/250 s">
+                  <img loading="lazy" width="1440" height="960" src="assets/studio/iso-0.jpg?v=rainMotion1" alt="XBot holding a red umbrella and reaching out for rain at Night Mart · ISO 100 · 1/4 s">
                   <span class="divider" aria-hidden="true"></span>
                   <button class="enlarge" type="button" aria-label="Enlarge ISO comparison" aria-haspopup="dialog"></button>
-                  <input type="range" min="0" max="100" value="46" aria-label="ISO 100 · 1/4 s on the left, ISO 6400 · 1/250 s on the right">
+                  <input type="range" min="0" max="100" value="42" aria-label="ISO 100 · 1/4 s on the left, ISO 6400 · 1/250 s on the right">
                 </div>
                 <div class="values"><span>ISO 100 · 1/4 s</span><span>ISO 6400 · 1/250 s</span></div>
               </div>
               <figcaption>
-                <span class="eyebrow">Record Shop</span>
-                <h3>Look into the shadows</h3>
-                <p>The shorter exposure collects fewer photons. Higher gain restores brightness and makes noise more visible in the shadows.</p>
+                <span class="eyebrow">Night Mart</span>
+                <h3>Read the shadows</h3>
+                <p>Look at the dark shelves below the neon sign. A faster shutter collects less light, so the camera needs more gain for a similar brightness.</p>
                 <a href="#manual-exposure/iso" class="inline">Camera manual <svg><use href="#arrow"/></svg></a>
               </figcaption>
             </figure>
             <figure id="sample-set_nd_filter" hidden>
               <div class="study-frame">
-                <div class="comparison" style="aspect-ratio:1600/900">
-                  <img loading="lazy" width="1600" height="900" src="assets/reference/camera/set_nd_filter-after-small.jpg" srcset="assets/reference/camera/set_nd_filter-after-small.jpg 720w, assets/reference/camera/set_nd_filter-after.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="American Classroom · 3-stop ND">
-                  <img loading="lazy" width="1600" height="900" src="assets/reference/camera/set_nd_filter-before-small.jpg" srcset="assets/reference/camera/set_nd_filter-before-small.jpg 720w, assets/reference/camera/set_nd_filter-before.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="American Classroom · No filter">
+                <div class="comparison" style="aspect-ratio:1440/961">
+                  <img loading="lazy" width="1440" height="961" src="assets/studio/nd-1.jpg?v=isp1219" alt="XBot wearing a red scarf at Dover · 3-stop ND">
+                  <img loading="lazy" width="1440" height="961" src="assets/studio/nd-0.jpg?v=isp1219" alt="XBot wearing a red scarf at Dover · No filter">
                   <span class="divider" aria-hidden="true"></span>
                   <button class="enlarge" type="button" aria-label="Enlarge ND filter comparison" aria-haspopup="dialog"></button>
-                  <input type="range" min="0" max="100" value="55" aria-label="No filter on the left, 3-stop ND on the right">
+                  <input type="range" min="0" max="100" value="46" aria-label="No filter on the left, 3-stop ND on the right">
                 </div>
                 <div class="values"><span>No filter</span><span>3-stop ND</span></div>
               </div>
               <figcaption>
-                <span class="eyebrow">American Classroom</span>
-                <h3>Hold the exposure settings</h3>
-                <p>The camera stays at 1/4 s, f/4 and ISO 100. Only one eighth of the light reaches the sensor with the filter in place.</p>
+                <span class="eyebrow">Dover</span>
+                <h3>Hold the highlights</h3>
+                <p>Keep f/1.6 and 1/60 s in daylight. A three-stop filter brings texture back to the white cliffs without closing the aperture.</p>
                 <a href="#manual-filters/nd" class="inline">Camera manual <svg><use href="#arrow"/></svg></a>
               </figcaption>
             </figure>
             <figure id="sample-set_exposure_motion" hidden>
               <div class="study-frame">
-                <div class="comparison" style="aspect-ratio:1600/1066">
-                  <img loading="lazy" width="1600" height="1066" src="assets/reference/camera/set_exposure_motion-after-small.jpg" srcset="assets/reference/camera/set_exposure_motion-after-small.jpg 720w, assets/reference/camera/set_exposure_motion-after.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Boutique · Rear sync · 1/16">
-                  <img loading="lazy" width="1600" height="1066" src="assets/reference/camera/set_exposure_motion-before-small.jpg" srcset="assets/reference/camera/set_exposure_motion-before-small.jpg 720w, assets/reference/camera/set_exposure_motion-before.jpg 1600w" sizes="auto, (max-width:760px) 90vw, 56vw" alt="Boutique · Flash off">
+                <div class="comparison" style="aspect-ratio:1728/1152">
+                  <img loading="lazy" width="1728" height="1152" src="assets/studio/flash-1.jpg?v=isp1219" alt="Boutique · Rear sync · 1/16">
+                  <img loading="lazy" width="1728" height="1152" src="assets/studio/flash-0.jpg?v=isp1219" alt="Boutique · Flash off">
                   <span class="divider" aria-hidden="true"></span>
                   <button class="enlarge" type="button" aria-label="Enlarge Flash comparison" aria-haspopup="dialog"></button>
-                  <input type="range" min="0" max="100" value="31" aria-label="Flash off on the left, Rear sync · 1/16 on the right">
+                  <input type="range" min="0" max="100" value="40" aria-label="Flash off on the left, Rear sync · 1/16 on the right">
                 </div>
                 <div class="values"><span>Flash off</span><span>Rear sync · 1/16</span></div>
               </div>
               <figcaption>
                 <span class="eyebrow">Boutique</span>
                 <h3>Freeze the last instant</h3>
-                <p>Both shots zoom from 40 to 52 mm in 1/8 s. Rear sync lights the face just before the shutter closes.</p>
+                <p>Zoom from 40 to 52 mm in 1/8 s. A flash just before the shutter closes freezes the fingers against the light trails.</p>
                 <a href="#manual-flash/burst" class="inline">Camera manual <svg><use href="#arrow"/></svg></a>
               </figcaption>
             </figure>
+            <figure id="sample-focus" hidden>
+              <div class="study-frame">
+                <div class="focus-view" role="group" aria-label="Select a manual focus point">
+                  <img loading="lazy" width="1920" height="1280" src="assets/studio/focus-1.jpg?v=isp1219" alt="Paper boat in focus with XBot blurred across the pool" aria-hidden="true">
+                  <img loading="lazy" width="1920" height="1280" src="assets/studio/focus-0.jpg?v=isp1219" alt="XBot in focus behind a blurred paper boat" aria-hidden="false">
+                  <button class="focus-point subject" data-distance="3.15" aria-label="Focus on XBot at 3.15 m" aria-pressed="true"></button>
+                  <button class="focus-point boat" data-distance="2.02" aria-label="Focus on the paper boat at 2.02 m" aria-pressed="false"></button>
+                </div>
+                <div class="focus-meta">
+                  <output>MF · 3.15 m</output>
+                  <span>Select a focus point</span>
+                  <button type="button" aria-haspopup="dialog" aria-label="Enlarge focus view">Enlarge <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+                </div>
+              </div>
+              <figcaption>
+                <span class="eyebrow">Moroccan Riad</span>
+                <h3>Follow the paper boat</h3>
+                <p>Select a frame to focus on XBot or the paper boat. Watch the other subject soften as the focus distance changes.</p>
+                <a href="#manual-focus" class="inline">Camera manual <svg><use href="#arrow"/></svg></a>
+              </figcaption>
+            </figure>
             <div class="bench-controls">
-              <div id="optical-options" role="group" aria-label="Select exposure to illustrate">
+              <div id="optical-options" role="group" aria-label="Select camera setting to illustrate">
                 <button aria-pressed="true"></button><button aria-pressed="false"></button>
               </div>
               <div class="bench-meter">
@@ -354,11 +393,11 @@
               </div>
             </div>
           </div>
-          <div class="capture-demo">
-            <div class="demo-heading"><h3>From photons to pixels</h3><button id="pause-flow" aria-pressed="false">Pause animation</button></div>
+          <div class="capture-demo" id="home/imaging">
+            <div class="demo-heading"><h3>Backend: From photons to pixels</h3><button id="pause-flow" aria-pressed="false">Pause animation</button></div>
             <ol class="capture-flow" aria-label="From photons to a photograph">
               <li>
-                <h3>Photons</h3>
+                <h3>Lens</h3>
                 <div class="capture-stage"><svg class="capture-art" viewBox="0 0 224 168" aria-hidden="true">
                   <defs>
                     <linearGradient id="optical-glass" x2=".9" y2=".36">
@@ -389,7 +428,7 @@
                   </g>
                   <use href="#photon" class="focal-spot" x="194" y="84"/>
                 </svg></div>
-                The lens focuses light. Aperture and shutter time control how much gets through.
+                Eight lens profiles use real lens tests to model sharpness and light falloff across the frame.
               </li>
               <li>
                 <h3>Sensor</h3>
@@ -440,7 +479,7 @@
                     <use href="#photon" x="109" y="25"/><use href="#photon" x="139" y="46"/>
                   </g>
                 </svg></div>
-                Each Bayer site collects charge. Light levels and shot noise vary across the sensor.
+                Each Bayer site collects charge. Measured read noise helps determine which shadow details survive.
               </li>
               <li>
                 <h3>ISP</h3>
@@ -460,12 +499,12 @@
                     <use class="rgb-plane" href="#channel" x="39" y="-9" color="#77e59f"/>
                     <use class="rgb-plane" href="#channel" x="78" y="-18" color="#79b5ff"/>
                     <g class="rgb-result" transform="translate(39 -9)" opacity="0">
-                      <image clip-path="url(#isp-frame)" href="assets/camera/flow-isp.jpg" width="120" height="96" preserveAspectRatio="xMidYMid slice"/>
+                      <image clip-path="url(#isp-frame)" href="assets/camera/flow-isp.jpg?v=rosewin1" width="120" height="96" preserveAspectRatio="xMidYMid slice"/>
                       <rect width="120" height="96" rx="4" fill="url(#pixel-grid)" stroke="#b6ced9"/>
                     </g>
                   </g>
                 </svg></div>
-                The image signal processor reconstructs RGB at each pixel and reduces noise.
+                The image signal processor corrects corner shading, reconstructs color and reduces noise.
               </li>
               <li>
                 <h3>Image</h3>
@@ -475,15 +514,21 @@
                     <clipPath id="developed"><rect class="image-wipe" x="14" y="27" width="196" height="114"/></clipPath>
                   </defs>
                   <g clip-path="url(#photo-frame)">
-                    <image href="assets/camera/flow-isp.jpg" x="14" y="27" width="196" height="114"/>
-                    <image href="assets/camera/flow-image.jpg" x="14" y="27" width="196" height="114" clip-path="url(#developed)"/>
+                    <image href="assets/camera/flow-isp.jpg?v=rosewin1" x="14" y="27" width="196" height="114"/>
+                    <image href="assets/camera/flow-image.jpg?v=rosewin1" x="14" y="27" width="196" height="114" clip-path="url(#developed)"/>
                     <path class="scan-line" d="M14 27V141" opacity="0" stroke="#fff" stroke-width="1.25"/>
                   </g>
                   <path d="M8 38V21H25M199 21H216V38M216 130V147H199M25 147H8V130" stroke="#f9f4e9" stroke-width="1.5"/>
                 </svg></div>
-                Your planner sees the finished photograph and can choose its next action.
+                Your agent sees the finished photograph and can adjust the next shot.
               </li>
             </ol>
+            <div class="imaging-links">
+              <a href="#ref-simulation/imaging-calibration">Calibration data <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+              <a href="#comparison" id="compare-imaging" data-crop="3" data-guide="#ref-simulation/imaging-calibration"
+                 data-photos="camera/lab-blender.png|camera/lab-full.png" data-before="Blender Native" data-after="Full pipeline"
+                 data-split="56" data-caption="Physically based imaging">Compare with Blender <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
           </div>
           <dialog id="camera-detail" aria-labelledby="detail-title">
             <div>
@@ -507,10 +552,23 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><th scope="rowgroup" colspan="4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg>Framing &amp; optics</th></tr>
+                  <tr><th scope="rowgroup" colspan="4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Scene direction</th></tr>
                   <tr>
-                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#manual-framing" data-photos="orbit"
-                      data-split="21" data-before="Starting view" data-after="30° right" data-caption="Change the camera angle">Viewpoint &amp; composition</button></th>
+                    <th scope="row"><button type="button" aria-pressed="false" data-tour="2" data-posing data-guide="#sdk-staging" data-photos="reflections/orsay-rest.jpg|reflections/orsay-arc.jpg"
+                      data-split="0" data-before="Standing" data-after="Arabesque" data-caption="Echo the clock hands">Subject posing</button></th>
+                    <td>—</td><td>—</td><td>✓</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><button type="button" aria-pressed="false" data-tour="3" data-guide="#sdk-lighting" data-photos="ariel/-45_90_1.jpg|ariel/45_90_1.jpg"
+                      data-split="36" data-before="Key −45°" data-after="Key +45°" data-caption="Move the key light">Lighting control</button></th>
+                    <td>—</td><td>—</td><td>✓</td>
+                  </tr>
+                </tbody>
+                <tbody>
+                  <tr><th scope="rowgroup" colspan="4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg>Composition &amp; optics</th></tr>
+                  <tr>
+                    <th scope="row"><button type="button" aria-pressed="false" data-tour="1" data-composition data-guide="#ref-camera-roll" data-photos="reflections/dumbo-level.jpg|reflections/dumbo-rolled.jpg"
+                      data-split="0" data-before="Level · 33 mm" data-after="157° roll · 33 mm" data-caption="Invert the reflection">Viewpoint &amp; composition</button></th>
                     <td>✓</td><td>✓</td><td>✓</td>
                   </tr>
                   <tr>
@@ -519,44 +577,52 @@
                     <td><abbr title="90° horizontal field of view">◐ <span>90° FoV</span></abbr></td><td>✓</td><td>✓</td>
                   </tr>
                   <tr>
-                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#manual-exposure/aperture" data-photos="set_aperture"
-                      data-split="56" data-before="f/1.4" data-after="f/8" data-caption="Sharpen the background">Depth of field</button></th>
+                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#manual-exposure/aperture" data-photos="camera/rainy-alley-f8.jpg|camera/rainy-alley-f14.jpg"
+                      data-split="0" data-before="f/8" data-after="f/1.4" data-caption="Open up for bokeh">Depth of field</button></th>
                     <td>—</td><td><abbr title="PhotoFlow documents aperture control">◐ <span>Aperture</span></abbr></td><td>✓</td>
                   </tr>
-                </tbody>
-                <tbody>
-                  <tr><th scope="rowgroup" colspan="4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Scene direction</th></tr>
                   <tr>
-                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#sdk-staging" data-photos="record/12.jpg?v=stand|record/13.jpg"
-                      data-split="35" data-before="Standing" data-after="Playing piano" data-caption="Sit down to play">Subject posing</button></th>
-                    <td>—</td><td>—</td><td>✓</td>
-                  </tr>
-                  <tr>
-                    <th scope="row"><button type="button" aria-pressed="false" data-tour="1" data-guide="#sdk-lighting" data-photos="orbit/-45_85_1.jpg|orbit/45_85_1.jpg"
-                      data-split="36" data-before="Key −45°" data-after="Key +45°" data-caption="Move the key light">Lighting control</button></th>
-                    <td>—</td><td>—</td><td>✓</td>
-                  </tr>
-                  <tr>
-                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#manual-focus/meter" data-photos="camera_meter_spot"
-                      data-split="17" data-before="Matrix" data-after="Spot · face" data-caption="Meter for the face">Metering &amp; exposure</button></th>
+                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#ref-camera-set-focus-distance" data-mf
+                      data-caption="Choose a focus point">Manual focus (MF)</button></th>
                     <td>—</td><td>—</td><td>✓</td>
                   </tr>
                 </tbody>
                 <tbody>
-                  <tr><th scope="rowgroup" colspan="4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m6.5 4.3 3.3 5.7h11.4m-18.4 4h11.4l3.3 5.7M8.4 20.8 14.2 10m1.4-6.8L9.8 14"/></svg>Image formation</th></tr>
+                  <tr><th scope="rowgroup" colspan="4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8.5"/><path d="M9 2h6m-3 0v3m6 2 2-2m-8 3v5.5l3 2"/></svg>Exposure &amp; timing</th></tr>
                   <tr>
-                    <th scope="row"><button type="button" aria-pressed="true" data-tour="3" data-guide="#manual-flash/burst" data-photos="set_exposure_motion"
+                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#manual-focus/meter" data-photos="reference/camera/camera_meter_spot-before.jpg|reference/camera/camera_meter_spot-after.jpg"
+                      data-metering data-before="Matrix · 5×5" data-after="Spot · face" data-caption="Meter for the face">Metering &amp; exposure</button></th>
+                    <td>—</td><td>—</td><td>✓</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><button type="button" aria-pressed="true" data-tour="5" data-guide="#manual-flash/burst" data-photos="studio/flash-0.jpg|studio/flash-1.jpg"
                       data-split="30" data-before="Flash off" data-after="Rear sync · 1/16" data-caption="Freeze a zoom burst">Flash &amp; slow sync</button></th>
                     <td>—</td><td>—</td><td>✓</td>
                   </tr>
                   <tr>
-                    <th scope="row"><button type="button" aria-pressed="false" data-tour="2" data-guide="#ref-camera-set-exposure-motion" data-photos="set_shutter_speed"
-                      data-split="46" data-before="1/125 s · ISO 3200" data-after="1/4 s · ISO 100" data-caption="Trace the tail lights">Long exposure</button></th>
+                    <th scope="row"><button type="button" aria-pressed="false" data-tour="4" data-guide="#ref-simulation/motion_blur" data-photos="studio/train-0.jpg|studio/train-1.jpg"
+                      data-split="42" data-before="Single instant" data-after="Full 125 ms" data-caption="Temporal integration">Long exposure</button></th>
+                    <td>—</td><td>—</td><td>✓</td>
+                  </tr>
+                </tbody>
+                <tbody>
+                  <tr><th scope="rowgroup" colspan="4"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m6.5 4.3 3.3 5.7h11.4m-18.4 4h11.4l3.3 5.7M8.4 20.8 14.2 10m1.4-6.8L9.8 14"/></svg>Physical image formation</th></tr>
+                  <tr>
+                    <th scope="row"><button type="button" aria-pressed="false" data-lens data-crop="4" data-tour="6" data-guide="#ref-equipment/lens-profiles"
+                      data-photos="camera/lab-lens-off.png|camera/lab-lens-on.png" data-split="39" data-before="Lens profile off" data-after="Lens profile on"
+                      data-caption="Inspect the frame edges">Lens aberrations &amp; vignetting</button></th>
                     <td>—</td><td>—</td><td>✓</td>
                   </tr>
                   <tr>
-                    <th scope="row"><button type="button" aria-pressed="false" data-guide="#ref-simulation" data-photos="reference/no-isp.jpg|reference/full.jpg"
-                      data-split="51" data-before="ISP off" data-after="ISP on" data-caption="Apply the ISP">Optics &amp; sensor</button></th>
+                    <th scope="row"><button type="button" aria-pressed="false" data-sensor data-crop="8" data-exposure="1/8000 s · ISO 3200" data-tour="7" data-guide="#ref-simulation/noise"
+                      data-photos="camera/lab-noise-off.png|camera/lab-noise-on.png" data-split="47" data-before="Noise off" data-after="Noise on"
+                      data-caption="Look into the shadows">Sensor response &amp; noise</button></th>
+                    <td>—</td><td>—</td><td>✓</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><button type="button" aria-pressed="false" data-isp data-crop="8" data-tour="8" data-guide="#ref-simulation/isp"
+                      data-photos="camera/lab-isp-off.png|camera/lab-isp-on.png" data-split="49" data-before="ISP off" data-after="ISP on"
+                      data-caption="Inspect color moiré">Image signal processing (ISP)</button></th>
                     <td>—</td><td>—</td><td>✓</td>
                   </tr>
                 </tbody>
@@ -564,31 +630,51 @@
               <p id="comparison-key"><span>✓ Documented</span><span>◐ Limited scope</span><span>— Not documented</span></p>
             </div>
             <figure class="cap-preview">
-              <div class="cap-head">PhysBooth <span>07 / 09</span></div>
+              <div class="cap-head">PhysBooth <span>08 / 12</span></div>
               <div class="comparison">
-                <img loading="lazy" alt="Rear sync · 1/16" src="assets/reference/camera/set_exposure_motion-after-small.jpg">
-                <img loading="lazy" alt="Flash off" src="assets/reference/camera/set_exposure_motion-before-small.jpg">
+                <img loading="lazy" alt="Rear sync · 1/16" src="assets/studio/flash-1.jpg?v=isp1219">
+                <img loading="lazy" alt="Flash off" src="assets/studio/flash-0.jpg?v=isp1219">
                 <span class="divider" aria-hidden="true"></span>
                 <input type="range" min="0" max="100" value="30" aria-label="Compare flash off and rear sync">
+                <button type="button" class="meter-view" hidden>
+                  <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <g class="meter-matrix">
+                      <path d="M320 0v1000M640 0v1000M960 0v1000M1280 0v1000M0 200h1600M0 400h1600M0 600h1600M0 800h1600"/>
+                      <path d="M320 200h960M320 400h960M320 600h960M320 800h960" stroke-dasharray="0 320" stroke-width="10"/>
+                    </g>
+                    <!-- SDK spot (0.38, 0.62), measured from the lower left. -->
+                    <g transform="translate(608 380)">
+                      <g class="meter-spot">
+                        <!-- Locked spot marker from viewfinder._draw_spot_overlay. -->
+                        <rect x="-60" y="-60" width="120" height="120"/>
+                        <path d="M0 -60v10M0 60v-10M-60 0h10M60 0h-10"/>
+                        <path d="M80 -2v-5a7.5 7.5 0 0 1 15 0v5M76 -2h23v16H76z" stroke-linejoin="round"/>
+                      </g>
+                    </g>
+                  </svg>
+                  <span class="meter-speed"></span>
+                </button>
                 <span role="status" hidden>Preview unavailable. Select the row to retry.</span>
               </div>
               <div class="cap-settings">
                 <button type="button">Flash off</button>
                 <button type="button">Rear sync · 1/16</button>
               </div>
-              <figcaption><a href="#manual-flash/burst"><span>Freeze a zoom burst</span><svg aria-hidden="true"><use href="#arrow"/></svg></a></figcaption>
+              <div class="cap-exposure"><span></span>× crop · 50 mm · f/1.4<span></span></div>
+              <figcaption><a href="#manual-flash/burst"><span>Freeze a zoom burst</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+              </figcaption>
             </figure>
           </div>
           <!-- Verified 2026-12-18 against arXiv 2611.40699, 2605.23771, the linked project pages and PhysBooth 0.3.0. -->
         </section>
         <section id="scenes">
           <div data-reveal>
-            <h2><small>06</small>34 scenes to explore.</h2>
+            <h2><small>06</small>36 scenes to explore.</h2>
             <p>Drag to look around. Change the time of day or follow a marker to another camera position.</p>
           </div>
           <div data-reveal>
             <div class="contact-head">
-              <span>48 starting views &nbsp; / &nbsp; 61 panoramas</span>
+              <span>51 starting views &nbsp; / &nbsp; 67 panoramas</span>
               <div class="segments" role="group" aria-label="Time of day">
                 <button type="button" aria-pressed="true" aria-label="Day" title="Day">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -628,39 +714,36 @@
         </section>
         <section id="session">
           <h2><small>07</small>Bring your own planner.</h2>
-          <p>Reproduce the <a href="#environment">recorded portrait</a> with Record Shop and XBot installed. This planner adds a key light if the shutter stays open longer than 1/60 s. Use <code>device="cpu"</code> to run without a GPU.</p>
+          <p>Replay the <a href="#environment">subway shoot</a> with the Subway Platform expansion scene and XBot installed. Save <a href="assets/metroloop/subway.json?v=metroLight2" download="subway.json">subway.json ↓</a> beside <a href="assets/metroloop/subway.py" download="subway.py">subway.py ↓</a> for the poses, camera moves and lights.</p>
           <div class="split">
-            <pre><code><b>from</b> physbooth <b>import</b> PhysBooth
+            <pre><code><b>import</b> json
+<b>from</b> pathlib <b>import</b> Path
+<b>from</b> physbooth <b>import</b> PhysBooth
 
-<b>with</b> PhysBooth(
-    <i>"record_shop"</i>, actor=<i>"XBot"</i>,
-    initial_viewport=<i>"piano_corner"</i>,
-    lighting_condition=<i>"night"</i>,
-    device=<i>"gpu"</i>, width=1080,
-    samples=40, final_samples=96,
-) <b>as</b> env:
+plan = json.loads(Path(<i>"subway.json"</i>).read_text())
+<b>with</b> PhysBooth(<i>"subway_platform"</i>, actor=<i>"XBot"</i>,
+               device=<i>"gpu"</i>, **plan[<i>"setup"</i>]) <b>as</b> env:
+    env.reset()
     p = env.planner
-    view = env.reset()
-    p.actor.set_pose({<i>"yaw_deg"</i>: 25})
-    view = p.observe()
-    p.camera.zoom(52)
-    p.camera.look_at(<i>"head"</i>, (0.42, 0.72))
-    view = p.observe()
-    <b>if</b> view.camera[<i>"shutter_seconds"</i>] &gt; 1/60:
-        p.lighting.set_light(
-            <i>"key"</i>, distance=1.6, azimuth=45,
-            elevation=30, energy=35
-        )
+    <b>for</b> step <b>in</b> [<i>"front"</i>, <i>"wave"</i>, <i>"frame"</i>, <i>"light"</i>]:
+        p.apply(plan[step])
         view = p.observe()
-    p.shoot().image.save(<i>"portrait.jpg"</i>)</code></pre>
+
+    # Keep XBot still and let the train blur.
+    <b>if</b> view.camera[<i>"shutter_seconds"</i>] &lt; 1/60:
+        p.camera.set_mode(<i>"M"</i>)
+        p.camera.set_iso(100)
+        p.camera.set_aperture(2.2)
+        p.camera.set_shutter_speed(<i>"1/8"</i>)
+    p.shoot().image.save(<i>"subway.jpg"</i>)</code></pre>
             <figure class="sdk-output">
               <div class="segments" role="group" aria-label="Python example output">
-                <button aria-pressed="true">Before light</button>
-                <button aria-pressed="false">Final photo</button>
+                <button aria-pressed="true">Auto</button>
+                <button aria-pressed="false">Manual</button>
               </div>
-              <img loading="lazy" src="assets/replay/2.jpg" width="1080" height="675" alt="XBot beside the lamp before adding the key light">
-              <img loading="lazy" src="assets/replay/4.jpg" width="1080" height="675" alt="The finished XBot portrait" hidden>
-              <figcaption>Observation · 52 mm</figcaption>
+              <img loading="lazy" src="assets/metroloop/light.jpg?v=metroLight2" width="1296" height="864" alt="XBot waving in front of the distinct train doors">
+              <img loading="lazy" src="assets/metroloop/subway.jpg?v=metroLight2" width="1296" height="864" alt="XBot waving beside a blurred train" hidden>
+              <figcaption>Auto · 1/520 s · ISO 3200</figcaption>
             </figure>
           </div>
           <div class="sdk-links">
@@ -672,7 +755,7 @@
         </section>
       </div>
     </div>
-    <footer><span>PhysBooth</span><span>Hero artwork and Record Shop studies are illustrative. <a href="#gallery">See simulator output</a></span><a href="#home">Back to top ↑</a></footer>
+    <footer><span>PhysBooth</span><span>Hero artwork is graded. The optics diagrams are illustrative. <a href="#gallery">See simulator output</a></span><a href="#home">Back to top ↑</a></footer>
   </section>
   <section id="scene" hidden>
     <div id="tour-panel">
@@ -715,6 +798,13 @@
         <button id="tour-full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
       </div>
       <div id="tour-tools">
+        <button id="tour-spin" title="Start rotation" aria-label="Auto-rotate panorama" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 9c-1.5-5-7.6-7.5-12.6-4.9A9 9 0 1 0 21 14M20 4v5h-5"/>
+            <path class="spin-play" d="M10.5 9l4.5 3-4.5 3z" fill="currentColor" stroke-width="1"/>
+            <path class="spin-pause" d="M10 9.5v5m4-5v5" stroke-width="2"/>
+          </svg>
+        </button>
         <button id="tour-reset" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 10a8.2 8.2 0 1 1 1 7M4 4v6h6"/></svg></button>
         <button id="tour-in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
         <button id="tour-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -1177,7 +1267,7 @@ with PhysBooth(
         <figure class="example">
           <img src="assets/preview.jpg?xbot030" loading="lazy" alt="XBot in the studio with exposure and focus settings above the photograph.">
           <figcaption>preview.jpg · Viewfinder</figcaption>
-          <img src="assets/portrait.jpg?xbot030" loading="lazy" alt="The finished XBot portrait without the status bar.">
+          <img src="assets/portrait.jpg?xbot030" loading="lazy" alt="XBot playing the piano under the key light without the status bar.">
           <figcaption>portrait.jpg · Final capture</figcaption>
         </figure>
         <p><a href="#manual">Read the viewfinder →</a></p>
@@ -1363,6 +1453,11 @@ with PhysBooth(
 <div data-key="handheld_blur"><dt><a href="#ref-simulation/handheld_blur">handheld_blur</a><small>bool <code>True</code></small></dt><dd><p>Simulate camera shake over the shutter interval. Disable for a steady viewpoint. Deliberate exposure motion has separate <a href="#sdk-camera">camera controls</a>.</p></dd></div>
 <div data-key="motion_blur"><dt><a href="#ref-simulation/motion_blur">motion_blur</a><small>bool <code>False</code></small></dt><dd><p>Integrate animated scene motion during the exposure. A moving car can leave a trail while a stationary sign stays sharp. <a href="#manual-exposure">Compare shutter speeds</a>.</p></dd></div>
 </dl>
+<h2>Imaging calibration</h2>
+<p><strong>Lens.</strong> Eight <a href="#ref-equipment/lens-profiles">lens profiles</a> use sharpness and corner falloff measurements from real lenses. For example, the 50 mm f/1.4 profile uses <a href="https://www.lenstip.com/645.4-Lens_review-Sony_FE_50_mm_f_1.4_GM_Image_resolution.html">LensTip resolution tests</a> to fit blur across the frame. Its <a href="https://www.lenstip.com/645.8-Lens_review-__Vignetting.html">measured corner loss</a> drops from 2.89 EV at f/1.4 to 0.72 EV at f/8. The simulator interpolates between measurements and models light scatter separately.</p>
+<p><strong>Sensor.</strong> The full-frame and APS-C profiles use ISO 100 photon transfer measurements for the Sony A7 and <a href="https://www.photonstophotos.net/Charts/PTC.htm#Sony%20ILCE-6000">Sony A6000</a>. Their modeled read noise is 4.70 and 7.25 electrons respectively. The phone profile uses <a href="https://doi.org/10.1117/1.JBO.28.8.086003">iPhone 11 RAW measurements</a> at ISO 400. The simulator approximates the response at other ISO settings.</p>
+<p><strong>Image signal processor.</strong> The shared single-frame ISP corrects 80% of the modeled corner loss in EV, reconstructs RGB from Bayer samples with <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/Demosaicing_ICASSP04.pdf">Malvar–He–Cutler demosaicing</a> and reduces noise using the sensor model. White balance, color processing and denoising use simulator settings. The profiles do not reproduce a particular manufacturer's JPEG processing.</p>
+<p><strong>Homepage comparison.</strong> <a href="?comparison=optics#comparison">Compare the calibration target</a> at 50 mm, f/1.4, 1/4000 s and ISO 1600. Both views use the same linear Cycles render and crop. Blender Native uses Blender’s AgX view transform with equivalent exposure. Full pipeline uses the PhysBooth lens, sensor and ISP. The comparison includes differences in tone mapping.</p>
 <h2>Visual comparison</h2>
 <div class="sim-plates">
 <figure><img loading="lazy" width="480" height="320" src="assets/reference/full.jpg" alt="XBot under the studio key light with visible grain on the wall."><figcaption>Full simulation</figcaption></figure>
@@ -1458,7 +1553,7 @@ for name, noise, isp in [
 </tbody>
 </table>
 <p>Lens profiles apply a near focus limit and mild optical vignetting automatically. Stopping down reduces corner falloff. APS-C captures the central region of the lens image circle. The macro profile models closer focusing without specifying a reproduction ratio.</p>
-<p>Each lens has an approximate base PSF for diffraction, aberration and weak scatter. Added diffusion extends this PSF. The profiles use generic coefficients without calibration to a particular product.</p>
+<p>For eight prime and zoom profiles, PhysBooth fits the core of the point spread function (PSF) to published MTF50 measurements across the frame and aperture range. Other profiles use a generic core. Weak scatter is modeled separately. A diffusion filter extends the PSF. See <a href="#ref-simulation/imaging-calibration">imaging calibration</a> for the measurements and assumptions.</p>
 <p>The <code>smartphone</code> body uses <code>phone_dual_zoom</code>. The simulator approximates the two rear cameras with one sensor. Focal length and aperture vary continuously between the two endpoints. This model omits sensor switching, parallax and digital cropping.</p>
 <p>Pass physical millimetres to <code>env.camera.zoom()</code> and <code>dolly_zoom</code>. The 0.5× end is 2.125 mm at f/2.4, 0.75× is 3.1875 mm at f/2.1 and 1× is 4.25 mm at f/1.8. The phone starts at the longest permitted focal length unless you set <code>camera.initial.focal_length_mm</code>. The read-only <code>equivalent_focal_length_mm</code> reports the nominal 13–26 mm equivalent range in capabilities and the current equivalent focal length in photographic observations.</p>
 <p>With <code>aperture_coupled_to_zoom</code>, a composition task can zoom while independent aperture control stays disabled. Restrict the phone lens by focal length alone. A mode sets the shutter automatically. M mode holds the selected shutter as the aperture follows zoom. S mode and zoom during exposure are unavailable. Exposure-time rotation remains available.</p>

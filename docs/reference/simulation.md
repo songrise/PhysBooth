@@ -11,6 +11,16 @@ isp | bool or None | Enable Bayer sampling, RGB reconstruction and profile-speci
 handheld_blur | bool | Simulate camera shake over the shutter interval. Disable for a steady viewpoint. Deliberate exposure motion has separate [camera controls](#sdk-camera).
 motion_blur | bool | Integrate animated scene motion during the exposure. A moving car can leave a trail while a stationary sign stays sharp. [Compare shutter speeds](#manual-exposure).
 
+## Imaging calibration
+
+**Lens.** Eight [lens profiles](#ref-equipment/lens-profiles) use sharpness and corner falloff measurements from real lenses. For example, the 50 mm f/1.4 profile uses [LensTip resolution tests](https://www.lenstip.com/645.4-Lens_review-Sony_FE_50_mm_f_1.4_GM_Image_resolution.html) to fit blur across the frame. Its [measured corner loss](https://www.lenstip.com/645.8-Lens_review-__Vignetting.html) drops from 2.89 EV at f/1.4 to 0.72 EV at f/8. The simulator interpolates between measurements and models light scatter separately.
+
+**Sensor.** The full-frame and APS-C profiles use ISO 100 photon transfer measurements for the Sony A7 and [Sony A6000](https://www.photonstophotos.net/Charts/PTC.htm#Sony%20ILCE-6000). Their modeled read noise is 4.70 and 7.25 electrons respectively. The phone profile uses [iPhone 11 RAW measurements](https://doi.org/10.1117/1.JBO.28.8.086003) at ISO 400. The simulator approximates the response at other ISO settings.
+
+**Image signal processor.** The shared single-frame ISP corrects 80% of the modeled corner loss in EV, reconstructs RGB from Bayer samples with [Malvar–He–Cutler demosaicing](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/Demosaicing_ICASSP04.pdf) and reduces noise using the sensor model. White balance, color processing and denoising use simulator settings. The profiles do not reproduce a particular manufacturer's JPEG processing.
+
+**Homepage comparison.** [Compare the calibration target](?comparison=optics#comparison) at 50 mm, f/1.4, 1/4000 s and ISO 1600. Both views use the same linear Cycles render and crop. Blender Native uses Blender’s AgX view transform with equivalent exposure. Full pipeline uses the PhysBooth lens, sensor and ISP. The comparison includes differences in tone mapping.
+
 ## Visual comparison
 
 <div class="sim-plates">

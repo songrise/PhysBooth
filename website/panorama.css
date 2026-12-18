@@ -54,6 +54,8 @@
 #tour-tools,.tour-top>button,#tour-views,#tour-message{background:#0f1619e8;border:1px solid #ffffff45;border-radius:1.6rem;box-shadow:0 2px 12px #0002}
 .tour-top>button{flex:none}
 #tour-tools{right:1.6rem;bottom:1.6rem}
+#tour-spin[aria-pressed=true]{color:var(--lime)}
+#tour-spin[aria-pressed=true] .spin-play,#tour-spin[aria-pressed=false] .spin-pause{display:none}
 #tour-tools button+button{border-top:1px solid var(--line)}
 #tour-tools button:hover,.tour-top>button:hover{color:var(--lime)}
 .tour-bottom{inset:auto 5.4rem 1.4rem;display:grid;justify-items:center;gap:.9rem;grid-template-columns:minmax(0,1fr)}
