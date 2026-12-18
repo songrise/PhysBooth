@@ -6,12 +6,14 @@ The color matrices, WB and denoising are generic approximations, not a measured
 Sony/Apple ISP. No temporal fusion, exposure lift or highlight reconstruction.
 """
 from physbooth.profiling import span as _timed
+from physbooth._lens_shading import LSC_FRACTION
+from .camera_optics import shading_strips
 from collections.abc import Mapping
 import math
 
 import numpy as np
 
-ISP_VERSION = 3
+ISP_VERSION = 4
 _YCC = np.array([[.2126, .7152, .0722],
                  [-.2126/1.8556, -.7152/1.8556, (1-.0722)/1.8556],
                  [(1-.2126)/1.5748, -.7152/1.5748, -.0722/1.5748]], dtype=np.float32)
@@ -174,8 +176,14 @@ def develop(raw, raw_variance, settings, tone, *, tile_rows=128):
 
 
 @_timed("sensor.isp")
-def capture_isp(linear_rgb, settings, readout, tone, *, rng, wb=None):
-    """Perform one CFA readout per integrated frame, followed by tiled ISP."""
+def capture_isp(linear_rgb, settings, readout, tone, *, rng, optics, wb=None):
+    """Apply lens shading correction to signed, black-subtracted CFA samples.
+
+    PhysBooth recovers 80% of the modeled EV loss before WB and demosaicing.
+    Source for physical amplitudes and design assumptions: physbooth._lens_shading.
+    Estimate variance before correction, then propagate it by squared gain.
+    This cannot restore photons or improve the local sensor SNR.
+    """
     source = np.asarray(linear_rgb)
     if source.ndim != 3 or source.shape[-1] != 3 or min(source.shape[:2]) < 2:
         raise ValueError('ISP capture requires an HxWx3 image of at least 2x2 photosites')
@@ -183,19 +191,21 @@ def capture_isp(linear_rgb, settings, readout, tone, *, rng, wb=None):
     raw = np.empty((height,width),dtype=np.float32)
     variance = np.empty_like(raw)
     totals = dict(saturated_channel_fraction=0.,low_snr_channel_fraction=0.,expected_photoelectrons_mean=0.)
-    for top in range(0,height,128):
-        sample = bayer_sample(source[top:top+128],top)
-        if not np.isfinite(source[top:top+128]).all():
+    for rows, loss_ev in shading_strips(source.shape, optics):
+        sample = bayer_sample(source[rows], rows.start)
+        if not np.isfinite(source[rows]).all():
             raise ValueError('Sensor input must be finite scene-linear RGB')
         fraction, metadata = readout(sample,rng)
-        raw[top:top+len(sample)] = fraction
         # Estimate noise from measured samples; never consult clean EXR detail.
         gain = 2**metadata['gain_ev']
         full = metadata['parameters']['full_well_e']
         read = metadata['parameters']['read_noise_e'] if settings['noise'] else 0.
         codes = (2**metadata['parameters']['adc_bits']-1)-metadata['parameters']['adc_black_level_dn']
-        variance[top:top+len(sample)] = ((gain*np.maximum(fraction,0)/full if settings['noise'] else 0.)
-                                       +(gain*read/full)**2+1/(12*codes*codes))
+        estimate = ((gain*np.maximum(fraction,0)/full if settings['noise'] else 0.)
+                    + (gain*read/full)**2 + 1/(12*codes*codes))
+        correction = np.exp2(LSC_FRACTION * loss_ev)
+        raw[rows] = fraction * correction
+        variance[rows] = estimate * np.square(correction)
         for key in totals:
             totals[key] += metadata[key]*len(sample)/height
     from physbooth import white_balance
@@ -206,12 +216,13 @@ def capture_isp(linear_rgb, settings, readout, tone, *, rng, wb=None):
     metadata.update(totals)
     metadata['isp'] = dict(version=ISP_VERSION, **isp, white_balance=resolved, bayer_pattern='RGGB',
         demosaicing='Malvar-He-Cutler 5x5', sampling='one channel per render photosite',
-        noise_estimate='measured CFA signal plus profile read and ADC variance; marginal propagation',
+        lens_shading_ev_fraction=LSC_FRACTION,
+        noise_estimate='measured CFA, read and ADC variance scaled by squared lens shading gain',
         color_space='full-range BT.709 YCbCr after existing tone and sRGB encoding',
         calibration='generic single-frame ISP; identity sensor primaries by default; not fitted to Sony/Apple',
         chroma_subsampling='none; output codec owns subsampling', tone_curve='existing unchanged',
         output_size=[width,height], temporal_fusion=False,
-        black_handling='signed black-subtracted ADC through WB/demosaic/CCM; clip at tone input')
+        black_handling='signed black-subtracted ADC through lens shading correction/WB/demosaic/CCM; clip at tone input')
     metadata['low_snr_photosite_fraction'] = totals['low_snr_channel_fraction']
     metadata['noise_sample_domain'] = 'CFA photosites'
     return output,metadata

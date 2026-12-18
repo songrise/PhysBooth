@@ -89,7 +89,7 @@ A dictionary, YAML or JSON file also works. Try `PhysBooth.from_config("examples
 
 | Switch | Default | Effect when disabled |
 |---|---|---|
-| `isp` | true | Sample RGB independently per pixel. Skip Bayer sampling, demosaicing, white balance, color correction, spatial denoising and sharpening. Keep electronic readout and the common display curve when the sensor is enabled. |
+| `isp` | true | Sample RGB independently per pixel. Skip Bayer sampling, lens shading correction, demosaicing, white balance, color correction, spatial denoising and sharpening. Keep electronic readout and the common display curve when the sensor is enabled. |
 | `noise` | true | Omit shot and read noise. Keep full-well saturation and ADC quantization. Cycles sampling noise is independent. |
 | `sensor` | true | Bypass charge, full-well saturation, ADC and the sensor tone curve. Apply the exposure and ISO gain to integrated linear RGB for standard sRGB output. Display clipping still applies. |
 | `handheld_blur` | true | Remove simulated handheld shake. |
@@ -198,12 +198,24 @@ task transitions, checkpoints and replay. The viewfinder marks fitted filters
 with ND, BM or WM. Photographic metadata reports `lens_profile`, `nd_stops`
 and `diffusion_filter`. Clean photos contain no overlays.
 
-Lens shading gently reduces corner exposure before PSF filtering and sensor
-sampling. The effect depends on the lens, nominal focal length, aperture and
-position relative to the optical axis. Stopping down reduces the effect.
-APS-C uses the inner portion of the full-frame image circle. Metering and
-flash probes include the same shading, including when metering a cropped spot.
-These coefficients are illustrative and remain fixed within each exposure.
+Lens shading reduces incident light before the PSF, filters and sensor.
+The [lens manifest and sources](src/physbooth/_lens_shading.py) give corner
+losses in EV for each lens at its native focal lengths and apertures. Nine
+profiles use published full-frame tests as proxies. The generic zoom and
+phone use estimates. The model interpolates in log aperture and linear
+focal length, holds the nearest endpoint outside the sampled range, and
+uses the nominal lens settings throughout each exposure. APS-C samples
+the inner part of the same full-frame image circle.
+
+For a design-corner loss V, a pixel at normalized radius r (capped at one)
+loses `L = V r² (0.4 + 0.6 r²)` EV. The radial curve is an approximation.
+Metering, including cropped spot readings and TTL preflash, sees the optical
+loss regardless of the ISP setting. The ISP scales black-subtracted Bayer
+samples by `2^(0.8 L)` before white balance and demosaicing, and their
+variance by the squared gain. This leaves 20% of the loss in linear-light
+EV before tone mapping. For example, 2.89 EV at 50 mm f/1.4 becomes
+0.578 EV at the full-frame design corner. The gain cannot recover sensor
+SNR. Disabling the ISP leaves the full optical loss in place.
 
 Every lens has a normalized, spatially invariant point spread function (PSF).
 The core approximates diffraction at 550 nm and an aberration term that falls
@@ -377,6 +389,8 @@ Version 0.2.1 adds [staging events and profiling](docs/staging.md#staging-logs-a
 Replay requires a matching SDK version. Use the original SDK checkout to
 replay 0.2.5 recordings. Version 0.3.0 includes the lens model and filter
 inventory in the equipment checksum and records the active filters per frame.
+Replay also checks the selected lens shading table, radial model version and
+ISP compensation fraction. Use the original checkout for older calibrations.
 
 A session can be replayed from a closed recording. For a small CPU example using only the bundled studio, run from the checkout with a new destination each time.
 

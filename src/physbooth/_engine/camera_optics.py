@@ -7,7 +7,8 @@ FWHM, with a separate wide-open aberration term and broad scattering wings.
 import math
 import numpy as np
 
-from physbooth.optics import LENSES, PHONE_LENS, check_filters, linked_aperture
+from physbooth._lens_shading import CALIBRATIONS, MODEL
+from physbooth.optics import LENSES, PHONE_LENS, check_filters
 from physbooth.profiling import span
 
 
@@ -32,13 +33,12 @@ def parameters(settings, state, width):
     # APS-C samples the middle of the same image circle as full frame.
     design = sensor if lens["profile"] == PHONE_LENS else PROFILES["full_frame"]
     radius_mm = .5 * math.hypot(design.sensor_width_mm, design.sensor_height_mm)
-    short, long = spec.focal_mm
     focal = float(state.get("focal_length_mm") or lens["focal_length_mm"][0])
-    t = min(1., max(0., (focal - short) / (long - short))) if long > short else 0.
-    a, b = lens["corner_ev"]
-    max_aperture = linked_aperture(lens, focal) or native
-    corner_ev = (a + t * (b - a)) * (.2 + .8 * min(1., max_aperture / aperture) ** 2)
+    shading = CALIBRATIONS[lens["profile"]]
+    corner_ev = shading.loss_ev(focal, aperture)
     return dict(lens_profile=lens["profile"], model=psf["model"], **active,
+                shading_model=MODEL, shading_source=shading.source,
+                shading_focal_mm=focal, shading_f_number=aperture,
                 corner_loss_ev=corner_ev, image_radius_px=radius_mm * px_mm,
                 optical_center_uv=state.get("optical_center_uv", [.5, .5]),
                 pixel_aspect_yx=state.get("pixel_aspect_yx", 1.),
@@ -105,9 +105,15 @@ def _scatter(image, scale, near, far):
     return out
 
 
-def _vignette(rgb, optics, origin, frame_height, bottom_up):
-    """Mild radial EV falloff in sensor space, also for cropped metering rays."""
-    h, w = rgb.shape[:2]
+def shading_strips(shape, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
+    """Yield sensor-space loss in EV for optics, metering and CFA correction.
+
+    The radial polynomial is a PhysBooth approximation with unit value at
+    the design corner. Only the amplitude comes from the lens manifest.
+    Keep the same absolute pixel centers for strips, shifted lenses and crops.
+    """
+    h, w = shape[:2]
+    frame_height = frame_height or h
     x, y = origin
     u, v = optics["optical_center_uv"]
     cx = u * optics["frame_width"]
@@ -116,13 +122,10 @@ def _vignette(rgb, optics, origin, frame_height, bottom_up):
     dx2 = ((np.arange(w) + x + .5 - cx) / radius) ** 2
     dy2 = ((np.arange(h) + y + .5 - cy) * optics["pixel_aspect_yx"] / radius) ** 2
     # Keep temporary arrays small for high-resolution captures.
-    out = np.empty_like(rgb)
     for top in range(0, h, 128):
         rows = slice(top, top + 128)
         r2 = np.minimum(1., dy2[rows, None] + dx2)
-        ev = optics["corner_loss_ev"] * r2 * (.4 + .6 * r2)
-        np.multiply(rgb[rows], np.exp2(-ev)[..., None], out=out[rows])
-    return out
+        yield rows, optics["corner_loss_ev"] * r2 * (.4 + .6 * r2)
 
 
 @span("optics.psf")
@@ -132,7 +135,11 @@ def apply(rgb, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
     if rgb.dtype not in (np.float32, np.float64):
         rgb = rgb.astype(np.float32)
     if optics["corner_loss_ev"]:
-        rgb = _vignette(rgb, optics, origin, frame_height or rgb.shape[0], bottom_up)
+        shaded = np.empty_like(rgb)
+        for rows, ev in shading_strips(rgb.shape, optics, origin=origin,
+                                       frame_height=frame_height, bottom_up=bottom_up):
+            np.multiply(rgb[rows], np.exp2(-ev)[..., None], out=shaded[rows])
+        rgb = shaded
     out = _blur(rgb, optics["core_sigma_px"])
     out = _scatter(out, optics["frame_width"], 0., optics["scatter_fraction"])
     mist = optics["diffusion_filter"]

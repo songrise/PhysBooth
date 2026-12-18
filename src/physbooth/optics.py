@@ -1,9 +1,11 @@
 """Lens specifications and filter inventory, shared by the SDK and Blender.
 
-Generic optics, not measurements of a particular manufacturer's product.
+See physbooth._lens_shading for the per-profile falloff tables and sources.
 """
 from copy import deepcopy
 from typing import NamedTuple
+
+from ._lens_shading import CALIBRATIONS
 
 PHONE_LENS = "phone_dual_zoom"
 MIST = ("black_mist", "white_mist")
@@ -19,21 +21,20 @@ class _Lens(NamedTuple):
     sigma_um: float
     scatter: float
     min_focus_m: float
-    corner_ev: tuple[float, float]  # wide open, at the short and long ends
 
 
 LENSES = {
-    "generic_zoom": _Lens((10., 200.), (1.4, 22.), 9, 5., .015, .30, (.32, .20)),
-    "ultrawide_16_35_f28": _Lens((16., 35.), (2.8, 22.), 9, 4.5, .012, .28, (.35, .25)),
-    "standard_24_70_f28": _Lens((24., 70.), (2.8, 22.), 9, 4., .010, .30, (.30, .22)),
-    "telephoto_70_200_f28": _Lens((70., 200.), (2.8, 22.), 11, 4., .010, 1., (.20, .24)),
-    "prime_24_f14": _Lens((24., 24.), (1.4, 16.), 9, 4.5, .010, .25, (.35, .35)),
-    "prime_35_f18": _Lens((35., 35.), (1.8, 22.), 9, 3., .007, .22, (.28, .28)),
-    "prime_50_f14": _Lens((50., 50.), (1.4, 16.), 9, 4., .009, .45, (.30, .30)),
-    "prime_85_f14": _Lens((85., 85.), (1.4, 16.), 11, 4., .009, .80, (.28, .28)),
-    "prime_135_f18": _Lens((135., 135.), (1.8, 22.), 11, 3.5, .008, .90, (.25, .25)),
-    "macro_100_f28": _Lens((100., 100.), (2.8, 32.), 9, 2.5, .006, .30, (.20, .20)),
-    PHONE_LENS: _Lens((2.125, 4.25), (1.8, 2.4), 0, .9, .008, .10, (.32, .20)),
+    "generic_zoom": _Lens((10., 200.), (1.4, 22.), 9, 5., .015, .30),
+    "ultrawide_16_35_f28": _Lens((16., 35.), (2.8, 22.), 9, 4.5, .012, .28),
+    "standard_24_70_f28": _Lens((24., 70.), (2.8, 22.), 9, 4., .010, .30),
+    "telephoto_70_200_f28": _Lens((70., 200.), (2.8, 22.), 11, 4., .010, 1.),
+    "prime_24_f14": _Lens((24., 24.), (1.4, 16.), 9, 4.5, .010, .25),
+    "prime_35_f18": _Lens((35., 35.), (1.8, 22.), 9, 3., .007, .22),
+    "prime_50_f14": _Lens((50., 50.), (1.4, 16.), 9, 4., .009, .45),
+    "prime_85_f14": _Lens((85., 85.), (1.4, 16.), 11, 4., .009, .80),
+    "prime_135_f18": _Lens((135., 135.), (1.8, 22.), 11, 3.5, .008, .90),
+    "macro_100_f28": _Lens((100., 100.), (2.8, 32.), 9, 2.5, .006, .30),
+    PHONE_LENS: _Lens((2.125, 4.25), (1.8, 2.4), 0, .9, .008, .10),
 }
 
 
@@ -71,7 +72,7 @@ def lens_profile(name, sensor):
     spec = LENSES[name]
     return dict(profile=name, focal_length_mm=list(spec.focal_mm),
                 aperture_range=list(spec.f_numbers), aperture_blades=spec.blades,
-                min_focus_m=spec.min_focus_m, corner_ev=list(spec.corner_ev),
+                min_focus_m=spec.min_focus_m, corner_ev=CALIBRATIONS[name].wide_open_endpoints,
                 psf=dict(model="gaussian_mixture_v1", wide_open_sigma_um=spec.sigma_um,
                          scatter=spec.scatter))
 

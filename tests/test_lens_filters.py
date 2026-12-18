@@ -3,6 +3,7 @@ import os
 import math
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from physbooth import Equipment, ObservationPolicy, PhysBooth, Recorder, Task, replay
@@ -81,6 +82,24 @@ class EquipmentTests(unittest.TestCase):
                         capture_settings(cfg)
         with self.assertRaises(ValueError):
             kit(lens=dict(profile="prime_85_f14", min_focus_m=.1))
+
+    def test_lens_manifest(self):
+        from physbooth._lens_shading import CALIBRATIONS
+        from physbooth.optics import LENSES
+        self.assertEqual(set(CALIBRATIONS), set(LENSES))
+        for name, spec in LENSES.items():
+            table = CALIBRATIONS[name]
+            with self.subTest(profile=name):
+                self.assertEqual((table.rows[0][0], table.rows[-1][0]), spec.focal_mm)
+                self.assertEqual(table.source == "estimated", name in ("generic_zoom", "phone_dual_zoom"))
+                for mm, row in table.rows:
+                    for aperture, ev in row:
+                        self.assertAlmostEqual(table.loss_ev(mm, aperture), ev)
+                    self.assertEqual(table.loss_ev(mm, 32), row[-1][1])
+        self.assertEqual(CALIBRATIONS["prime_50_f14"].loss_ev(50, 1.4), 2.89)
+        zoom = CALIBRATIONS["standard_24_70_f28"]
+        self.assertAlmostEqual(zoom.loss_ev(32, math.sqrt(2.8 * 4)),
+                               (2.39 + 1.53 + 1.68 + 1.00) / 4)
 
     def test_phone_zoom(self):
         from physbooth.optics import linked_aperture
@@ -179,12 +198,77 @@ class OpticsTests(unittest.TestCase):
             return apply(src, opt)
         wide = flat("full_frame", 2.8, 16)
         self.assertAlmostEqual(wide[200, 300, 0], 1., places=4)
-        self.assertAlmostEqual(-np.log2(wide[0, 0, 0]), .35, delta=.01)
+        # The outer pixel center is inside the design corner, and PSF mixes
+        # neighboring pixels. Check optical amplitude separately below.
+        self.assertAlmostEqual(-np.log2(wide[0, 0, 0]), 3.47, delta=.04)
         self.assertGreater(flat("full_frame", 8., 16)[0, 0, 0], wide[0, 0, 0])
         self.assertGreater(flat("full_frame", 2.8, 35)[0, 0, 0], wide[0, 0, 0])
         self.assertGreater(flat("aps_c", 2.8, 16)[0, 0, 0], wide[0, 0, 0])
         np.testing.assert_allclose(wide, wide[::-1, ::-1])
         np.testing.assert_array_equal(src, 1.)
+
+    def test_cfa_shading_and_variance(self):
+        from physbooth._engine import camera_isp as isp, camera_optics as optics
+        from physbooth._engine.camera_sensor import capture_settings
+        cfg = capture_settings(kit(lens="prime_50_f14")["settings"])
+        shape = (259, 385)
+        opt = optics.parameters(cfg, dict(f_stop=1.4, optical_center_uv=[.4, .6]), shape[1])
+        src = np.full((*shape, 3), .25)
+        src[0, 0] = -.01
+        src[-1, -1] = 1.
+
+        def readout(sample, stream):
+            return sample, dict(gain_ev=0, parameters=dict(full_well_e=10000, read_noise_e=2,
+                                adc_bits=14, adc_black_level_dn=512), saturated_channel_fraction=0.,
+                                low_snr_channel_fraction=0., expected_photoelectrons_mean=10.)
+
+        # Inspect the signed CFA and its noise estimate before demosaicing.
+        with patch.object(isp, "develop") as develop:
+            isp.capture_isp(src, cfg, readout, None, rng=None, optics=opt)
+        raw, variance = develop.call_args.args[:2]
+        y, x = np.indices(shape)
+        r2 = np.minimum(1., ((x+.5-.4*385)**2 + (y+.5-.4*259)**2) / opt["image_radius_px"]**2)
+        gain = 2 ** (.8 * 2.89 * r2 * (.4 + .6*r2))
+        fraction = src[..., 0]
+        np.testing.assert_allclose(raw, fraction * gain, rtol=1e-6)
+        estimate = np.maximum(fraction, 0)/10000 + (2/10000)**2 + 1/(12*15871**2)
+        np.testing.assert_allclose(variance, estimate * gain**2, rtol=1e-6)
+        self.assertLess(raw[0, 0], 0.)
+        self.assertGreater(raw[-1, -1], 1.)
+
+    def test_flat_field_light_and_noise(self):
+        from physbooth._engine import camera_isp as isp, camera_sensor as sensor
+        cfg = dict(kit(lens="prime_50_f14")["settings"], handheld_blur=False, seed=13)
+        state = dict(f_stop=1.4, shutter_seconds=.01, iso=100, focal_length_mm=50.)
+        # Inspect the actual sensor pipeline before nonlinear tone mapping.
+        src = np.ones((401, 601, 3), dtype=np.float32)
+        with patch.object(isp, "develop") as develop:
+            sensor.sensor_capture(src, settings=dict(cfg, noise=False), capture_state=state)
+            clean = develop.call_args.args[0]
+            sensor.sensor_capture(src, settings=dict(cfg, noise=True), capture_state=state)
+            noisy = develop.call_args.args[0]
+        self.assertAlmostEqual(np.log2(clean[200, 300] / clean[0, 0]), .578, delta=.025)
+        relative = (noisy - clean) / clean
+        self.assertGreater(relative[:24, :24].std(), 1.8 * relative[188:212, 288:312].std())
+
+    def test_shading_switches(self):
+        from physbooth._engine.camera_sensor import sensor_capture
+        from physbooth._engine.camera_isp import ISP_VERSION
+        state = dict(default_state(), f_stop=1.4, focal_length_mm=50)
+        src = np.ones((201, 301, 3))
+        cfg = dict(kit(lens="prime_50_f14")["settings"], handheld_blur=False, noise=False)
+        for sensor, isp in [(True, True), (True, False), (False, False)]:
+            with self.subTest(sensor=sensor, isp=isp):
+                settings = dict(cfg, sensor=sensor, isp={"enabled": isp})
+                _, meta = sensor_capture(src, settings=settings, capture_state=state)
+                optics = meta["optics"]
+                self.assertEqual(optics["corner_loss_ev"], 2.89)
+                self.assertAlmostEqual(optics["residual_corner_ev"], .578 if isp else 2.89)
+                if isp:
+                    self.assertEqual(meta["isp"]["version"], ISP_VERSION)
+                    expected = meta["expected_photoelectrons_mean"]
+                elif sensor:
+                    self.assertAlmostEqual(meta["expected_photoelectrons_mean"], expected)
 
     def test_shifted_spot_matches_frame(self):
         from physbooth._engine.camera_optics import apply, parameters, support_radius
@@ -277,6 +361,21 @@ class CaptureTests(unittest.TestCase):
             self.assertAlmostEqual(manual["f_stop"], 1.8, places=5)
             self.assertAlmostEqual(manual["shutter_seconds"], 1 / 125)
 
+    def test_metering_independent_of_isp(self):
+        def readings(enabled):
+            with PhysBooth(width=192, samples=2, preview_preset="draft", seed=17,
+                    simulation=dict(isp=enabled, noise=False, handheld_blur=False),
+                    equipment=Equipment(lens="prime_50_f14", camera=dict(initial=dict(aperture=1.4)))) as env:
+                auto = env.reset().camera
+                spot = env.camera.meter_uv((.92, .13), adjust_exposure=False)["ev100"]
+                env.camera.set_flash(enabled=True, ttl_enabled=True)
+                flash = env.observe().camera["flash_metering"]
+                return auto["shutter_seconds"], spot, flash
+        on, off = readings(True), readings(False)
+        for a, b in zip(on[:2], off[:2]):
+            self.assertAlmostEqual(a, b, places=5)
+        self.assertEqual(on[2], off[2])
+
     def test_studio(self):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "run"
@@ -308,5 +407,8 @@ class CaptureTests(unittest.TestCase):
                 self.assertEqual(obs.camera["lens_profile"], "standard_24_70_f28")
                 cam.set_diffusion_filter("white_mist", "1/8")
                 self.assertTrue(math.isfinite(spot((1., 0.))))
+            with patch("physbooth._lens_shading.LSC_FRACTION", .5):
+                with self.assertRaisesRegex(ValueError, "Lens shading calibration mismatch"):
+                    replay(src, Path(d) / "mismatch")
             report = replay(src, Path(d) / "replay")
             self.assertTrue(report["metadata_match"], report["differences"])

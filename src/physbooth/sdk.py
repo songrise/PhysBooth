@@ -388,6 +388,10 @@ class PhysBooth:
                 actor, folder, "subject.blend", hashes
             )
         if hashes is not None:
+            from ._lens_shading import calibration_signature
+
+            lens_id = config["equipment"]["settings"]["lens"]["profile"]
+            hashes["lens_shading"] = digest(calibration_signature(lens_id))
             hashes["equipment"] = digest(config["equipment"])
             hashes["collision_rules"] = digest(config.get("collision_rules"))
             selection = dict(
@@ -399,6 +403,8 @@ class PhysBooth:
                 selection["default_support_xyz"] = selected.support_xyz
             hashes["scene_selection"] = digest(selection)
             if self._expected_hashes is not None and hashes != self._expected_hashes:
+                if hashes["lens_shading"] != self._expected_hashes.get("lens_shading"):
+                    raise ValueError("Lens shading calibration mismatch. Replay with the original SDK checkout.")
                 raise ValueError(
                     "Asset, scene selection, collision rules or equipment checksum mismatch"
                 )

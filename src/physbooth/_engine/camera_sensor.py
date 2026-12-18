@@ -14,7 +14,7 @@ from typing import Mapping
 
 import numpy as np
 
-MODEL_VERSION = 15
+MODEL_VERSION = 16
 
 
 @dataclass(frozen=True)
@@ -342,13 +342,15 @@ def sensor_capture(linear_rgb, *, exposure_ev=0., settings=None, capture_state=N
         if active["diffusion_filter"]:
             raise ValueError("Diffusion requires a full RGB image")
         rgb = rgb * (2. ** -active["nd_stops"])
-    result, metadata = _develop(rgb, config, capture_state, exposure_ev, handheld, _rng)
+    result, metadata = _develop(rgb, config, capture_state, exposure_ev, handheld, _rng, optics)
     if optics is not None:
-        metadata["optics"] = optics
+        fraction = metadata.get("isp", {}).get("lens_shading_ev_fraction", 0.)
+        metadata["optics"] = dict(optics, lsc_ev_fraction=fraction,
+                                  residual_corner_ev=(1. - fraction) * optics["corner_loss_ev"])
     return result, metadata
 
 
-def _develop(rgb, config, capture_state, exposure_ev, handheld, _rng):
+def _develop(rgb, config, capture_state, exposure_ev, handheld, _rng, optics):
     if not config['enabled'] or not config['isp']['enabled']:
         rgb = np.asarray(rgb,dtype=np.float64)
         if not np.isfinite(rgb).all():
@@ -383,7 +385,7 @@ def _develop(rgb, config, capture_state, exposure_ev, handheld, _rng):
         return _sensor_readout(samples,exposure_ev=exposure_ev,settings=config,
                                capture_state=capture_state,_rng=stream)
     tone = lambda image: _smooth_shadow_response(image,PROFILES[config['profile']])
-    output, metadata = capture_isp(rgb,config,readout,tone,rng=rng,
+    output, metadata = capture_isp(rgb,config,readout,tone,rng=rng,optics=optics,
                                    wb=(capture_state or {}).get("white_balance"))
     metadata['handheld_blur'] = handheld
     return output, metadata

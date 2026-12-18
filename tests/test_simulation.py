@@ -95,6 +95,7 @@ class SimulationTests(unittest.TestCase):
     def test_readout_switches(self):
         import numpy as np
         from physbooth._engine import camera_sensor as sensor
+        from physbooth._engine import camera_optics as optics
 
         profile = Equipment.parse(None).resolve("full_frame")["settings"]
         rgb = np.full((20, 22, 3), 4, dtype=np.float32)
@@ -116,8 +117,11 @@ class SimulationTests(unittest.TestCase):
             self.assertFalse(info["isp"]["enabled"])
             self.assertIn("expected_photoelectrons_mean", info)
             clean, _ = capture(SimulationConfig(isp=False, noise=False))
-            self.assertGreater(np.ptp(noisy), 0)
-            self.assertEqual(np.ptp(clean), 0)
+            # A flat target still has optical falloff. Mirror symmetry
+            # isolates readout noise without assuming constant irradiance.
+            self.assertFalse(np.array_equal(noisy, noisy[::-1, ::-1]))
+            np.testing.assert_array_equal(clean, clean[::-1, ::-1])
+            self.assertGreater(clean[10, 11, 0], clean[0, 0, 0])
         clean, info = capture(SimulationConfig(noise=False))
         self.assertFalse(info["noise"])
         self.assertEqual(info["isp"]["bayer_pattern"], "RGGB")
@@ -126,10 +130,11 @@ class SimulationTests(unittest.TestCase):
             frame, info = capture(
                 bypass, capture_state=dict(iso=200, f_stop=4, shutter_seconds=0.002)
             )
-            np.testing.assert_allclose(frame, 0.16)
+            shaded = optics.apply(rgb, optics.parameters(profile, dict(f_stop=4), 22))
+            np.testing.assert_allclose(frame, shaded * .04, rtol=1e-6)
             self.assertNotIn("expected_photoelectrons_mean", info)
             pulse, _ = capture(bypass, flash_rgb=rgb, flash_time_window=(-0.5, -0.4))
-            np.testing.assert_allclose(pulse, 0.08)
+            np.testing.assert_allclose(pulse, shaded * .02, rtol=1e-6)
 
 
 @unittest.skipUnless(os.getenv("PHYSBOOTH_TEST_BLENDER") == "1", "requires Blender")
