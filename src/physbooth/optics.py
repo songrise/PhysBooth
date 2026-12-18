@@ -1,10 +1,12 @@
 """Lens specifications and filter inventory, shared by the SDK and Blender.
 
-See physbooth._lens_shading for the per-profile falloff tables and sources.
+See physbooth._lens_shading for falloff and physbooth._lens_psf for the
+measured MTF50 tables, test-body assumptions and sources.
 """
 from copy import deepcopy
 from typing import NamedTuple
 
+from . import _lens_psf
 from ._lens_shading import CALIBRATIONS
 
 PHONE_LENS = "phone_dual_zoom"
@@ -70,11 +72,15 @@ def lens_profile(name, sensor):
     if (name == PHONE_LENS) != phone:
         raise ValueError("The smartphone has integrated phone_dual_zoom optics")
     spec = LENSES[name]
+    if name in _lens_psf.CALIBRATIONS:
+        psf = dict(model=_lens_psf.MODEL, scatter=spec.scatter)
+    else:
+        psf = dict(model="gaussian_mixture_v1", wide_open_sigma_um=spec.sigma_um,
+                   scatter=spec.scatter)
     return dict(profile=name, focal_length_mm=list(spec.focal_mm),
                 aperture_range=list(spec.f_numbers), aperture_blades=spec.blades,
                 min_focus_m=spec.min_focus_m, corner_ev=CALIBRATIONS[name].wide_open_endpoints,
-                psf=dict(model="gaussian_mixture_v1", wide_open_sigma_um=spec.sigma_um,
-                         scatter=spec.scatter))
+                psf=psf)
 
 
 def filter_names(value):

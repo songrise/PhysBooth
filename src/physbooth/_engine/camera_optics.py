@@ -1,12 +1,13 @@
 """Photographic vignetting, lens PSF and ND, in linear light, before photosite sampling.
 
-The approximate PSF is spatially invariant and achromatic. Cycles already integrates
+The core PSF varies with field position on calibrated lenses and is achromatic. Cycles already integrates
 defocus. We approximate the central diffraction lobe by a Gaussian with the same
 FWHM, with a separate wide-open aberration term and broad scattering wings.
 """
 import math
 import numpy as np
 
+from physbooth import _lens_psf
 from physbooth._lens_shading import CALIBRATIONS, MODEL
 from physbooth.optics import LENSES, PHONE_LENS, check_filters
 from physbooth.profiling import span
@@ -23,18 +24,24 @@ def parameters(settings, state, width):
         px_mm = state["focal_length_pixels"] / state["focal_length_mm"]
     aperture = float(state.get("f_stop", 4.))
     psf = lens["psf"]
-    # A kit restriction must not redefine the physical maximum aperture.
-    spec = LENSES[lens["profile"]]
-    native = spec.f_numbers[0]
-    aberration_um = psf["wide_open_sigma_um"] * (native / aperture) ** 2
-    diffraction_um = 1.028 * .55 * aperture / 2.355
-    core = math.hypot(aberration_um, diffraction_um) * px_mm / 1000
     # Use image height in millimetres relative to the lens's design format.
     # APS-C samples the middle of the same image circle as full frame.
     design = sensor if lens["profile"] == PHONE_LENS else PROFILES["full_frame"]
     radius_mm = .5 * math.hypot(design.sensor_width_mm, design.sensor_height_mm)
     focal = float(state.get("focal_length_mm") or lens["focal_length_mm"][0])
-    shading = CALIBRATIONS[lens["profile"]]
+    name = lens["profile"]
+    if name in _lens_psf.CALIBRATIONS:
+        radii = _lens_psf.CALIBRATIONS[name].radii
+        variances = _lens_psf.field_variances(name, focal, aperture)
+        sigmas = [math.sqrt(v) * px_mm / 1000 for v in variances]
+        source = "measured_mtf50_fit"
+    else:
+        # Use the native maximum aperture even when the kit restricts it.
+        native = LENSES[name].f_numbers[0]
+        aberration_um = psf["wide_open_sigma_um"] * (native / aperture) ** 2
+        core_um = math.hypot(aberration_um, _lens_psf.DIFFRACTION_UM * aperture)
+        radii, sigmas, source = (0.,), [core_um * px_mm / 1000], "estimated"
+    shading = CALIBRATIONS[name]
     corner_ev = shading.loss_ev(focal, aperture)
     return dict(lens_profile=lens["profile"], model=psf["model"], **active,
                 shading_model=MODEL, shading_source=shading.source,
@@ -43,7 +50,8 @@ def parameters(settings, state, width):
                 optical_center_uv=state.get("optical_center_uv", [.5, .5]),
                 pixel_aspect_yx=state.get("pixel_aspect_yx", 1.),
                 frame_width=width, transmission=2. ** -active["nd_stops"], pixel_pitch_um=1000 / px_mm,
-                core_sigma_px=core, scatter_fraction=psf["scatter"])
+                psf_source=source, field_radii=list(radii), field_sigma_px=sigmas,
+                core_sigma_px=sigmas[0], scatter_fraction=psf["scatter"])
 
 
 NEAR = .003
@@ -53,8 +61,9 @@ FAR = .025
 def support_radius(optics):
     # Three finite box passes per Gaussian, plus a subpixel guard.
     count = 2 if optics["diffusion_filter"] else 1
-    return 3 * (math.ceil(optics["core_sigma_px"]) +
-                count * math.ceil(FAR * optics["frame_width"])) + 2
+    core = (_diffusion_steps(optics) if optics["model"] == _lens_psf.MODEL
+            else 3 * math.ceil(optics["core_sigma_px"]))
+    return core + 3 * count * math.ceil(FAR * optics["frame_width"]) + 2
 
 
 def _blur(image, sigma):
@@ -105,13 +114,8 @@ def _scatter(image, scale, near, far):
     return out
 
 
-def shading_strips(shape, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
-    """Yield sensor-space loss in EV for optics, metering and CFA correction.
-
-    The radial polynomial is a PhysBooth approximation with unit value at
-    the design corner. Only the amplitude comes from the lens manifest.
-    Keep the same absolute pixel centers for strips, shifted lenses and crops.
-    """
+def _field_axes(shape, optics, origin, frame_height, bottom_up):
+    """Squared distances along each sensor axis in design-radius units."""
     h, w = shape[:2]
     frame_height = frame_height or h
     x, y = origin
@@ -121,6 +125,65 @@ def shading_strips(shape, optics, *, origin=(0, 0), frame_height=None, bottom_up
     radius = optics["image_radius_px"]
     dx2 = ((np.arange(w) + x + .5 - cx) / radius) ** 2
     dy2 = ((np.arange(h) + y + .5 - cy) * optics["pixel_aspect_yx"] / radius) ** 2
+    return dx2, dy2
+
+
+def _diffusion_steps(optics):
+    # Each pass has variance <= 1/3 px² on either axis. The remaining
+    # center weight is always positive, even as the field changes.
+    largest = max(optics["field_sigma_px"]) / min(1., optics["pixel_aspect_yx"])
+    return max(1, math.ceil(3 * largest**2))
+
+
+def _exchange(image, weights, axis):
+    """Exchange flux through shared pixel edges, with no flux out of frame."""
+    a = image.swapaxes(axis, 0)
+    delta = (a[1:] - a[:-1]) * weights[..., None]
+    out = a.copy()
+    out[:-1] += delta
+    out[1:] -= delta
+    return out.swapaxes(axis, 0)
+
+
+def _field_core(rgb, optics, origin, frame_height, bottom_up):
+    """Finite spatial diffusion with local second moments from measured MTF.
+
+    Adjacent pixels share a weight equal to their average variance / (2N).
+    Each directional pass is symmetric and preserves both constants and flux.
+    Average XY and YX to keep the combined step self-adjoint. Repeating N
+    steps approaches a Gaussian without rounding subpixel blur to zero.
+    The N-row halo makes strip boundaries equivalent to a single full frame.
+    """
+    n = _diffusion_steps(optics)
+    var = np.square(optics["field_sigma_px"])
+    aspect = optics["pixel_aspect_yx"]
+    dx2, dy2 = _field_axes(rgb.shape, optics, origin, frame_height, bottom_up)
+    out = np.empty_like(rgb)
+    for top in range(0, len(rgb), 128):
+        end = min(top + 128, len(rgb))
+        lo, hi = max(0, top - n), min(len(rgb), end + n)
+        radius = np.sqrt(dy2[lo:hi, None] + dx2)
+        v = np.interp(radius, optics["field_radii"], var).astype(rgb.dtype, copy=False)
+        wx = (v[:, 1:] + v[:, :-1]).T / (4 * n)
+        wy = (v[1:] + v[:-1]) / (4 * n * aspect**2)
+        tile = rgb[lo:hi]
+        for _ in range(n):
+            xy = _exchange(_exchange(tile, wx, 1), wy, 0)
+            yx = _exchange(_exchange(tile, wy, 0), wx, 1)
+            tile = (xy + yx) * .5
+        out[top:end] = tile[top-lo:end-lo]
+    return out
+
+
+def shading_strips(shape, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
+    """Yield sensor-space loss in EV for optics, metering and CFA correction.
+
+    The radial polynomial is a PhysBooth approximation with unit value at
+    the design corner. Only the amplitude comes from the lens manifest.
+    Keep the same absolute pixel centers for strips, shifted lenses and crops.
+    """
+    h = shape[0]
+    dx2, dy2 = _field_axes(shape, optics, origin, frame_height, bottom_up)
     # Keep temporary arrays small for high-resolution captures.
     for top in range(0, h, 128):
         rows = slice(top, top + 128)
@@ -140,7 +203,10 @@ def apply(rgb, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
                                        frame_height=frame_height, bottom_up=bottom_up):
             np.multiply(rgb[rows], np.exp2(-ev)[..., None], out=shaded[rows])
         rgb = shaded
-    out = _blur(rgb, optics["core_sigma_px"])
+    if optics["model"] == _lens_psf.MODEL:
+        out = _field_core(rgb, optics, origin, frame_height, bottom_up)
+    else:
+        out = _blur(rgb, optics["core_sigma_px"])
     out = _scatter(out, optics["frame_width"], 0., optics["scatter_fraction"])
     mist = optics["diffusion_filter"]
     if mist:

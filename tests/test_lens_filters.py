@@ -170,7 +170,10 @@ class OpticsTests(unittest.TestCase):
                 state["diffusion_filter"] = dict(kind=kind, strength="1/2")
             return parameters(cfg, state, src.shape[1])
         self.assertLess(psf(5.6)["core_sigma_px"], psf(22)["core_sigma_px"])
-        self.assertLess(psf(5.6)["core_sigma_px"], psf(2.8)["core_sigma_px"])
+        # At 24 mm, the GM II chart peaks at f/2.8 in the center and
+        # f/5.6 at the extreme edge. They need not peak together.
+        self.assertLess(psf(2.8)["core_sigma_px"], psf(5.6)["core_sigma_px"])
+        self.assertLess(psf(5.6)["field_sigma_px"][-1], psf(2.8)["field_sigma_px"][-1])
         frames = []
         for kind in (None, "black_mist", "white_mist"):
             # Check PSF energy in isolation from the radial transmission.
@@ -182,7 +185,8 @@ class OpticsTests(unittest.TestCase):
             self.assertGreater(frame[64, 100, 0], 0)
             self.assertGreater(frame[64, 96, 0], 1)
             m = support_radius(optics)
-            crop = apply(src[60-m:68+m, 92-m:100+m], optics)
+            crop = apply(src[60-m:68+m, 92-m:100+m], optics,
+                         origin=(92-m, 60-m), frame_height=len(src))
             np.testing.assert_allclose(crop[m:-m, m:-m], frame[60:68, 92:100], atol=1e-9)
         a, b, c = [f[64, 100, 0] for f in frames]
         self.assertLess(a, b)
@@ -410,5 +414,8 @@ class CaptureTests(unittest.TestCase):
             with patch("physbooth._lens_shading.LSC_FRACTION", .5):
                 with self.assertRaisesRegex(ValueError, "Lens shading calibration mismatch"):
                     replay(src, Path(d) / "mismatch")
+            with patch("physbooth._lens_psf.MODEL", "other_fit"):
+                with self.assertRaisesRegex(ValueError, "Lens PSF calibration mismatch"):
+                    replay(src, Path(d) / "psf-mismatch")
             report = replay(src, Path(d) / "replay")
             self.assertTrue(report["metadata_match"], report["differences"])

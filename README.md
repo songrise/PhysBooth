@@ -217,16 +217,26 @@ EV before tone mapping. For example, 2.89 EV at 50 mm f/1.4 becomes
 0.578 EV at the full-frame design corner. The gain cannot recover sensor
 SNR. Disabling the ISP leaves the full optical loss in place.
 
-Every lens has a normalized, spatially invariant point spread function (PSF).
-The core approximates diffraction at 550 nm and an aberration term that falls
-with the square of the aperture ratio. Broad wings model weak scattering.
-Mist adds a second normalized scatter kernel at 1/8, 1/4, 1/2 or 1 strength.
-White mist spreads more light into distant shadows than black mist. The
-coefficients are illustrative, without manufacturer calibration. Cycles still
-handles geometric defocus. The PSF acts on scene-linear light before clipping,
-sensor noise and Bayer sampling, including with the sensor or ISP disabled.
-Its pixel scale follows the internal render grid, so small diffraction changes
-may be imperceptible in low-resolution previews.
+Eight Sony FE lens profiles use a spatially varying point spread function
+(SV-PSF). The [calibration tables and sources](src/physbooth/_lens_psf.py)
+give published MTF50 measurements for the center and outer field. We fit
+an isotropic Gaussian core after approximately removing the test camera's
+pixel aperture. We interpolate residual variance over log f-number, focal
+length and image radius, then include diffraction at 550 nm once. Missing
+or physically inconsistent samples use neighboring valid anchors, with
+constant residual variance beyond the measured range. APS-C uses the
+central part of the full-frame image circle.
+
+MTF50 constrains sharpness but cannot recover a full 2D kernel, coma or
+color fringing. The generic zoom, 100 mm macro and phone retain the
+spatially invariant estimate. All profiles use illustrative scattering
+wings. Mist adds a normalized scatter kernel at 1/8, 1/4, 1/2 or 1 strength.
+White mist spreads more light into distant shadows than black mist.
+
+Cycles handles geometric defocus. The PSF acts on scene-linear light before
+clipping, sensor noise and Bayer sampling, including with the sensor or ISP
+disabled. Its pixel scale follows the internal render grid, so differences
+can be subtle in low-resolution previews. No planner setting is required.
 
 ND transmits `2**(-stops)` of ambient and flash light for 1–10 whole stops.
 Both filters affect spot, multi and TTL metering. Unlocked automatic exposure
@@ -389,8 +399,8 @@ Version 0.2.1 adds [staging events and profiling](docs/staging.md#staging-logs-a
 Replay requires a matching SDK version. Use the original SDK checkout to
 replay 0.2.5 recordings. Version 0.3.0 includes the lens model and filter
 inventory in the equipment checksum and records the active filters per frame.
-Replay also checks the selected lens shading table, radial model version and
-ISP compensation fraction. Use the original checkout for older calibrations.
+Replay also checks the selected shading table, radial model version, ISP
+compensation fraction, PSF model and its calibration data. Use the original checkout for older calibrations.
 
 A session can be replayed from a closed recording. For a small CPU example using only the bundled studio, run from the checkout with a new destination each time.
 
