@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "lakeside_cabin",
+  "initial_viewports": {
+    "default": "MainCamera",
+    "pier_side": "Camera.001"
+  },
+  "default_support_xyz": {
+    "Camera.001": [
+      1.425,
+      16.0,
+      -0.32265
+    ]
+  }
+}

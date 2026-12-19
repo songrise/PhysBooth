@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "westminster_street",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

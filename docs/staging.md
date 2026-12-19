@@ -74,7 +74,7 @@ pipeline = Staging(
     views=2,
 )
 with PhysBooth(
-    scene="afterhours",
+    scene="afterhours_bar",
     actor="smplx",
     device="gpu",
     staging=pipeline,

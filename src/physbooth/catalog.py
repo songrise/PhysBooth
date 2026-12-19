@@ -164,7 +164,7 @@ def _collision_rules(scene, path):
     code = "INVALID_COLLISION_RULES"
     data = _read(path, code)
     rules = data.get("collision_rules")
-    # Older Japanese and Minimalist assets store the sidecar basename.
+    # Some external libraries store the sidecar basename instead of its stem.
     if (
         data.get("scene_name", scene) not in (scene, path.name)
         or not isinstance(rules, list)

@@ -233,10 +233,11 @@ initReplay().catch(() => { one('#loop-caption').textContent = 'Recording unavail
 // Use the panorama catalog's projected cube faces and viewpoint bearings.
 // Keep the full-resolution progressive viewer on the Scene page.
 function initSceneStrip() {
+  const root = window.panoramaRoot;
   const additions = {moroccan_riad:'Moroccan Riad', vintage_natatorium:'Vintage Natatorium'};
   const titles = {...scenes, ...additions};
-  const keys = ['moroccan_riad','record_shop','vintage_natatorium','hong_kong','japanese','amusement_park',
-    'american_classroom','boutique','bakery','stairs'];
+  const keys = ['moroccan_riad','record_shop','vintage_natatorium','hong_kong','kyoto_pagoda_street','amusement_park',
+    'american_classroom','boutique_street','bakery_cafe','curved_staircase'];
   const strip = one('#scene-strip');
   const arrows = all('.scene-arrows button');
   const stage = one('#look'), markers = one('.markers'), spin = one('#spin');
@@ -328,11 +329,21 @@ function initSceneStrip() {
     positions.replaceChildren();
     open.href = '#scene/'+selected+'/'+time;
     try {
-      if (!catalog) catalog = await fetch('panoramas/index.json', {cache:'no-cache'}).then(r=>r.json());
+      if (!catalog) {
+        catalog = await fetch(root+'index.json', {cache:'no-cache'}).then(r=>r.json());
+        updateThumbnails();
+        // Read live coverage while new scene tours are being published.
+        let starts = 0, panoramas = 0;
+        for (const entry of Object.values(catalog)) {
+          starts += Object.keys(entry.conditions[entry.default]).length;
+          for (const views of Object.values(entry.conditions)) panoramas += Object.keys(views).length;
+        }
+        one('#tour-totals').textContent = starts+' starting views  /  '+panoramas+' panoramas';
+      }
       if (token!==requested) return;
       const views = catalog[selected].conditions[time];
       const start = views[view];
-      const path = 'panoramas/'+selected+'/'+time+'/'+view+'/';
+      const path = root+selected+'/'+time+'/'+view+'/';
       loader?.abort();
       loader = new AbortController();
       const n = stage.clientWidth>620 && !navigator.connection?.saveData ? 2:1;
@@ -383,8 +394,8 @@ function initSceneStrip() {
   function updateThumbnails() {
     cards.forEach((card,i)=>{
       const key = keys[i];
-      card.querySelector('img').src = additions[key] ?
-        'panoramas/'+key+'/'+time+'/default/thumb.jpg?v=isp1219' : 'scenes/'+key+'-'+time+'.jpg';
+      const start = catalog?.[key]?.conditions[time]?.default;
+      if (start) card.querySelector('img').src = root+key+'/'+time+'/default/thumb.jpg?v='+start.revision;
     });
   }
   buttonPair('.contact-head button',i=>{
@@ -392,7 +403,6 @@ function initSceneStrip() {
     updateThumbnails();
     select(selected,view,true);
   });
-  updateThumbnails();
   function updateArrows() {
     arrows[0].disabled=strip.scrollLeft<1;
     arrows[1].disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;

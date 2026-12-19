@@ -1,6 +1,6 @@
 <!-- status: ready -->
 
-The white mist filter softens highlights on the cheek and spreads the glow around the carousel bulbs. Both frames use the same area light and an 80 mm lens at f/2.8, 1/30 s and ISO 200.
+Compare the neon lettering and the edges of the face outside the convenience store. White mist spreads light from the sign into the darker storefront. Both shots use the same key light and a 50 mm lens at f/2.8, 1/30 s and ISO 400.
 
 {{comparison}}
 

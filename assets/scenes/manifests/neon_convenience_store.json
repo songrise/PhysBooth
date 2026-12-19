@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "neon_convenience_store",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "default_support_xyz": {
+    "MainCamera": [
+      0,
+      0,
+      0
+    ]
+  }
+}

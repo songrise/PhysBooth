@@ -1,6 +1,6 @@
 <!-- status: ready -->
 
-Meter a bright classroom window, then release the lock without moving the camera. Compare the desks in the shadows.
+Meter the round stained-glass window at the end of the aisle. Hold that reading for the first shot, then release the lock. Compare the detail in the glass with the shadows under the pews.
 
 {{comparison}}
 

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "pisa_tower_square",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

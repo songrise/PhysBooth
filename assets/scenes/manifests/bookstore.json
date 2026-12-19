@@ -1,7 +1,0 @@
-{
-  "version": 1,
-  "id": "bookstore",
-  "initial_viewports": {
-    "default": "MainCamera"
-  }
-}

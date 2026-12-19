@@ -1,6 +1,6 @@
 <!-- status: ready -->
 
-Keep the classroom at f/4, 1/4 s and ISO 100 in manual mode. The three-stop filter lets one eighth as much light reach the sensor. Compare the sunlit desks and the view through the windows.
+Blur the red bus on Westminster Street without overexposing the clock tower. Start at 1/125 s, then fit a five-stop ND filter and slow the shutter to 1/4 s. The filter transmits 1/32 of the light, so the longer exposure keeps the buildings at nearly the same brightness. Both shots use f/4 and ISO 100.
 
 {{comparison}}
 

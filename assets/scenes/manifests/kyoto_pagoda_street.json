@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "id": "kyoto_pagoda_street",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "lighting": {
+    "default": "day",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
+  }
+}

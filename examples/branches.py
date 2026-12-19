@@ -22,7 +22,7 @@ def record(
     final_samples=None,
 ):
     scene, actor = (
-        ("afterhours", "ariel_floral_pixie") if afterhours else ("studio", "mannequin")
+        ("afterhours_bar", "ariel_floral_pixie") if afterhours else ("studio", "mannequin")
     )
     with PhysBooth(
         scene=scene,
@@ -103,7 +103,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--afterhours",
         action="store_true",
-        help="Requires the Afterhours and Ariel assets.",
+        help="Requires the Afterhours Bar and Ariel assets.",
     )
     parser.add_argument("--device", choices=["cpu", "gpu"], default="cpu")
     parser.add_argument("--width", type=int, default=480)

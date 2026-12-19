@@ -4,7 +4,7 @@ cam.set_mode("A")
 cam.set_aperture(4)
 
 # Compare
-cam.meter_spot((0.81, 0.84))
+cam.meter_spot((0.52, 0.53))
 before = env.shoot()
 cam.set_ae_lock(False)
 after = env.shoot()

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "scene_name": "aquarium_gallery",
+  "collision_rules": [
+    {
+      "name": "geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "skip_Volume_Haze",
+      "exclude_pattern": "Volume_Haze",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": false
+    },
+    {
+      "name": "skip_Wind swept grass*",
+      "exclude_pattern": "Wind swept grass*",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": false
+    },
+    {
+      "name": "skip_Spindrift*",
+      "exclude_pattern": "Spindrift*",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": false
+    },
+    {
+      "name": "skip_Frond*",
+      "exclude_pattern": "Frond*",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": false
+    },
+    {
+      "name": "skip_Needles*",
+      "exclude_pattern": "Needles*",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": false
+    }
+  ]
+}

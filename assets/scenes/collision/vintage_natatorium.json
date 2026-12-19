@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "scene_name": "vintage_natatorium",
+  "collision_rules": [
+    {
+      "name": "geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "skip_Pool water",
+      "exclude_pattern": "Pool water",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": true
+    },
+    {
+      "name": "skip_Volume_Haze",
+      "exclude_pattern": "Volume_Haze",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": false
+    },
+    {
+      "name": "skip_Lane buoys*",
+      "exclude_pattern": "Lane buoys*",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": true
+    },
+    {
+      "name": "skip_Pennant*",
+      "exclude_pattern": "Pennant*",
+      "recursive": true,
+      "enabled": true,
+      "blocks_support": false
+    }
+  ]
+}

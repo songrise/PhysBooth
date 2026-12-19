@@ -8,32 +8,38 @@ from physbooth import Equipment
 from physbooth.optics import LENSES, PHONE_LENS
 from physbooth.protocol import validate
 
-SCENES = """afterhours american_classroom amusement_park attic bakery bamboo bedroom
-beforeshutter_arena bookstore boutique brutalist cable_car chinese_street corridor
-fisherman garden_gate gym hachiko_shibuya hong_kong japanese metro minimalist
-pisa rainy_alley record_shop renaissance stairs tokyo_church tree_walk victoria
-violet_car westminster windmills yearbook""".split()
+SCENES = """afterhours_bar american_classroom amusement_park attic_art_studio bakery_cafe
+bamboo_grove rainy_bedroom beforeshutter_arena corner_bookstore boutique_street
+brutalist_hall cable_car chinese_street school_corridor lakeside_cabin
+garden_gate modern_gym hachiko_shibuya hong_kong kyoto_pagoda_street
+metro_concourse minimalist_lounge pisa_tower_square rainy_alley record_shop
+renaissance_gallery curved_staircase tokyo_church tree_walk victorian_parlor
+violet_car westminster_street dutch_windmills yearbook_studio
+alpine_village aquarium_gallery clay_tennis_club cloud_gate
+dover_white_cliffs dumbo_bridge_view eiffel_tower mediterranean_beach
+mirror_gallery moroccan_riad neon_convenience_store orsay_clock
+stained_glass_cathedral subway_platform vintage_natatorium vintage_theatre""".split()
 F, A, S = "full_frame", "aps_c", "smartphone"
 # Keep a representative indoor/outdoor mix, including the two prior 24 mm regressions.
 MATRIX = {
-    "generic_zoom": ("brutalist", "brutalist"),
+    "generic_zoom": ("brutalist_hall", "brutalist_hall"),
     "ultrawide_16_35_f28": ("american_classroom", "cable_car"),
     "standard_24_70_f28": ("cable_car", "american_classroom"),
     "prime_24_f14": ("amusement_park", "record_shop"),
-    "prime_35_f18": ("afterhours", "stairs"),
-    "prime_50_f14": ("yearbook", "gym"),
-    "prime_85_f14": ("brutalist", "yearbook"),
-    "macro_100_f28": ("renaissance", "brutalist"),
-    "prime_135_f18": ("stairs", "renaissance"),
-    "telephoto_70_200_f28": ("gym", "afterhours"),
+    "prime_35_f18": ("afterhours_bar", "curved_staircase"),
+    "prime_50_f14": ("yearbook_studio", "modern_gym"),
+    "prime_85_f14": ("brutalist_hall", "yearbook_studio"),
+    "macro_100_f28": ("renaissance_gallery", "brutalist_hall"),
+    "prime_135_f18": ("curved_staircase", "renaissance_gallery"),
+    "telephoto_70_200_f28": ("modern_gym", "afterhours_bar"),
 }
 SEQUENCES = [
     ("american_classroom", F, "standard_24_70_f28"),
-    ("brutalist", S, PHONE_LENS),
+    ("brutalist_hall", S, PHONE_LENS),
     ("record_shop", A, "prime_24_f14"),
-    ("gym", F, "generic_zoom"),
-    ("afterhours", A, "ultrawide_16_35_f28"),
-    ("stairs", S, PHONE_LENS),
+    ("modern_gym", F, "generic_zoom"),
+    ("afterhours_bar", A, "ultrawide_16_35_f28"),
+    ("curved_staircase", S, PHONE_LENS),
 ]
 
 
@@ -67,7 +73,7 @@ def cases(group="all", seed=617):
         for s in SCENES:
             base(s)
     if group in ("all", "matrix"):
-        base("brutalist")  # shared control for the generic full-frame lens
+        base("brutalist_hall")  # shared control for the generic full-frame lens
         pairs = [
             (s, b, lens)
             for lens, sc in MATRIX.items()
@@ -76,7 +82,7 @@ def cases(group="all", seed=617):
         ]
         pairs.extend(
             (s, S, PHONE_LENS)
-            for s in ("yearbook", "record_shop", "american_classroom")
+            for s in ("yearbook_studio", "record_shop", "american_classroom")
         )
         for i, (s, b, lens) in enumerate(pairs, 1):
             n = f"mix_{i:02}_{s}"

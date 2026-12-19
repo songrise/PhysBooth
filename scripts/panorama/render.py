@@ -152,9 +152,10 @@ def render(job):
     if job["device"] == "OPTIX":
         scene.cycles.denoiser = 'OPTIX'
     scene.cycles.use_auto_tile = False
-    scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = .022
-    scene.cycles.max_bounces = 7
+    scene.cycles.use_adaptive_sampling = False
+    scene.cycles.max_bounces = max(10, scene.cycles.max_bounces)
+    print("QUALITY", job["width"], "spp", scene.cycles.samples,
+          "bounces", scene.cycles.max_bounces, "adaptive", scene.cycles.use_adaptive_sampling, flush=True)
     r.use_compositing = r.use_sequencer = False
     r.use_border = r.film_transparent = False
     r.use_persistent_data = True

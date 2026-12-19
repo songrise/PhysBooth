@@ -12,19 +12,17 @@ env.actor.set_pose({"yaw_deg": -38, "joints": {
 }})
 
 cam = env.camera
-cam.look_at("head", (0.5, 0.5))
-for _ in range(7):
-    cam.dolly(1)
+cam.dolly(1)
 cam.pedestal(-0.17)
-cam.zoom(80)
-cam.look_at("head", (0.40, 0.68))
+cam.zoom(50)
+cam.look_at("head", (0.65, 0.52))
 env.actor.look_at_camera()
 env.lighting.set_light("key", distance=1.6, azimuth=10, elevation=18,
-                       size=1.1, energy=44, color_temperature=4400)
+                       size=1.1, energy=20, color_temperature=4400)
 
 cam.set_mode("M")
 cam.set_shutter_speed("1/30")
-cam.set_iso(200)
+cam.set_iso(400)
 cam.set_aperture(2.8)
 before = env.shoot()
 

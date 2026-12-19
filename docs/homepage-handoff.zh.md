@@ -9,7 +9,7 @@
 PhysBooth 让研究者把自己的 Agent 接入一个可控的摄影环境。Agent 从取景器和测光读数获得反馈，能指导人物、改变构图、布光并控制成像。首页要让访客亲眼看见一个摄影决策如何改变一张照片，然后知道怎样用 Python 复现它。
 
 - 首页讲环境能力。BeforeTheShutter 作为使用 PhysBooth 的外部 Planner 出场。将模型决策、环境执行和最终照片分别标清。
-- 首次发布围绕现有 **34 个场景**。计划中的 16 个扩展场景、公开排行榜和训练数据留到有实物时再展示。
+- 首页展示 **50 个场景**，含 16 个扩展场景。公开排行榜和训练数据留到有实物时再展示。
 - 保留 Home、Scene、Guides、Docs 四个入口。首页承担展示，完整教程、参数表与调用约束继续留在 Guides 和 Docs。
 
 ## 视觉参考
@@ -25,7 +25,7 @@ PhysBooth 让研究者把自己的 Agent 接入一个可控的摄影环境。Age
 | 01 | **Build agents that photograph.** | 同一次拍摄从空场、人物落位、取景、布光到成片。首屏直接提供 Explore scenes 和 Get started。 |
 | 02 | **One scene. Four decisions.** | 访客自行切换人物、构图、灯光和曝光，比较每次干预的效果。随后展示一次 Agent 回放。 |
 | 03 | **Beyond viewpoint selection.** | 在看过实拍模拟效果后，用简短表格说明各研究环境能控制什么。 |
-| 04 | **Explore 34 scenes.** | 以少量代表图进入现有全景浏览器。支持的场景展示昼夜切换和不同起始机位。 |
+| 04 | **Explore 50 scenes.** | 以少量代表图进入现有全景浏览器。支持的场景展示昼夜切换和不同起始机位。 |
 | 05 | **From light to photograph.** | 用测光、快门、噪声、闪光同步和传感器处理示例解释画面为何改变。 |
 | 06 | **Bring your own planner.** | 展示一个短小可运行的 SDK 例子及对应成片，进入 Quick start、Task presets 和 API reference。 |
 
@@ -55,7 +55,7 @@ PhysBooth 让研究者把自己的 Agent 接入一个可控的摄影环境。Age
 | --- | --- | --- |
 | 摄影参数 | [相机素材](../website/assets/camera/)与 Record Shop 的 16、17 号图 | 保留已有分隔滑块。展示光圈、快门、ISO 的离散样例，标明实际联动的参数。光圈对照为 55 mm、无人物。 |
 | 运动与噪声 | Hong Kong 车流、Amusement Park 售票亭 | 两组同时改变快门和 ISO。分别说明场景运动及噪声设置，避免标为单独改变 ISO 的实验。 |
-| 创意曝光 | Boutique 的 `burst-clean`、`burst-zoom`、`burst-flash` 三张图 | 按固定 35 mm、26→35 mm、相同变焦加后帘闪光依次展示。后两帧可单独看闪光效果。当前素材为临时小图。 |
+| 创意曝光 | Boutique Street 的 `burst-clean`、`burst-zoom`、`burst-flash` 三张图 | 按固定 35 mm、26→35 mm、相同变焦加后帘闪光依次展示。后两帧可单独看闪光效果。当前素材为临时小图。 |
 | 互动布光 | [灯具示例](../website/assets/reference/lighting/)与已有照度对照 | 首版展示现有灯位或预设。连续拖动灯位需补拍固定机位、姿势、曝光下的一组角度。切换到最近的实际采样角度并显示角度值。 |
 | 场景与文档 | [全景目录](../website/panoramas/index.json)、取景器手册、任务与动作参考 | 首页只加载封面，进入浏览器后再加载全景。场景数和可用机位从目录核对。 |
 
@@ -68,7 +68,7 @@ PhysBooth 让研究者把自己的 Agent 接入一个可控的摄影环境。Age
 | 维度 | [EZCAM-Bench](https://arxiv.org/abs/2611.40699) | [VPhotoBench / PhotoFlow](https://github.com/Visionary-Laboratory/PhotoFlow) | [PhysBooth](../README.md) |
 | --- | --- | --- | --- |
 | 研究任务 | 从连续相机运动中寻找更好的视角 | 按语言意图搜索可执行相机配置 | 在任务权限下联合或分别控制人物、相机与灯光 |
-| 环境 | 49 个 3DGS 场景 | 47 个 Blender 场景，141 项任务 | 34 个 Blender 场景，Cycles 渲染 |
+| 环境 | 49 个 3DGS 场景 | 47 个 Blender 场景，141 项任务 | 50 个 Blender 场景，Cycles 渲染 |
 | 代表性能力 | 六自由度闭环控制、连续路径碰撞检查、统一步数预算 | 机位、注视目标、焦距、光圈、画幅比例 | 人物摆姿、主动测光、摄影布光、闪光同步、曝光期间的运动与传感器模拟 |
 
 发布前核对 [EZCAM 仓库](https://github.com/SHAILAB-IPEC/EZCAM)、[PhotoFlow 论文](https://arxiv.org/abs/2605.23771)、本地 SDK 版本与实际权限，记录核对日期。EZCAM 的真实无人机迁移属于策略实验，和基准内置功能分开描述。区分 VPhotoBench 的任务定义与 PhotoFlow 的搜索参数。

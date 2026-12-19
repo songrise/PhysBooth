@@ -1,7 +1,0 @@
-{
-  "version": 1,
-  "id": "corridor",
-  "initial_viewports": {
-    "default": "MainCamera"
-  }
-}

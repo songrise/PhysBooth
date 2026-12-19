@@ -1,6 +1,6 @@
 <!-- status: ready -->
 
-Metering the head in a backlit portrait reveals more facial detail but can clip highlights in the street.
+The bright Orsay clock fills much of the frame. Matrix metering leaves the face in shadow. Meter the head instead and compare the detail in the face with the view through the clock.
 
 {{comparison}}
 

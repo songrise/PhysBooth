@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "minimalist_lounge",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

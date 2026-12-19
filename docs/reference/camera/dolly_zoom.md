@@ -5,7 +5,7 @@ Change background perspective while keeping the subject roughly the same size.
 
 ## Example
 
-Compare the rooflines behind the subject as the camera moves closer and the lens widens. The chest is the size reference in both photographs.
+In DUMBO, compare the width of the Manhattan Bridge tower with the subject’s shoulders. Move closer and zoom out from 76 to 32 mm. The subject stays about the same size while the bridge appears smaller.
 
 {{comparison}}
 

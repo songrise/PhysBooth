@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "school_corridor",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

@@ -1,35 +1,51 @@
 scene_id,display_name,blend_filename,file_bytes,same_name_collision_json,credits_dir_present,historical_config_review,release_status
-victoria,Victoria,victoria.blend,537066656,victoria.json,0,,unreviewed
-minimalist,Minimalist,minimalist.blend,156733295,minimalist.json,0,,unreviewed
-bedroom,Bedroom,bedroom.blend,1117804432,bedroom.json,1,,unreviewed
-attic,Attic,attic.blend,659315085,attic.json,0,,unreviewed
-stairs,Stairs,stairs.blend,32850344,stairs.json,0,,unreviewed
-bakery,Bakery,bakery.blend,415104305,bakery.json,0,cross-scene rules,unreviewed
-afterhours,Afterhours,afterhours.blend,32424475,,1,,unreviewed
+victorian_parlor,Victorian Parlor,victorian_parlor.blend,537066656,victorian_parlor.json,0,,unreviewed
+minimalist_lounge,Minimalist Lounge,minimalist_lounge.blend,156733295,minimalist_lounge.json,0,,unreviewed
+rainy_bedroom,Rainy Bedroom,rainy_bedroom.blend,1117804432,rainy_bedroom.json,1,,unreviewed
+attic_art_studio,Attic Art Studio,attic_art_studio.blend,659315085,attic_art_studio.json,0,,unreviewed
+curved_staircase,Curved Staircase,curved_staircase.blend,32850344,curved_staircase.json,0,,unreviewed
+bakery_cafe,Bakery Cafe,bakery_cafe.blend,415104305,bakery_cafe.json,0,cross-scene rules,unreviewed
+afterhours_bar,Afterhours Bar,afterhours_bar.blend,32424475,,1,,unreviewed
 record_shop,Record Shop,record_shop.blend,102167474,record_shop.json,0,,unreviewed
-gym,Gym,gym.blend,58621749,gym.json,0,,unreviewed
+modern_gym,Modern Gym,modern_gym.blend,58621749,modern_gym.json,0,,unreviewed
 american_classroom,American Classroom,american_classroom.blend,105006305,american_classroom.json,0,camera spelling,unreviewed
-corridor,Corridor,corridor.blend,401310904,,0,,unreviewed
-brutalist,Brutalist,brutalist.blend,22584464,brutalist.json,1,,unreviewed
+school_corridor,School Corridor,school_corridor.blend,401310904,,0,,unreviewed
+brutalist_hall,Brutalist Hall,brutalist_hall.blend,22584464,brutalist_hall.json,1,,unreviewed
 tokyo_church,Tokyo Church,tokyo_church.blend,218975730,tokyo_church.json,1,,unreviewed
-renaissance,Renaissance,renaissance.blend,43234605,renaissance.json,0,,unreviewed
-yearbook,Yearbook,yearbook.blend,34242540,yearbook.json,0,,unreviewed
+renaissance_gallery,Renaissance Gallery,renaissance_gallery.blend,43234605,renaissance_gallery.json,0,,unreviewed
+yearbook_studio,Yearbook Studio,yearbook_studio.blend,34242540,yearbook_studio.json,0,,unreviewed
 hong_kong,Hong Kong,hong_kong.blend,523360364,hong_kong.json,1,cross-scene rules,unreviewed
-japanese,Japanese,japanese.blend,886003240,japanese.json,0,cross-scene rules,unreviewed
+kyoto_pagoda_street,Kyoto Pagoda Street,kyoto_pagoda_street.blend,886003240,kyoto_pagoda_street.json,0,cross-scene rules,unreviewed
 chinese_street,Chinese Street,chinese_street.blend,653797463,chinese_street.json,0,,unreviewed
 rainy_alley,Rainy Alley,rainy_alley.blend,684595691,rainy_alley.json,0,,unreviewed
-bookstore,Bookstore,bookstore.blend,667296835,bookstore.json,1,,unreviewed
-boutique,Boutique,boutique.blend,110120106,boutique.json,0,,unreviewed
-pisa,Pisa,pisa.blend,138515065,pisa.json,0,,unreviewed
-westminster,Westminster,westminster.blend,490393816,westminster.json,1,,unreviewed
+corner_bookstore,Corner Bookstore,corner_bookstore.blend,668171162,corner_bookstore.json,1,,unreviewed
+boutique_street,Boutique Street,boutique_street.blend,110120106,boutique_street.json,0,,unreviewed
+pisa_tower_square,Pisa Tower Square,pisa_tower_square.blend,138515065,pisa_tower_square.json,0,,unreviewed
+westminster_street,Westminster Street,westminster_street.blend,490393816,westminster_street.json,1,,unreviewed
 hachiko_shibuya,Hachiko Shibuya,hachiko_shibuya.blend,313805610,,1,,unreviewed
-beforeshutter_arena,BeforeShutter Arena,beforeshutter_arena.blend,252888504,beforeshutter_arena.json,1,,unreviewed
+beforeshutter_arena,BeforeShutter Arena,beforeshutter_arena.blend,253366663,,1,,unreviewed
 garden_gate,Garden Gate,garden_gate.blend,130042900,garden_gate.json,0,,unreviewed
 amusement_park,Amusement Park,amusement_park.blend,84971344,amusement_park.json,0,cross-scene rules,unreviewed
-bamboo,Bamboo,bamboo.blend,889378859,bamboo.json,0,,unreviewed
-windmills,Windmills,windmills.blend,428660710,windmills.json,1,,unreviewed
-fisherman,Fisherman,fisherman.blend,1233185654,fisherman.json,0,,unreviewed
+bamboo_grove,Bamboo Grove,bamboo_grove.blend,889378859,bamboo_grove.json,0,,unreviewed
+dutch_windmills,Dutch Windmills,dutch_windmills.blend,428660710,dutch_windmills.json,1,,unreviewed
+lakeside_cabin,Lakeside Cabin,lakeside_cabin.blend,1233185654,lakeside_cabin.json,0,,unreviewed
 tree_walk,Tree Walk,tree_walk.blend,953072997,tree_walk.json,0,,unreviewed
 violet_car,Violet Car,violet_car.blend,180676556,violet_car.json,0,,unreviewed
-metro,Metro,metro.blend,155339034,metro.json,0,,unreviewed
+metro_concourse,Metro Concourse,metro_concourse.blend,155933155,metro_concourse.json,0,,unreviewed
 cable_car,Cable Car,cable_car.blend,89035040,cable_car.json,0,,unreviewed
+alpine_village,Alpine Village,alpine_village.blend,126016343,alpine_village.json,0,,unreviewed
+aquarium_gallery,Aquarium Gallery,aquarium_gallery.blend,54892934,aquarium_gallery.json,0,,unreviewed
+clay_tennis_club,Clay Tennis Club,clay_tennis_club.blend,70623737,clay_tennis_club.json,0,,unreviewed
+cloud_gate,Cloud Gate,cloud_gate.blend,83074540,cloud_gate.json,0,,unreviewed
+dover_white_cliffs,Dover White Cliffs,dover_white_cliffs.blend,114502256,dover_white_cliffs.json,0,,unreviewed
+dumbo_bridge_view,DUMBO Bridge View,dumbo_bridge_view.blend,50993232,dumbo_bridge_view.json,0,,unreviewed
+eiffel_tower,Eiffel Tower,eiffel_tower.blend,68507277,eiffel_tower.json,0,,unreviewed
+mediterranean_beach,Mediterranean Beach,mediterranean_beach.blend,182193265,mediterranean_beach.json,0,,unreviewed
+mirror_gallery,Mirror Gallery,mirror_gallery.blend,4771475,mirror_gallery.json,0,,unreviewed
+moroccan_riad,Moroccan Riad,moroccan_riad.blend,36969887,moroccan_riad.json,0,,unreviewed
+neon_convenience_store,Neon Convenience Store,neon_convenience_store.blend,48381486,neon_convenience_store.json,0,,unreviewed
+orsay_clock,Orsay Clock,orsay_clock.blend,14451192,orsay_clock.json,0,,unreviewed
+stained_glass_cathedral,Stained Glass Cathedral,stained_glass_cathedral.blend,13151306,stained_glass_cathedral.json,0,,unreviewed
+subway_platform,Subway Platform,subway_platform.blend,21014428,subway_platform.json,0,,unreviewed
+vintage_natatorium,Vintage Natatorium,vintage_natatorium.blend,25752029,vintage_natatorium.json,0,,unreviewed
+vintage_theatre,Vintage Theatre,vintage_theatre.blend,18702906,vintage_theatre.json,0,,unreviewed

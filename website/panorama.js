@@ -12,17 +12,20 @@
   const compact = matchMedia('(max-width:900px),(max-height:540px)');
   const rad = Math.PI / 180;
   const directions = ['front','right','back','left','up','down'];
-  const titles = {beforeshutter_arena:'BeforeShutter Arena', hachiko_shibuya:'Hachiko Shibuya'};
+  const titles = {dumbo_bridge_view:'DUMBO Bridge View', beforeshutter_arena:'BeforeShutter Arena', hachiko_shibuya:'Hachiko Shibuya'};
   const label = key => titles[key] || key.replaceAll('_',' ').replace(/\b\w/g, c => c.toUpperCase());
   const clamp = (x, lo, hi) => Math.max(lo,Math.min(hi,x));
-  const folder = (id, time, view) => 'panoramas/' + [id,time,view].join('/') + '/';
+  // The Pages build points both viewers at the same static asset origin.
+  const root = document.currentScript.dataset.panoramaRoot || 'panoramas/';
+  window.panoramaRoot = root;
+  const folder = (id, time, view) => root + [id,time,view].join('/') + '/';
   const versionTag = start => start.revision ? '?v=' + start.revision : '';
   let catalog, current, active = false, indexRequest, pending, frame, timer;
   let yaw, pitch, fov, focal, zoom, rotation;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const pointers = new Map();
   // Share decoded JPEGs across viewpoints, including quick day/night switches.
-  // A full tile is 1 MiB. Bound retained pixels independently of HTTP caching.
+  // A 768px HD tile is 2.25 MiB. Bound retained pixels independently of HTTP caching.
   const cache = new Map();
   const cacheLimit = (compact.matches || navigator.deviceMemory <= 4 ? 32 : 64)*1024*1024;
   let cacheBytes = 0, motionPixels = 440000, renderTime = 0, motionFrames = 0;
@@ -188,8 +191,10 @@
     const cube = current = {id,time,view,path,world,start,faces:{}, needed:new Set(),
       baseLoading:new Set(),controller:new AbortController(),loading:new Map(),jobs:[],nextLoad:0};
     cube.top = [6,8].includes(start.maxTiles) ? start.maxTiles : 4;
-    // Use a common subdivision so 4×4 and 6×6 tile edges both align.
-    cube.grid = cube.top === 6 ? 12 : cube.top;
+    // Local 6×6 tiles and standard 4×4 tiles align on a 12-cell grid.
+    // Packed HD has the same resolution with just four tiles per edge.
+    cube.packed = start.hdTileSize === cube.top * 128 && cube.top > 4;
+    cube.grid = cube.packed ? 4 : cube.top === 6 ? 12 : cube.top;
     cube.levels = cube.top > 4 ? [1,2,4,cube.top] : [1,2,4];
     for (const face of directions) {
       const url = baseURL(cube,face);
@@ -272,8 +277,13 @@
     return focal > 710 ? 4 : focal > 350 ? 2 : 1;
   }
 
+  function tileCount(n) {
+    return current.packed && n === current.top ? 4 : n;
+  }
+
   function tileURL(face,n,x,y) {
-    return current.path + [face,n,x,y].join('-') + '.jpg' + versionTag(current.start);
+    const tag = tileCount(n) === n ? n : 'hd';
+    return current.path + [face,tag,x,y].join('-') + '.jpg' + versionTag(current.start);
   }
 
   // Interpolate between adjacent samples at rest, including along tile borders.
@@ -287,11 +297,11 @@
   function faceMap(face) {
     const {grid,levels,faces} = current;
     const map = Array.from({length:grid*grid}, () => ({
-      data:faces[face], url:null, scale:1/(2*grid), mask:255, distance:Infinity
+      data:faces[face], url:null, scale:1/(2*grid), size:256, distance:Infinity
     }));
     for (const n of levels) {
-      const span = grid/n;
-      for (let y=0; y<n; y++) for (let x=0; x<n; x++) {
+      const count = tileCount(n), span = grid/count;
+      for (let y=0; y<count; y++) for (let x=0; x<count; x++) {
         const url = tileURL(face,n,x,y);
         const data = cache.get(url);
         if (!data) continue;
@@ -300,7 +310,7 @@
           cell.data = data;
           cell.url = url;
           cell.scale = n/grid;
-          cell.mask = 511;
+          cell.size = n*512/count;
         }
       }
     }
@@ -308,8 +318,8 @@
   }
 
   function sample(map,grid,x,y) {
-    const {data,scale,mask} = map[(y>>9)*grid+(x>>9)];
-    return data[((y*scale)&mask)*(mask+1)+((x*scale)&mask)];
+    const {data,scale,size} = map[(y>>9)*grid+(x>>9)];
+    return data[((y*scale|0)%size)*size+((x*scale|0)%size)];
   }
 
   // The homepage and full viewer use identical bearings and tile orientation.
@@ -343,18 +353,17 @@
         const ty = clamp((1+v/depth)*edge/2,0,edge-.001);
         const cell = map[(ty>>9)*grid+(tx>>9)];
         if (collect) cell.distance = Math.min(cell.distance,dx*dx+dy*dy);
-        const {data,scale,mask} = cell;
-        const rowSize = mask+1;
+        const {data,scale,size:rowSize} = cell;
         if (moving) {
-          output[index++] = data[((ty*scale)&mask)*rowSize+((tx*scale)&mask)];
+          output[index++] = data[((ty*scale|0)%rowSize)*rowSize+((tx*scale|0)%rowSize)];
         } else {
           // Bilinear weights in the selected tile's native pixel coordinates.
           const last = edge*scale-1;
           const px = clamp(tx*scale-.5,0,last), py = clamp(ty*scale-.5,0,last);
           const x0 = px|0, y0 = py|0;
           const fx = ((px-x0)*256)|0, fy = ((py-y0)*256)|0;
-          const col = x0&mask, line = y0&mask;
-          if (col < mask && line < mask) {
+          const col = x0%rowSize, line = y0%rowSize;
+          if (col+1 < rowSize && line+1 < rowSize) {
             const i = line*rowSize+col;
             output[index++] = mix(mix(data[i],data[i+1],fx),mix(data[i+rowSize],data[i+rowSize+1],fx),fy);
           } else {
@@ -376,7 +385,7 @@
       Array.from({length:grid*grid},async (_,i) => {
         const file = [face,grid,i%grid,Math.floor(i/grid)].join('-')+'.jpg';
         const data = await loadPixels(path+file+versionTag(start),signal);
-        return {data,scale:1,mask:511};
+        return {data,scale:1,size:512};
       })
     )));
     let buffer,output;
@@ -441,7 +450,7 @@
 
   // Only request uncovered cells that actually contributed to the viewport.
   function requestVisible(maps) {
-    const grid = current.grid, n = level(), span = grid/n;
+    const grid = current.grid, n = level(), span = grid/tileCount(n);
     const jobs = new Map();
     for (const [face,map] of maps.entries()) {
       if (!map) continue;
@@ -709,7 +718,7 @@
       indexRequest = new AbortController();
       const {signal} = indexRequest;
       try {
-        const response = await fetch('panoramas/index.json', {cache:'no-cache',signal});
+        const response = await fetch(root+'index.json', {cache:'no-cache',signal});
         if (!response.ok) throw Error(response.status);
         const data = await response.json();
         if (signal.aborted) return;
@@ -720,7 +729,24 @@
         return;
       }
     }
-    if (scene && Object.hasOwn(catalog, scene)) {
+    if (scene && !Object.hasOwn(catalog, scene)) {
+      // An obsolete bookmark must never open an unrelated scene.
+      stopLoading();
+      current = null;
+      pending = false;
+      eye.replaceChildren();
+      links.replaceChildren();
+      views.replaceChildren();
+      lighting.hidden = true;
+      for (const b of list.children) b.setAttribute('aria-pressed', 'false');
+      find('#tour-name').textContent = '';
+      find('#tour-code').textContent = '';
+      find('#tour-hint').textContent = '';
+      message.textContent = 'Scene unavailable. Choose a scene from the list.';
+      panel(true);
+      return;
+    }
+    if (scene) {
       if (compact.matches) panel(false);
       const info = catalog[scene];
       const preview = document.getElementById('open-view');

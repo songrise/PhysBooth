@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "dover_white_cliffs",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "default_support_xyz": {
+    "MainCamera": [
+      0,
+      0,
+      0
+    ]
+  }
+}

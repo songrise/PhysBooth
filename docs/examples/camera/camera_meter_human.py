@@ -1,6 +1,6 @@
 env.actor.set_pose({"yaw_deg": -20, "joints": {"head": [0, 15, 2]}})
 cam = env.camera
-cam.zoom(65)
+cam.zoom(95)
 cam.look_at("head", (0.38, 0.62))
 env.actor.look_at_camera()
 cam.set_mode("A")

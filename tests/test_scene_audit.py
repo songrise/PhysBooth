@@ -65,21 +65,21 @@ class SceneEvidence(TestCase):
 
     def test_missing_and_wrong_scene(self):
         with redirect_stdout(StringIO()):
-            stats = summary(self.out, ["attic"])
+            stats = summary(self.out, ["attic_art_studio"])
         self.assertEqual(stats["gate"], "FAIL")
-        p = self.dst / "attic.json"
+        p = self.dst / "attic_art_studio.json"
         p.write_text(json.dumps(dict(scene="studio", status="pass", issues={})))
         with self.assertRaises(ValueError):
-            read(p, "attic")
+            read(p, "attic_art_studio")
         self.assertTrue((self.dst / "selection-REPORT.md").exists())
         self.assertFalse((self.dst / "REPORT.md").exists())
 
     def test_metadata_invalidates_cache(self):
         src = self.out / "scenes" / "manifests"
         src.mkdir(parents=True)
-        first = signature(self.out, "attic", self.out / "blender")
-        (src / "attic.json").write_text("{}")
-        self.assertNotEqual(first, signature(self.out, "attic", self.out / "blender"))
+        first = signature(self.out, "attic_art_studio", self.out / "blender")
+        (src / "attic_art_studio.json").write_text("{}")
+        self.assertNotEqual(first, signature(self.out, "attic_art_studio", self.out / "blender"))
 
     def test_scene_status_propagates_to_release(self):
         job = cases("baseline")[0]

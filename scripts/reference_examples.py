@@ -3,21 +3,20 @@ from textwrap import indent
 
 PIANO = dict(scene="record_shop", initial_viewport="piano_corner",
              lighting_condition="night", actor="XBot", initial_placement="standing")
-PORTRAIT = dict(scene="amusement_park", lighting_condition="night",
+PORTRAIT = dict(scene="neon_convenience_store",
                 actor="lexy_cardigan_oot_sleek_bob",
                 equipment={"filters": ["white_mist"], "lights": [{"id": "key", "type": "area"}]})
 STREET = dict(scene="hong_kong", lighting_condition="night", actor=None, motion_blur=True)
-CLASSROOM = dict(scene="american_classroom", lighting_condition="day", actor=None)
 
 G9 = dict(actor=PORTRAIT["actor"], initial_placement="standing")
-LANE = dict(scene="japanese", lighting_condition="day", **G9)
+LANE = dict(scene="kyoto_pagoda_street", lighting_condition="day", **G9)
 WINDOW = dict(scene="record_shop", lighting_condition="day", **G9)
 
 # Keys match docs/examples/<group>/<action>.py and the corresponding JPG pairs.
 COMPARISONS = {
     "checkpoints/save_state": (dict(scene="record_shop", lighting_condition="day", actor=None),
                                "From start · 20° left", "From start · 20° right"),
-    "camera/dolly_zoom": (LANE, "76 mm", "32 mm · moved closer"),
+    "camera/dolly_zoom": (dict(scene="dumbo_bridge_view", **G9), "76 mm", "32 mm · moved closer"),
     "camera/rule_of_thirds": (LANE, "Centred", "Upper left"),
     "camera/place_spherical": (LANE, "Front · 0°", "Subject’s left · 35°"),
     "camera/camera_meter_spot": (WINDOW, "Matrix · whole frame", "Spot · face"),
@@ -30,22 +29,25 @@ COMPARISONS = {
     "actor/set_pose": (PIANO, "Standing", "Playing the piano"),
     "camera/focus_uv": (dict(scene="record_shop", lighting_condition="day", actor=None),
                         "Headphones · 0.69 m", "Piano · 9.10 m"),
-    "camera/set_ae_lock": (CLASSROOM, "Window exposure locked", "Meter again"),
-    "camera/set_nd_filter": (dict(CLASSROOM, equipment={"filters": ["nd"]}),
-                             "No filter · 1/4 s", "3-stop ND · 1/4 s"),
+    "camera/set_ae_lock": (dict(scene="stained_glass_cathedral", actor=None),
+                           "Window exposure locked", "Meter again"),
+    "camera/set_nd_filter": (dict(scene="westminster_street", actor=None, motion_blur=True,
+                                  equipment={"filters": ["nd"]}),
+                             "No filter · 1/125 s", "5-stop ND · 1/4 s"),
     "camera/orbit": (LANE, "Starting view", "30° right"),
     "camera/set_aperture": (WINDOW, "f/1.4", "f/8"),
-    "camera/camera_meter_human": (WINDOW, "Matrix metering", "Meter the head"),
+    "camera/camera_meter_human": (dict(scene="orsay_clock", **G9), "Matrix metering", "Meter the head"),
     "actor/set_subject_gaze_to_camera": (dict(scene="studio", **G9), "Initial gaze", "Gaze at camera"),
-    "camera/set_exposure_motion": (dict(scene="boutique", lighting_condition="night", **G9),
+    "camera/set_exposure_motion": (dict(scene="boutique_street", lighting_condition="night", **G9),
                                    "Flash off", "Rear sync · 1/16"),
     "camera/set_camera_flash": (dict(STREET, **G9),
                                 "Ambient only", "Fill flash · 1/32"),
     "lighting/set_light": (PIANO, "Ambient light", "35 W key light"),
-    "camera/set_shutter_speed": (STREET, "1/125 s · ISO 3200", "1/4 s · ISO 100"),
+    "camera/set_shutter_speed": (dict(scene="subway_platform", actor=None, motion_blur=True),
+                                 "1/125 s · ISO 3200", "1/4 s · ISO 100"),
     "camera/set_diffusion_filter": (
         PORTRAIT, "Bare lens", "White mist · 1"),
-    "camera/set_white_balance": (CLASSROOM, "3500 K", "7500 K"),
+    "camera/set_white_balance": (dict(scene="moroccan_riad", lighting_condition="night", actor=None), "3500 K", "7500 K"),
 }
 
 

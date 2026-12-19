@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "corner_bookstore",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

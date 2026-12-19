@@ -33,12 +33,12 @@ Navigation uses `#ref-session/initial_viewport` for a parameter and `#ref-task/p
 ## Scene tours
 
 Open [Scene](http://127.0.0.1:6896/#scene) to explore the pre-rendered panoramas.
-Browse 34 scenes, 48 named starting views and 61 panoramas across 44 lighting presets.
-Cycles renders each panorama at 9216 × 4608 with adaptive sampling capped at 96 samples per pixel.
+The 50 scenes have 66 named starting views and 82 panoramas across 62 lighting presets.
+Cycles renders each panorama at 9216 × 4608 with 128 samples per pixel, adaptive sampling disabled and a total bounce limit of at least 10.
 Choose a scene by name or search by SDK ID. Use the viewpoint buttons to
 visit other camera locations. For scenes with two lighting conditions, the
 sun and moon controls preserve the current direction and zoom. The scene panel also links to the SDK stills gallery.
-Seven scenes use [motion blur](../scripts/panorama/motion_shutters.json) from the
+Eleven scenes use [motion blur](../scripts/panorama/motion_shutters.json) from the
 original animations. The viewer loads visible JPEG faces first, then fills in
 other directions. When you zoom in, it requests the highest-resolution tiles
 from a 6 × 6 grid on each visible cube face. Use the viewer with a static server, including GitHub Pages.
@@ -68,7 +68,7 @@ Home shares the Camera Manual’s aperture, shutter speed, ISO, ND and rear-sync
 
 ### Earlier crops in `assets/camera/`
 
-The earlier Boutique zoom burst uses three SDK night captures at f/4, 1/8 s and ISO 100. Replace the three burst-*.jpg files together. The fixed shot uses 35 mm. Both zoom shots run from 26 to 35 mm, with 1/32 rear-curtain flash on the last shot only. Each uses a 424 × 318 crop at (28, 1) from 480 × 320.
+The earlier Boutique Street zoom burst uses three SDK night captures at f/4, 1/8 s and ISO 100. Replace the three burst-*.jpg files together. The fixed shot uses 35 mm. Both zoom shots run from 26 to 35 mm, with 1/32 rear-curtain flash on the last shot only. Each uses a 424 × 318 crop at (28, 1) from 480 × 320.
 
 The earlier traffic and ticket booth examples use matched crops of PhysBooth SDK night captures. Both use the full-frame profile (Sony A7 calibration), f/4, fixed viewpoint, no flash and no handheld shake. Shutter and ISO compensate to within 0.035 EV.
 
@@ -86,7 +86,7 @@ The ticket booth comparison illustrates the combined effect of photon exposure a
 - The chapter links and the scroll transitions use native browser APIs. Enable reduced motion in your system settings to disable transitions.
 - The quick start shows XBot rendered with SDK 0.3.0 on CPU at 800 px with draft presets. Place the licensed XBot.blend in $PHYSBOOTH_ASSETS/human/ to reproduce it. The SDK and Blender run on the user's machine.
 - The API reference includes common calls and a searchable action catalog. Tasks lists the ten task presets.
-- The Home scene strip and Gallery share 16 actor-free SDK previews from the default viewpoints of eight paired scenes. The rounded exposure readouts in readings.js come from their capture metadata.
+- The Home scene strip uses the default panorama thumbnails for ten day/night scenes. The 16 actor-free SDK previews cover eight paired scenes. The rounded exposure readouts in readings.js come from their capture metadata.
 - Inter, Source Serif 4 and a Latin subset of DejaVu Sans Mono are bundled with their licenses in fonts/.
 
 Before public release, check the distribution permissions for XBot imagery and the scene previews and replace the repository links if the SDK remains private.

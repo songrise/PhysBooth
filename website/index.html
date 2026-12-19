@@ -13,12 +13,12 @@
   <style>.start-tour #home{display:none}</style>
   <link rel="stylesheet" href="site.css?v=compactTable1">
   <link rel="stylesheet" href="panorama.css?v=spin1">
-  <script defer src="readings.js"></script>
-  <script defer src="panorama.js?v=spin1"></script>
+  <script defer src="readings.js?v=sceneNames1"></script>
+  <script defer src="panorama.js?v=pano50hd1"></script>
   <link rel="stylesheet" href="docs.css?v=motion1">
   <script defer src="docs.js?v=motion1"></script>
-  <script defer src="site.js?v=autoReplay1"></script>
-  <script defer src="home.js?v=autoReplay1"></script>
+  <script defer src="site.js?v=micStudy1"></script>
+  <script defer src="home.js?v=pano50hd1"></script>
   <script defer src="optics.js?v=pinch85"></script>
 </head>
 <body>
@@ -61,14 +61,14 @@
         <div class="kicker">Research infrastructure</div>
         <h1>PhysBooth</h1>
         <p class="tagline">A simulation environment for<br><em>agentic photography.</em></p>
-        <p class="lead">Your agent controls pose, framing and light. PhysBooth combines measured lens and sensor data with a simulated ISP for <a href="#home/imaging">physically based imaging</a>.</p>
+        <p class="lead">Give your agent a viewfinder. Let it pose the subject, frame the shot and adjust the light before it takes a photo.</p>
         <div class="actions">
           <a class="cta" href="#docs">Get Started <svg><use href="#arrow"/></svg></a>
-          <a class="secondary" href="#controls">Try the controls</a>
+          <a class="secondary" href="#scene">Explore Scenes</a>
         </div>
       </div>
       <div class="facts">
-        <a href="#scene"><svg><use href="#layers"/></svg><span><strong>36</strong>3D Scenes</span></a>
+        <a href="#scene"><svg><use href="#layers"/></svg><span><strong>50</strong>3D Scenes</span></a>
         <a href="#tasks"><svg><use href="#task"/></svg><span><strong>10</strong>Task Presets</span></a>
         <a href="#ref-session"><svg><use href="#code"/></svg><span><b>Python SDK</b>Camera &amp; lights</span></a>
         <a href="#docs"><svg><use href="#cube"/></svg><span><b>Extensible</b>Scenes &amp; tasks</span></a>
@@ -89,7 +89,7 @@
         <section id="controls">
           <div data-reveal>
             <h2><small>01</small>One scene. Four decisions.</h2>
-            <p>Start on the balcony and move down to the stage for a concert portrait. Play the shoot or toggle each decision.</p>
+            <p>Start on the balcony. Photograph the singer, or switch off subject staging for a close-up of the microphone.</p>
           </div>
           <div class="workbench">
             <figure class="shoot">
@@ -130,12 +130,12 @@
                 <button role="switch" aria-checked="true" data-field="exposure">Exposure</button>
                 <div><button id="reset-controls">Reset</button><button id="enable-controls">Select all</button></div>
               </div>
-              <p class="fineprint">Theatre · Pre-rendered study</p>
+              <p class="fineprint">Vintage Theatre · Pre-rendered study</p>
             </div>
           </div>
           <details class="settings" data-reveal>
             <summary>Python task configuration</summary>
-            <p>These pre-rendered examples illustrate possible actions. The code sets permissions for your planner. Requires the Theatre expansion scene and XBot.</p>
+            <p>These pre-rendered examples illustrate possible actions. The code sets permissions for your planner. Use the Vintage Theatre scene. Only the portrait examples need XBot.</p>
             <pre><code id="permissions"></code></pre>
           </details>
           <a class="inline" href="#tasks">Explore all 10 task presets <svg><use href="#arrow"/></svg></a>
@@ -321,8 +321,8 @@
             <figure id="sample-set_exposure_motion" hidden>
               <div class="study-frame">
                 <div class="comparison" style="aspect-ratio:1728/1152">
-                  <img loading="lazy" width="1728" height="1152" src="assets/studio/flash-1.jpg?v=isp1219" alt="Boutique · Rear sync · 1/16">
-                  <img loading="lazy" width="1728" height="1152" src="assets/studio/flash-0.jpg?v=isp1219" alt="Boutique · Flash off">
+                  <img loading="lazy" width="1728" height="1152" src="assets/studio/flash-1.jpg?v=isp1219" alt="Boutique Street · Rear sync · 1/16">
+                  <img loading="lazy" width="1728" height="1152" src="assets/studio/flash-0.jpg?v=isp1219" alt="Boutique Street · Flash off">
                   <span class="divider" aria-hidden="true"></span>
                   <button class="enlarge" type="button" aria-label="Enlarge Flash comparison" aria-haspopup="dialog"></button>
                   <input type="range" min="0" max="100" value="40" aria-label="Flash off on the left, Rear sync · 1/16 on the right">
@@ -330,7 +330,7 @@
                 <div class="values"><span>Flash off</span><span>Rear sync · 1/16</span></div>
               </div>
               <figcaption>
-                <span class="eyebrow">Boutique</span>
+                <span class="eyebrow">Boutique Street</span>
                 <h3>Freeze the last instant</h3>
                 <p>Zoom from 40 to 52 mm in 1/8 s. A flash just before the shutter closes freezes the fingers against the light trails.</p>
                 <a href="#manual-flash/burst" class="inline">Camera manual <svg><use href="#arrow"/></svg></a>
@@ -669,12 +669,12 @@
         </section>
         <section id="scenes">
           <div data-reveal>
-            <h2><small>06</small>36 scenes to explore.</h2>
+            <h2><small>06</small>50 scenes to explore.</h2>
             <p>Drag to look around. Change the time of day or follow a marker to another camera position.</p>
           </div>
           <div data-reveal>
             <div class="contact-head">
-              <span>51 starting views &nbsp; / &nbsp; 67 panoramas</span>
+              <span id="tour-totals">66 starting views &nbsp; / &nbsp; 82 panoramas</span>
               <div class="segments" role="group" aria-label="Time of day">
                 <button type="button" aria-pressed="true" aria-label="Day" title="Day">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -829,11 +829,11 @@ plan = json.loads(Path(<i>"subway.json"</i>).read_text())
       <div class="book">
         <a href="#manual" class="cover">
           <div class="cover-art finder-art" aria-hidden="true">
-            <img loading="lazy" src="assets/reference/camera/set_shutter_speed-after-small.jpg" alt=""
-                 srcset="assets/reference/camera/set_shutter_speed-after-small.jpg 720w, assets/reference/camera/set_shutter_speed-after.jpg 1600w"
+            <img loading="lazy" src="assets/reference/camera/set_shutter_speed-after-small.jpg?v=892fb6101f" alt=""
+                 srcset="assets/reference/camera/set_shutter_speed-after-small.jpg?v=892fb6101f 720w, assets/reference/camera/set_shutter_speed-after.jpg?v=08a7030026 1600w"
                  sizes="auto, (max-width: 720px) 90vw, 42vw">
             <div class="crop-marks"><i></i><i></i><i></i><i></i><b>+</b></div>
-            <span>M &nbsp; 1/4 s &nbsp; f/4 &nbsp; ISO 100 &nbsp; 24 mm</span>
+            <span>M &nbsp; 1/4 s &nbsp; f/2.8 &nbsp; ISO 100 &nbsp; 24 mm</span>
           </div>
           <h2>Camera Manual <svg><use href="#arrow"/></svg></h2>
           <p>Compare framing, exposure, focus and light.</p>
@@ -906,11 +906,11 @@ plan = json.loads(Path(<i>"subway.json"</i>).read_text())
   </section>
   <section id="manual-framing" hidden class="page" data-nav="guides">
     <h1>Frame the subject</h1>
-    <p>Keep an eye on the rooflines behind the subject. They reveal how the camera moved.</p>
+    <p>Watch the buildings behind the subject to see how the camera moved.</p>
     <div class="manual-lab" aria-label="Framing techniques">
       <div data-topic="perspective" data-label="Dolly zoom" data-shot="dolly-zoom" data-split="32">
         <h2>Change the background</h2>
-        <p>Move closer and zoom out from 76 to 32 mm. The subject stays about the same size, but more of the street fits behind them.</p>
+        <p>Move closer and zoom out from 76 to 32 mm. The subject stays about the same size. Compare the width of the bridge tower behind them.</p>
         <p>To crop tighter without changing perspective, <a href="#ref-camera-zoom">zoom from the same spot</a>.</p>
       </div>
       <div data-topic="orbit" data-label="Orbit" data-shot="orbit" data-split="64">
@@ -929,10 +929,10 @@ plan = json.loads(Path(<i>"subway.json"</i>).read_text())
     <h1>Control exposure</h1>
     <p>Start with the effect you want. Two photos can look equally bright and still show very different motion, depth or grain.</p>
     <div class="manual-lab" aria-label="Exposure controls">
-      <div data-topic="shutter" data-label="Shutter" data-shot="set-shutter-speed" data-split="38">
-        <h2>Freeze traffic or leave a trail</h2>
-        <p>At 1/125 s the tail lights stay distinct. At 1/4 s they draw lines across the road. The signs stay sharp because the camera stays still.</p>
-        <p>Both shots use f/4. The longer exposure lets us lower ISO from 3200 to 100.</p>
+      <div data-topic="shutter" data-label="Shutter" data-shot="set-shutter-speed" data-split="73">
+        <h2>Freeze a train or blur its windows</h2>
+        <p>At 1/125 s you can pick out individual train windows. At 1/4 s they blur together. The platform signs stay sharp in both shots.</p>
+        <p>Both shots use f/2.8. The longer exposure lets us lower ISO from 3200 to 100.</p>
       </div>
       <div data-topic="aperture" data-label="Aperture" data-shot="set-aperture" data-split="56">
         <h2>Soften a busy background</h2>
@@ -969,7 +969,7 @@ plan = json.loads(Path(<i>"subway.json"</i>).read_text())
       </div>
       <div data-topic="lock" data-label="AE lock" data-shot="set-ae-lock">
         <h2>Hold a light reading</h2>
-        <p>Meter the window and hold that reading with <b>AEL</b>. The desks stay dark. Release the lock to let the camera meter the classroom again.</p>
+        <p>Meter the round stained-glass window and hold the reading with <b>AEL</b>. Release the lock to meter the whole cathedral. Watch the pews brighten as the window loses detail.</p>
         <p>The amber lock holds the reference even if the metered point leaves the frame.</p>
       </div>
     </div>
@@ -980,18 +980,18 @@ plan = json.loads(Path(<i>"subway.json"</i>).read_text())
     <p>Adjust the color of a scene, reduce incoming light or soften bright edges.</p>
     <div class="manual-lab" aria-label="Color and filter controls">
       <div data-topic="balance" data-label="White balance" data-shot="set-white-balance">
-        <h2>Make daylight warmer</h2>
-        <p>Compare the walls in the same classroom. A higher Kelvin setting warms the image. A lower setting makes it cooler.</p>
+        <h2>Balance warm lantern light</h2>
+        <p>Look at the plaster walls under the lanterns in the riad. A higher Kelvin setting warms the image. A lower setting makes it cooler.</p>
         <p>Choose <b>AWB</b> to estimate white balance for each shot. Fix the temperature for consistent color across a series.</p>
       </div>
-      <div data-topic="nd" data-label="ND" data-shot="set-nd-filter">
-        <h2>Cut the light by three stops</h2>
-        <p>Both photos use <b>1/4 s, f/4 and ISO 100</b> in manual mode. The ND filter lets through one eighth of the light. Look for detail in the sunlit desks and windows.</p>
-        <p>To match the original exposure with the filter on, you could extend the shutter time to 2 s. That longer exposure would <a href="#manual-exposure/shutter">blur moving subjects</a>.</p>
+      <div data-topic="nd" data-label="ND" data-shot="set-nd-filter" data-split="62">
+        <h2>Slow the shutter in daylight</h2>
+        <p>Watch the red bus. A five-stop ND filter lets you slow the shutter from <b>1/125 s to 1/4 s</b> at f/4 and ISO 100. The bus blurs while the clock tower stays sharp and nearly as bright.</p>
+        <p>The filter lets through 1/32 of the light. The <a href="#manual-exposure/shutter">longer shutter time</a> compensates by collecting light for about 32 times as long.</p>
       </div>
-      <div data-topic="mist" data-label="Diffusion" data-shot="set-diffusion-filter" data-split="60">
+      <div data-topic="mist" data-label="Diffusion" data-shot="set-diffusion-filter" data-split="39">
         <h2>Soften highlights</h2>
-        <p>Look at the glow around the carousel lights and the bright edge of the cheek. White mist scatters some of that light into the shadows.</p>
+        <p>Look at the glow around the neon lettering and the highlights on the cheek. White mist spreads light into the surrounding shadows.</p>
         <p>For a subtler effect at the same strength, try black mist.</p>
       </div>
     </div>
@@ -1808,17 +1808,16 @@ with PhysBooth(actor=&quot;XBot&quot;, initial_placement=&quot;standing&quot;, t
 <h1>camera_meter_human</h1>
 <!-- status: ready -->
 
-<p>Metering the head in a backlit portrait reveals more facial detail but can clip highlights in the street.</p>
+<p>The bright Orsay clock fills much of the frame. Matrix metering leaves the face in shadow. Meter the head instead and compare the detail in the face with the view through the clock.</p>
 <p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>before = env.shoot()
 cam.meter_human(&quot;head&quot;, adjust_exposure=True)
 cam.set_ae_lock(True)
-after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/camera_meter_human-before-small.jpg?v=493ec91803" data-full="assets/reference/camera/camera_meter_human-before.jpg?v=6cfce5263c" width="1600" height="1000" srcset="assets/reference/camera/camera_meter_human-before-small.jpg?v=493ec91803 720w, assets/reference/camera/camera_meter_human-before.jpg?v=6cfce5263c 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter human · Matrix metering" loading="lazy"><figcaption>Matrix metering</figcaption></figure><figure><img src="assets/reference/camera/camera_meter_human-after-small.jpg?v=731e94d865" data-full="assets/reference/camera/camera_meter_human-after.jpg?v=57638ef8ef" width="1600" height="1000" srcset="assets/reference/camera/camera_meter_human-after-small.jpg?v=731e94d865 720w, assets/reference/camera/camera_meter_human-after.jpg?v=57638ef8ef 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter human · Meter the head" loading="lazy"><figcaption>Meter the head</figcaption></figure></div>
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/camera_meter_human-before-small.jpg?v=13ce5baadc" data-full="assets/reference/camera/camera_meter_human-before.jpg?v=b4c7c962d5" width="1600" height="1067" srcset="assets/reference/camera/camera_meter_human-before-small.jpg?v=13ce5baadc 720w, assets/reference/camera/camera_meter_human-before.jpg?v=b4c7c962d5 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter human · Matrix metering" loading="lazy"><figcaption>Matrix metering</figcaption></figure><figure><img src="assets/reference/camera/camera_meter_human-after-small.jpg?v=57816d3fd5" data-full="assets/reference/camera/camera_meter_human-after.jpg?v=0af9fe7fc7" width="1600" height="1067" srcset="assets/reference/camera/camera_meter_human-after-small.jpg?v=57816d3fd5 720w, assets/reference/camera/camera_meter_human-after.jpg?v=0af9fe7fc7 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter human · Meter the head" loading="lazy"><figcaption>Meter the head</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;record_shop&#x27;,
-    lighting_condition=&#x27;day&#x27;,
+    scene=&#x27;orsay_clock&#x27;,
     actor=&#x27;your_g9_actor&#x27;,
     initial_placement=&#x27;standing&#x27;,
     width=1600,
@@ -1832,7 +1831,7 @@ with PhysBooth(
     env.reset()
     env.actor.set_pose({&quot;yaw_deg&quot;: -20, &quot;joints&quot;: {&quot;head&quot;: [0, 15, 2]}})
     cam = env.camera
-    cam.zoom(65)
+    cam.zoom(95)
     cam.look_at(&quot;head&quot;, (0.38, 0.62))
     env.actor.look_at_camera()
     cam.set_mode(&quot;A&quot;)
@@ -1911,7 +1910,7 @@ with PhysBooth(
 <p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>cam.meter_matrix()
 before = env.shoot()
 cam.meter_spot((0.38, 0.62))
-after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/camera_meter_spot-before-small.jpg?v=5d03b9f90e" data-full="assets/reference/camera/camera_meter_spot-before.jpg?v=9e4ea7de12" width="1600" height="1000" srcset="assets/reference/camera/camera_meter_spot-before-small.jpg?v=5d03b9f90e 720w, assets/reference/camera/camera_meter_spot-before.jpg?v=9e4ea7de12 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter spot · Matrix · whole frame" loading="lazy"><figcaption>Matrix · whole frame</figcaption></figure><figure><img src="assets/reference/camera/camera_meter_spot-after-small.jpg?v=5c7f5c131a" data-full="assets/reference/camera/camera_meter_spot-after.jpg?v=c7c2af8f09" width="1600" height="1000" srcset="assets/reference/camera/camera_meter_spot-after-small.jpg?v=5c7f5c131a 720w, assets/reference/camera/camera_meter_spot-after.jpg?v=c7c2af8f09 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter spot · Spot · face" loading="lazy"><figcaption>Spot · face</figcaption></figure></div>
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/camera_meter_spot-before-small.jpg?v=56cfc721b2" data-full="assets/reference/camera/camera_meter_spot-before.jpg?v=4ff42ca250" width="1600" height="1000" srcset="assets/reference/camera/camera_meter_spot-before-small.jpg?v=56cfc721b2 720w, assets/reference/camera/camera_meter_spot-before.jpg?v=4ff42ca250 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter spot · Matrix · whole frame" loading="lazy"><figcaption>Matrix · whole frame</figcaption></figure><figure><img src="assets/reference/camera/camera_meter_spot-after-small.jpg?v=5f9eb7a355" data-full="assets/reference/camera/camera_meter_spot-after.jpg?v=2c11b1fbac" width="1600" height="1000" srcset="assets/reference/camera/camera_meter_spot-after-small.jpg?v=5f9eb7a355 720w, assets/reference/camera/camera_meter_spot-after.jpg?v=2c11b1fbac 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="camera meter spot · Spot · face" loading="lazy"><figcaption>Spot · face</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
@@ -2074,17 +2073,16 @@ with PhysBooth(
 
 <p>Change background perspective while keeping the subject roughly the same size.</p>
 <h2>Example</h2>
-<p>Compare the rooflines behind the subject as the camera moves closer and the lens widens. The chest is the size reference in both photographs.</p>
+<p>In DUMBO, compare the width of the Manhattan Bridge tower with the subject’s shoulders. Move closer and zoom out from 76 to 32 mm. The subject stays about the same size while the bridge appears smaller.</p>
 <p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>before = env.shoot()
 env.apply([{&quot;action&quot;: &quot;dolly_zoom&quot;,
             &quot;params&quot;: {&quot;subject&quot;: &quot;chest&quot;, &quot;focal_length&quot;: 32}}])
-after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/dolly_zoom-before-small.jpg?v=69cea3d862" data-full="assets/reference/camera/dolly_zoom-before.jpg?v=b3c9cae07c" width="1600" height="900" srcset="assets/reference/camera/dolly_zoom-before-small.jpg?v=69cea3d862 720w, assets/reference/camera/dolly_zoom-before.jpg?v=b3c9cae07c 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="dolly zoom · 76 mm" loading="lazy"><figcaption>76 mm</figcaption></figure><figure><img src="assets/reference/camera/dolly_zoom-after-small.jpg?v=860339ac09" data-full="assets/reference/camera/dolly_zoom-after.jpg?v=b5d139fb5b" width="1600" height="900" srcset="assets/reference/camera/dolly_zoom-after-small.jpg?v=860339ac09 720w, assets/reference/camera/dolly_zoom-after.jpg?v=b5d139fb5b 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="dolly zoom · 32 mm · moved closer" loading="lazy"><figcaption>32 mm · moved closer</figcaption></figure></div>
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/dolly_zoom-before-small.jpg?v=5b1992766b" data-full="assets/reference/camera/dolly_zoom-before.jpg?v=a7522b1b44" width="1600" height="1067" srcset="assets/reference/camera/dolly_zoom-before-small.jpg?v=5b1992766b 720w, assets/reference/camera/dolly_zoom-before.jpg?v=a7522b1b44 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="dolly zoom · 76 mm" loading="lazy"><figcaption>76 mm</figcaption></figure><figure><img src="assets/reference/camera/dolly_zoom-after-small.jpg?v=1896163028" data-full="assets/reference/camera/dolly_zoom-after.jpg?v=4356ebfd19" width="1600" height="1067" srcset="assets/reference/camera/dolly_zoom-after-small.jpg?v=1896163028 720w, assets/reference/camera/dolly_zoom-after.jpg?v=4356ebfd19 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="dolly zoom · 32 mm · moved closer" loading="lazy"><figcaption>32 mm · moved closer</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;japanese&#x27;,
-    lighting_condition=&#x27;day&#x27;,
+    scene=&#x27;dumbo_bridge_view&#x27;,
     actor=&#x27;your_g9_actor&#x27;,
     initial_placement=&#x27;standing&#x27;,
     width=1600,
@@ -2285,7 +2283,7 @@ after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src=
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;japanese&#x27;,
+    scene=&#x27;kyoto_pagoda_street&#x27;,
     lighting_condition=&#x27;day&#x27;,
     actor=&#x27;your_g9_actor&#x27;,
     initial_placement=&#x27;standing&#x27;,
@@ -2454,7 +2452,7 @@ before, after = portrait(0), portrait(35)</code></pre><div class="doc-pair ref-p
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;japanese&#x27;,
+    scene=&#x27;kyoto_pagoda_street&#x27;,
     lighting_condition=&#x27;day&#x27;,
     actor=&#x27;your_g9_actor&#x27;,
     initial_placement=&#x27;standing&#x27;,
@@ -2580,7 +2578,7 @@ after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src=
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;japanese&#x27;,
+    scene=&#x27;kyoto_pagoda_street&#x27;,
     lighting_condition=&#x27;day&#x27;,
     actor=&#x27;your_g9_actor&#x27;,
     initial_placement=&#x27;standing&#x27;,
@@ -2655,17 +2653,16 @@ with PhysBooth(
 <h1>set_ae_lock</h1>
 <!-- status: ready -->
 
-<p>Meter a bright classroom window, then release the lock without moving the camera. Compare the desks in the shadows.</p>
-<pre class="python"><code>cam.meter_spot((0.81, 0.84))
+<p>Meter the round stained-glass window at the end of the aisle. Hold that reading for the first shot, then release the lock. Compare the detail in the glass with the shadows under the pews.</p>
+<pre class="python"><code>cam.meter_spot((0.52, 0.53))
 before = env.shoot()
 cam.set_ae_lock(False)
-after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_ae_lock-before-small.jpg?v=3570cf681b" data-full="assets/reference/camera/set_ae_lock-before.jpg?v=0f3599cbf5" width="1600" height="900" srcset="assets/reference/camera/set_ae_lock-before-small.jpg?v=3570cf681b 720w, assets/reference/camera/set_ae_lock-before.jpg?v=0f3599cbf5 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set ae lock · Window exposure locked" loading="lazy"><figcaption>Window exposure locked</figcaption></figure><figure><img src="assets/reference/camera/set_ae_lock-after-small.jpg?v=058b5b8e96" data-full="assets/reference/camera/set_ae_lock-after.jpg?v=88c1759edd" width="1600" height="900" srcset="assets/reference/camera/set_ae_lock-after-small.jpg?v=058b5b8e96 720w, assets/reference/camera/set_ae_lock-after.jpg?v=88c1759edd 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set ae lock · Meter again" loading="lazy"><figcaption>Meter again</figcaption></figure></div>
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_ae_lock-before-small.jpg?v=63873781b2" data-full="assets/reference/camera/set_ae_lock-before.jpg?v=24536c2409" width="1600" height="1067" srcset="assets/reference/camera/set_ae_lock-before-small.jpg?v=63873781b2 720w, assets/reference/camera/set_ae_lock-before.jpg?v=24536c2409 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set ae lock · Window exposure locked" loading="lazy"><figcaption>Window exposure locked</figcaption></figure><figure><img src="assets/reference/camera/set_ae_lock-after-small.jpg?v=56b3c7d0d1" data-full="assets/reference/camera/set_ae_lock-after.jpg?v=c0f7d407d5" width="1600" height="1067" srcset="assets/reference/camera/set_ae_lock-after-small.jpg?v=56b3c7d0d1 720w, assets/reference/camera/set_ae_lock-after.jpg?v=c0f7d407d5 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set ae lock · Meter again" loading="lazy"><figcaption>Meter again</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;american_classroom&#x27;,
-    lighting_condition=&#x27;day&#x27;,
+    scene=&#x27;stained_glass_cathedral&#x27;,
     actor=None,
     width=1600,
     seed=42,
@@ -2682,7 +2679,7 @@ with PhysBooth(
     cam.set_aperture(4)
 
     # Compare
-    cam.meter_spot((0.81, 0.84))
+    cam.meter_spot((0.52, 0.53))
     before = env.shoot()
     cam.set_ae_lock(False)
     after = env.shoot()
@@ -2722,7 +2719,7 @@ with PhysBooth(
 <p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><pre class="python"><code>cam.set_aperture(1.4)
 before = env.shoot()
 cam.set_aperture(8)
-after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_aperture-before-small.jpg?v=a455e7765c" data-full="assets/reference/camera/set_aperture-before.jpg?v=c01692a2ee" width="1600" height="1000" srcset="assets/reference/camera/set_aperture-before-small.jpg?v=a455e7765c 720w, assets/reference/camera/set_aperture-before.jpg?v=c01692a2ee 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set aperture · f/1.4" loading="lazy"><figcaption>f/1.4</figcaption></figure><figure><img src="assets/reference/camera/set_aperture-after-small.jpg?v=a0d26c52ac" data-full="assets/reference/camera/set_aperture-after.jpg?v=18aaeacc3a" width="1600" height="1000" srcset="assets/reference/camera/set_aperture-after-small.jpg?v=a0d26c52ac 720w, assets/reference/camera/set_aperture-after.jpg?v=18aaeacc3a 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set aperture · f/8" loading="lazy"><figcaption>f/8</figcaption></figure></div>
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_aperture-before-small.jpg?v=cbe9f5adce" data-full="assets/reference/camera/set_aperture-before.jpg?v=886451b034" width="1600" height="1000" srcset="assets/reference/camera/set_aperture-before-small.jpg?v=cbe9f5adce 720w, assets/reference/camera/set_aperture-before.jpg?v=886451b034 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set aperture · f/1.4" loading="lazy"><figcaption>f/1.4</figcaption></figure><figure><img src="assets/reference/camera/set_aperture-after-small.jpg?v=fa684c7d3b" data-full="assets/reference/camera/set_aperture-after.jpg?v=d7fe7b49e5" width="1600" height="1000" srcset="assets/reference/camera/set_aperture-after-small.jpg?v=fa684c7d3b 720w, assets/reference/camera/set_aperture-after.jpg?v=d7fe7b49e5 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set aperture · f/8" loading="lazy"><figcaption>f/8</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
@@ -2935,14 +2932,13 @@ with PhysBooth(
 <h1>set_diffusion_filter</h1>
 <!-- status: ready -->
 
-<p>The white mist filter softens highlights on the cheek and spreads the glow around the carousel bulbs. Both frames use the same area light and an 80 mm lens at f/2.8, 1/30 s and ISO 200.</p>
-<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_diffusion_filter-before-small.jpg?v=7c9039633c" data-full="assets/reference/camera/set_diffusion_filter-before.jpg?v=e987bf21a2" width="1600" height="2000" srcset="assets/reference/camera/set_diffusion_filter-before-small.jpg?v=7c9039633c 600w, assets/reference/camera/set_diffusion_filter-before.jpg?v=e987bf21a2 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set diffusion filter · Bare lens" loading="lazy"><figcaption>Bare lens</figcaption></figure><figure><img src="assets/reference/camera/set_diffusion_filter-after-small.jpg?v=7176949ab7" data-full="assets/reference/camera/set_diffusion_filter-after.jpg?v=de4ea11a8e" width="1600" height="2000" srcset="assets/reference/camera/set_diffusion_filter-after-small.jpg?v=7176949ab7 600w, assets/reference/camera/set_diffusion_filter-after.jpg?v=de4ea11a8e 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set diffusion filter · White mist · 1" loading="lazy"><figcaption>White mist · 1</figcaption></figure></div>
+<p>Compare the neon lettering and the edges of the face outside the convenience store. White mist spreads light from the sign into the darker storefront. Both shots use the same key light and a 50 mm lens at f/2.8, 1/30 s and ISO 400.</p>
+<p class="example-requirement"><strong>Example requires Genesis 9 (G9)</strong> The setup calls <a href="#ref-actor-set-subject-gaze-to-camera"><code>look_at_camera()</code></a> for eye contact.</p><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_diffusion_filter-before-small.jpg?v=a3e0e91e10" data-full="assets/reference/camera/set_diffusion_filter-before.jpg?v=9a29de9106" width="1600" height="1067" srcset="assets/reference/camera/set_diffusion_filter-before-small.jpg?v=a3e0e91e10 720w, assets/reference/camera/set_diffusion_filter-before.jpg?v=9a29de9106 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set diffusion filter · Bare lens" loading="lazy"><figcaption>Bare lens</figcaption></figure><figure><img src="assets/reference/camera/set_diffusion_filter-after-small.jpg?v=dece1eb246" data-full="assets/reference/camera/set_diffusion_filter-after.jpg?v=4644ab740a" width="1600" height="1067" srcset="assets/reference/camera/set_diffusion_filter-after-small.jpg?v=dece1eb246 720w, assets/reference/camera/set_diffusion_filter-after.jpg?v=4644ab740a 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set diffusion filter · White mist · 1" loading="lazy"><figcaption>White mist · 1</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;amusement_park&#x27;,
-    lighting_condition=&#x27;night&#x27;,
+    scene=&#x27;neon_convenience_store&#x27;,
     actor=&#x27;your_g9_actor&#x27;,
     equipment={&#x27;filters&#x27;: [&#x27;white_mist&#x27;], &#x27;lights&#x27;: [{&#x27;id&#x27;: &#x27;key&#x27;, &#x27;type&#x27;: &#x27;area&#x27;}]},
     width=1600,
@@ -2968,19 +2964,17 @@ with PhysBooth(
     }})
 
     cam = env.camera
-    cam.look_at(&quot;head&quot;, (0.5, 0.5))
-    for _ in range(7):
-        cam.dolly(1)
+    cam.dolly(1)
     cam.pedestal(-0.17)
-    cam.zoom(80)
-    cam.look_at(&quot;head&quot;, (0.40, 0.68))
+    cam.zoom(50)
+    cam.look_at(&quot;head&quot;, (0.65, 0.52))
     env.actor.look_at_camera()
     env.lighting.set_light(&quot;key&quot;, distance=1.6, azimuth=10, elevation=18,
-                           size=1.1, energy=44, color_temperature=4400)
+                           size=1.1, energy=20, color_temperature=4400)
 
     cam.set_mode(&quot;M&quot;)
     cam.set_shutter_speed(&quot;1/30&quot;)
-    cam.set_iso(200)
+    cam.set_iso(400)
     cam.set_aperture(2.8)
     before = env.shoot()
 
@@ -3063,7 +3057,7 @@ after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src=
 <details class="try-code"><summary>Run this example in Python</summary><p>Replace <code>your_g9_actor</code> with the name of your local Genesis 9 file without <code>.blend</code>. See <a href="#ref-session/actor">actor setup</a>.</p><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;boutique&#x27;,
+    scene=&#x27;boutique_street&#x27;,
     lighting_condition=&#x27;night&#x27;,
     actor=&#x27;your_g9_actor&#x27;,
     initial_placement=&#x27;standing&#x27;,
@@ -3255,18 +3249,19 @@ with PhysBooth(
 <h1>set_nd_filter</h1>
 <!-- status: ready -->
 
-<p>Keep the classroom at f/4, 1/4 s and ISO 100 in manual mode. The three-stop filter lets one eighth as much light reach the sensor. Compare the sunlit desks and the view through the windows.</p>
+<p>Blur the red bus on Westminster Street without overexposing the clock tower. Start at 1/125 s, then fit a five-stop ND filter and slow the shutter to 1/4 s. The filter transmits 1/32 of the light, so the longer exposure keeps the buildings at nearly the same brightness. Both shots use f/4 and ISO 100.</p>
 <pre class="python"><code>cam.set_nd_filter(stops=0)
 before = env.shoot()
-cam.set_nd_filter(stops=3)
-after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_nd_filter-before-small.jpg?v=11c9a2d707" data-full="assets/reference/camera/set_nd_filter-before.jpg?v=05cde065fc" width="1600" height="900" srcset="assets/reference/camera/set_nd_filter-before-small.jpg?v=11c9a2d707 720w, assets/reference/camera/set_nd_filter-before.jpg?v=05cde065fc 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set nd filter · No filter · 1/4 s" loading="lazy"><figcaption>No filter · 1/4 s</figcaption></figure><figure><img src="assets/reference/camera/set_nd_filter-after-small.jpg?v=c0161cd909" data-full="assets/reference/camera/set_nd_filter-after.jpg?v=88c46ed8ce" width="1600" height="900" srcset="assets/reference/camera/set_nd_filter-after-small.jpg?v=c0161cd909 720w, assets/reference/camera/set_nd_filter-after.jpg?v=88c46ed8ce 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set nd filter · 3-stop ND · 1/4 s" loading="lazy"><figcaption>3-stop ND · 1/4 s</figcaption></figure></div>
+cam.set_nd_filter(stops=5)
+cam.set_shutter_speed(&quot;1/4&quot;)
+after = env.shoot()</code></pre><div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_nd_filter-before-small.jpg?v=7b0e7e2bfa" data-full="assets/reference/camera/set_nd_filter-before.jpg?v=ec8ff2b7e0" width="1600" height="1067" srcset="assets/reference/camera/set_nd_filter-before-small.jpg?v=7b0e7e2bfa 720w, assets/reference/camera/set_nd_filter-before.jpg?v=ec8ff2b7e0 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set nd filter · No filter · 1/125 s" loading="lazy"><figcaption>No filter · 1/125 s</figcaption></figure><figure><img src="assets/reference/camera/set_nd_filter-after-small.jpg?v=76e39829f5" data-full="assets/reference/camera/set_nd_filter-after.jpg?v=8c1f0fd647" width="1600" height="1067" srcset="assets/reference/camera/set_nd_filter-after-small.jpg?v=76e39829f5 720w, assets/reference/camera/set_nd_filter-after.jpg?v=8c1f0fd647 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set nd filter · 5-stop ND · 1/4 s" loading="lazy"><figcaption>5-stop ND · 1/4 s</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;american_classroom&#x27;,
-    lighting_condition=&#x27;day&#x27;,
+    scene=&#x27;westminster_street&#x27;,
     actor=None,
+    motion_blur=True,
     equipment={&#x27;filters&#x27;: [&#x27;nd&#x27;]},
     width=1600,
     seed=42,
@@ -3278,16 +3273,18 @@ with PhysBooth(
 ) as env:
     env.reset()
     cam = env.camera
-    cam.zoom(32)
+    cam.pan(&quot;right&quot;, 14)
+    cam.zoom(35)
     cam.set_mode(&quot;M&quot;)
     cam.set_aperture(4)
     cam.set_iso(100)
-    cam.set_shutter_speed(&quot;1/4&quot;)
+    cam.set_shutter_speed(&quot;1/125&quot;)
 
     # Compare
     cam.set_nd_filter(stops=0)
     before = env.shoot()
-    cam.set_nd_filter(stops=3)
+    cam.set_nd_filter(stops=5)
+    cam.set_shutter_speed(&quot;1/4&quot;)
     after = env.shoot()
     before.image.save(&quot;before.jpg&quot;)
     after.image.save(&quot;after.jpg&quot;)</code></pre></details>
@@ -3334,14 +3331,13 @@ with PhysBooth(
 <!-- status: ready -->
 <!-- camera/set_shutter_speed -->
 
-<p>Change how long the sensor collects light. On this Hong Kong street, watch the red tail lights while the signs stay sharp. At f/4 the slower shot uses a lower ISO to keep brightness similar.</p>
-<div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_shutter_speed-before-small.jpg?v=1a8fc3aed8" data-full="assets/reference/camera/set_shutter_speed-before.jpg?v=9f5991fd3f" width="1600" height="1067" srcset="assets/reference/camera/set_shutter_speed-before-small.jpg?v=1a8fc3aed8 720w, assets/reference/camera/set_shutter_speed-before.jpg?v=9f5991fd3f 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set shutter speed · 1/125 s · ISO 3200" loading="lazy"><figcaption>1/125 s · ISO 3200</figcaption></figure><figure><img src="assets/reference/camera/set_shutter_speed-after-small.jpg?v=dd9aed784f" data-full="assets/reference/camera/set_shutter_speed-after.jpg?v=5d402f591b" width="1600" height="1067" srcset="assets/reference/camera/set_shutter_speed-after-small.jpg?v=dd9aed784f 720w, assets/reference/camera/set_shutter_speed-after.jpg?v=5d402f591b 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set shutter speed · 1/4 s · ISO 100" loading="lazy"><figcaption>1/4 s · ISO 100</figcaption></figure></div>
+<p>Watch the train windows on the right of the subway platform. They merge into a streak at 1/4 s while the platform signs stay sharp. Both shots use f/2.8. Lowering ISO from 3200 to 100 keeps brightness similar.</p>
+<div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_shutter_speed-before-small.jpg?v=b7326b2bdd" data-full="assets/reference/camera/set_shutter_speed-before.jpg?v=7048341fbc" width="1600" height="1067" srcset="assets/reference/camera/set_shutter_speed-before-small.jpg?v=b7326b2bdd 720w, assets/reference/camera/set_shutter_speed-before.jpg?v=7048341fbc 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set shutter speed · 1/125 s · ISO 3200" loading="lazy"><figcaption>1/125 s · ISO 3200</figcaption></figure><figure><img src="assets/reference/camera/set_shutter_speed-after-small.jpg?v=892fb6101f" data-full="assets/reference/camera/set_shutter_speed-after.jpg?v=08a7030026" width="1600" height="1067" srcset="assets/reference/camera/set_shutter_speed-after-small.jpg?v=892fb6101f 720w, assets/reference/camera/set_shutter_speed-after.jpg?v=08a7030026 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set shutter speed · 1/4 s · ISO 100" loading="lazy"><figcaption>1/4 s · ISO 100</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;hong_kong&#x27;,
-    lighting_condition=&#x27;night&#x27;,
+    scene=&#x27;subway_platform&#x27;,
     actor=None,
     motion_blur=True,
     width=1600,
@@ -3356,7 +3352,7 @@ with PhysBooth(
     cam = env.camera
     cam.zoom(24)
     cam.set_mode(&quot;M&quot;)
-    cam.set_aperture(4)
+    cam.set_aperture(2.8)
     cam.set_iso(3200)
     cam.set_shutter_speed(&quot;1/125&quot;)
     before = env.shoot()
@@ -3387,7 +3383,7 @@ with PhysBooth(
 <p>Check the <a href="#ref-equipment/camera-settings">active camera settings</a> for supported speeds.</p>
 <h2>Results and side effects</h2>
 
-<p>The speed stays selected in manual mode until you change it. A longer exposure increases the light collected and can blur moving objects. This pair uses <code>motion_blur=True</code> to integrate animated traffic, disables handheld shake and turns sensor noise off.</p>
+<p>The speed stays selected in manual mode until you change it. A longer exposure increases the light collected and can blur moving objects. This pair uses <code>motion_blur=True</code> to capture the moving train, disables handheld shake and turns sensor noise off.</p>
 <p>To move the camera during a shot, see <a href="#ref-camera-set-exposure-motion">exposure motion</a>.</p>
 <h2>Availability</h2>
 <p>Required controls include <code>exposure.shutter</code>. After reset, use <code>env.planner.action_schemas()</code> for current restrictions.</p>
@@ -3399,14 +3395,14 @@ with PhysBooth(
 <h1>set_white_balance</h1>
 <!-- status: ready -->
 
-<p>Compare the same sunlit desks in American Classroom. The cooler setting gives the walls a blue cast. Raising the white balance temperature warms the image while the light, metering and sensor exposure stay fixed.</p>
-<div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_white_balance-before-small.jpg?v=dbfed152a5" data-full="assets/reference/camera/set_white_balance-before.jpg?v=c40e545b98" width="1600" height="900" srcset="assets/reference/camera/set_white_balance-before-small.jpg?v=dbfed152a5 720w, assets/reference/camera/set_white_balance-before.jpg?v=c40e545b98 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set white balance · 3500 K" loading="lazy"><figcaption>3500 K</figcaption></figure><figure><img src="assets/reference/camera/set_white_balance-after-small.jpg?v=0160a0e3cc" data-full="assets/reference/camera/set_white_balance-after.jpg?v=a4b8618f7d" width="1600" height="900" srcset="assets/reference/camera/set_white_balance-after-small.jpg?v=0160a0e3cc 720w, assets/reference/camera/set_white_balance-after.jpg?v=a4b8618f7d 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set white balance · 7500 K" loading="lazy"><figcaption>7500 K</figcaption></figure></div>
+<p>Compare the plaster walls under the lanterns in the Moroccan riad. At 3500 K the camera removes more of the warm cast. At 7500 K the same light looks amber. The exposure stays fixed.</p>
+<div class="doc-pair ref-pair"><figure><img src="assets/reference/camera/set_white_balance-before-small.jpg?v=5b506ee92c" data-full="assets/reference/camera/set_white_balance-before.jpg?v=f5dff68b94" width="1600" height="1067" srcset="assets/reference/camera/set_white_balance-before-small.jpg?v=5b506ee92c 720w, assets/reference/camera/set_white_balance-before.jpg?v=f5dff68b94 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set white balance · 3500 K" loading="lazy"><figcaption>3500 K</figcaption></figure><figure><img src="assets/reference/camera/set_white_balance-after-small.jpg?v=d5d8462088" data-full="assets/reference/camera/set_white_balance-after.jpg?v=2eecec0dd6" width="1600" height="1067" srcset="assets/reference/camera/set_white_balance-after-small.jpg?v=d5d8462088 720w, assets/reference/camera/set_white_balance-after.jpg?v=2eecec0dd6 1600w" sizes="auto, (max-width: 1100px) 94vw, 42vw" alt="set white balance · 7500 K" loading="lazy"><figcaption>7500 K</figcaption></figure></div>
 
 <details class="try-code"><summary>Run this example in Python</summary><pre class="python"><code>from physbooth import PhysBooth
 
 with PhysBooth(
-    scene=&#x27;american_classroom&#x27;,
-    lighting_condition=&#x27;day&#x27;,
+    scene=&#x27;moroccan_riad&#x27;,
+    lighting_condition=&#x27;night&#x27;,
     actor=None,
     width=1600,
     seed=42,
@@ -3421,7 +3417,8 @@ with PhysBooth(
     cam.zoom(24)
     cam.set_mode(&quot;M&quot;)
     cam.set_aperture(4)
-    cam.set_shutter_speed(&quot;1/8&quot;)
+    cam.set_shutter_speed(&quot;1/4&quot;)
+    cam.set_iso(400)
     cam.set_white_balance(kelvin=3500)
     before = env.shoot()
 
@@ -5799,7 +5796,7 @@ for the actions and fields available with the current task, actor and equipment.
   <section id="gallery" data-nav="scene" hidden class="page">
     <div class="kicker">Scene gallery</div>
     <h1>Day and night</h1>
-    <p>Compare eight pairs of SDK captures. The <a href="#scene">360° viewer</a> includes all ten scenes with day and night lighting.</p>
+    <p>Compare eight pairs of SDK captures. The <a href="#scene">360° viewer</a> includes twelve scenes with day and night lighting.</p>
     <div class="gallery-controls">
       <select id="location" aria-label="Scene"></select>
       <div role="group" aria-label="Lighting condition"><button aria-pressed="true">Day</button><button aria-pressed="false">Night</button></div>

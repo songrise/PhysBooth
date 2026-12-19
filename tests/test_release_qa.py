@@ -1,5 +1,6 @@
 """Host-only release checks. No Blender process or scene assets."""
 
+import csv
 import json
 import tempfile
 import unittest
@@ -17,11 +18,28 @@ from scripts.release_qa.runner import ready, write
 
 
 class Schedule(unittest.TestCase):
+    def test_base_scene_inventory(self):
+        root = Path(__file__).resolve().parents[1]
+        with (root / "docs/scene-inventory.csv").open(encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        scene_ids = [row["scene_id"] for row in rows]
+        self.assertCountEqual(scene_ids, [job.scene for job in cases("baseline")])
+        self.assertTrue(all(job.scene in scene_ids for job in cases()))
+        for row in rows:
+            scene = row["scene_id"]
+            with self.subTest(scene=scene):
+                self.assertRegex(scene, r"^[a-z0-9]+(?:_[a-z0-9]+){1,2}$")
+                self.assertEqual(row["display_name"].lower().replace(" ", "_"), scene)
+                self.assertEqual(row["blend_filename"], scene + ".blend")
+                self.assertIn(row["same_name_collision_json"], ("", scene + ".json"))
+                manifest = root / "assets/scenes/manifests" / (scene + ".json")
+                self.assertEqual(json.loads(manifest.read_text())["id"], scene)
+
     def test_coverage(self):
-        self.assertEqual(len({j.scene for j in cases("baseline")}), 34)
+        self.assertEqual(len({j.scene for j in cases("baseline")}), 50)
         legal = {pair for pair, valid in expected_profiles().items() if valid}
         self.assertEqual({(j.body, j.lens) for j in cases("matrix")}, legal)
-        self.assertEqual(len({j.name for j in cases()}), 62)
+        self.assertEqual(len({j.name for j in cases()}), 78)
         self.assertEqual(len(cases("actions")), 6)
 
     def test_seeded_and_fixed_lens(self):

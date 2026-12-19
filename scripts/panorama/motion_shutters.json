@@ -1,9 +1,13 @@
 {
   "amusement_park": 0.5,
-  "boutique": 0.25,
+  "aquarium_gallery": 0.25,
+  "boutique_street": 0.25,
   "cable_car": 0.25,
+  "dover_white_cliffs": 0.125,
   "hachiko_shibuya": 0.125,
   "hong_kong": 0.125,
+  "mediterranean_beach": 0.25,
   "rainy_alley": 0.0625,
-  "westminster": 0.125
+  "subway_platform": 0.125,
+  "westminster_street": 0.125
 }

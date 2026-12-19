@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "moroccan_riad",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "default_support_xyz": {
+    "MainCamera": [
+      0,
+      0,
+      0
+    ]
+  },
+  "lighting": {
+    "default": "day",
+    "conditions": [
+      "day",
+      "night"
+    ],
+    "binding": "pb_collections_v1"
+  }
+}

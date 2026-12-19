@@ -2,7 +2,7 @@
 
 A local photography simulator for planners, search algorithms and interactive scripts. The host imports a Python SDK. Each session owns a headless Blender process, communicates over a private socket pair and returns RGB photographs, camera readings and action receipts. You supply the policy. The built-in studio and articulated mannequin run offline without A3Pose, character downloads, model weights or API keys.
 
-This is an experimental local package. The engine adapts camera, light, rendering and pose utilities from the A3Pose research snapshot `95fc64483ad645759b6fb3c3671c56014deb90f0`. Its software and asset distribution rights still require review before publication. See the [original design and migration plan](docs/design.zh.md) and [34-scene inventory](docs/scene-inventory.csv).
+This is an experimental local package. The engine adapts camera, light, rendering and pose utilities from the A3Pose research snapshot `95fc64483ad645759b6fb3c3671c56014deb90f0`. Its software and asset distribution rights still require review before publication. See the [original design and migration plan](docs/design.zh.md) and [50-scene inventory](docs/scene-inventory.csv).
 
 All modeled scenes must pass the [360° scene completeness review](docs/scene-review.zh.md). Track coverage and open defects in the [scene review register](docs/scene-review-360.csv).
 
@@ -318,7 +318,7 @@ with PhysBooth("american_classroom", initial_viewport=start,
 
 Use `initial_viewport` for the starting position and `camera` for the simulated camera profile. Supply the planner with `catalog.options(scene)` to let it choose a starting viewpoint and lighting condition before launch. The [scene manifest](docs/scene-catalog.md) binds each semantic ID to a camera in the asset. Unlabeled scenes report an empty lighting list and keep the saved lighting. Unsupported choices fail before Blender starts. Use `env.validate(blender=True)` for optional host-side binding checks.
 
-Ten paired assets support `lighting_condition="day"` or `"night"` at session creation. American Classroom, Amusement Park, Bakery, Chinese Street, Japanese and Stairs default to day. Record Shop, Boutique, Hong Kong and Rainy Alley default to night. Use the [matching manifests and Blender assets](docs/scene-catalog.md#paired-day-and-night-lighting). Omitting the option preserves the authored default.
+Twelve paired assets support `lighting_condition="day"` or `"night"` at session creation. American Classroom, Amusement Park, Bakery Cafe, Chinese Street, Kyoto Pagoda Street, Curved Staircase, Moroccan Riad and Vintage Natatorium default to day. Record Shop, Boutique Street, Hong Kong and Rainy Alley default to night. Use the [matching manifests and Blender assets](docs/scene-catalog.md#paired-day-and-night-lighting). Omitting the option preserves the authored default.
 
 ### Local assets
 
@@ -330,7 +330,7 @@ export PHYSBOOTH_ASSETS="$PWD/assets-local"
 python examples/afterhours.py
 ```
 
-The [Afterhours example](examples/afterhours.py) uses a compatible GPU and the local Ariel character. It writes `initial.jpg`, `view.jpg` and `portrait.jpg` in the working directory. Custom scenes use `scenes/<id>.blend`, an unparented perspective camera called `MainCamera` by default and optional `scenes/collision/<id>.json`. Publish additional starting positions in the scene manifest and select one with `initial_viewport=`. The inventory records available assets. Compatibility varies by scene and rig.
+The [Afterhours Bar example](examples/afterhours.py) uses a compatible GPU and the local Ariel character. It writes `initial.jpg`, `view.jpg` and `portrait.jpg` in the working directory. Custom scenes use `scenes/<id>.blend`, an unparented perspective camera called `MainCamera` by default and optional `scenes/collision/<id>.json`. Publish additional starting positions in the scene manifest and select one with `initial_viewport=`. The inventory records available assets. Compatibility varies by scene and rig.
 
 - To place the initial subject behind foreground furniture or on a narrow walkway, set the camera object's `pb_default_support_xyz` custom property to three world coordinates in metres at foot level. The simulator traces down from 1.9 m above that mark and requires an upward surface within 5 cm of the marked height. A blocked or missing support fails initialization. Cameras without a mark retain the viewfinder search. Explicit `target_uv` actions remain independent.
 - Choose `actor=None` for an empty scene or keep the default `"mannequin"` for dependency-free debugging. For local character assets use `"XBot"`, `"YBot"` (case-sensitive Mixamo file stems), a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`.
@@ -356,7 +356,7 @@ PHYSBOOTH_TEST_BLENDER=1 python -m unittest discover -s tests
 
 The optional CPU tests cover a studio capture, rollback, task switching, fixed exposure, equipment limits, RGB-only observations and usage reporting.
 
-For the 34-scene release suite, see [Release QA](scripts/release_qa/README.md). Use [the scene audit](scripts/release_qa/README.md#scene-audit) to check Blender assets without rendering. Run `PYTHONPATH=src python -m scripts.release_qa --list` to inspect the scene, equipment and seeded action cases without launching Blender.
+For the 50-scene release suite, see [Release QA](scripts/release_qa/README.md). Use [the scene audit](scripts/release_qa/README.md#scene-audit) to check Blender assets without rendering. Run `PYTHONPATH=src python -m scripts.release_qa --list` to inspect the scene, equipment and seeded action cases without launching Blender.
 
 ## Host logging and recording
 

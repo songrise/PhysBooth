@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "scene_name": "dutch_windmills",
+  "collision_rules": [
+    {
+      "name": "Restore solid mill siding misclassified by the old vegetation rule",
+      "pattern": "*weatherboard*",
+      "role": "solid"
+    },
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*grass*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "* herb *",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*nettle*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*flower*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*bush*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*foliage*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*leaves*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*V3*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "Sparse jointed reeds",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "Small weathered reed seedheads",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*shrub*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "celandine_*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "dandelion_*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "Shore sedge clumps *",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*hedge*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*leaf*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*willow*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "*umbel*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "* tree*",
+      "enabled": true
+    },
+    {
+      "name": "user non-colliding vegetation policy",
+      "exclude_pattern": "Exposed fine roots in clay",
+      "enabled": true
+    },
+    {
+      "name": "Canal water is not a standing surface",
+      "exclude_pattern": "Unbroken reflective canal surface",
+      "enabled": true,
+      "blocks_support": true
+    }
+  ]
+}

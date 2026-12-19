@@ -1,9 +1,9 @@
-"""A complete offline session with the local Afterhours and native G9 assets."""
+"""A complete offline session with the local Afterhours Bar and native G9 assets."""
 
 from physbooth import PhysBooth
 
 with PhysBooth(
-    "afterhours",
+    "afterhours_bar",
     actor="ariel_floral_pixie",
     device="gpu",
     seed=21,

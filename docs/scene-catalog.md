@@ -14,7 +14,7 @@ $PHYSBOOTH_ASSETS/
 
 Use the [example manifest](../assets/scenes/manifests/example.json) as a template. Its names are illustrative. A library remains usable without these files. The SDK reads manifests only from the selected asset root. It never creates or updates them.
 
-- The ID must match the filename stem. The built-in `studio` is reserved. Use `catalog.list(include_studio=True)` to include it alongside installed scenes.
+- The ID must match the filename stem. Bundled scene names use two or three words, with lowercase IDs such as `kyoto_pagoda_street`. When upgrading, install the blend, manifest and collision rules together and update scene IDs in your scripts. For earlier recordings, keep the original SDK and asset library. The built-in `studio` is reserved. Use `catalog.list(include_studio=True)` to include it alongside installed scenes.
 - Use `initial_viewports` to bind each lowercase semantic ID to one distinct Blender camera object. Include `default` and omit modeling and inspection cameras. The selected object supplies the initial transform and lens subject to equipment limits. The `camera` argument selects the simulation profile independently.
 - Legacy manifests without `initial_viewports` publish only `default`. It maps to `default_camera` or `MainCamera`. Legacy `cameras` arrays are host-only allowlists. Never combine these legacy fields with `initial_viewports`. The host can still pass `camera_name` for legacy tools, subject to the allowlist. An unmapped legacy selection reports `initial_viewport=None`.
 - Omit `lighting` for an unclassified scene. Its `default_lighting` is `None` and `lighting_conditions` is empty. No name, brightness or clock heuristics are used.
@@ -45,9 +45,9 @@ YAML and JSON accept the same `initial_viewport` and `lighting_condition` fields
 
 Install the matching [manifests](../assets/scenes/manifests/) and [collision rules](../assets/scenes/collision/) alongside the corresponding revision of each scene in the selected asset root. Recheck placement after moving a camera or rebuilding a floor.
 
-[Yearbook](../assets/scenes/manifests/yearbook.json) keeps the blue muslin and posing platform as `default`. Select `library`, `alpine_lake`, `conservatory` or `terracotta` with `initial_viewport` to start facing a different physical backdrop. Each auxiliary view has its own standing mark. All five share the same studio lighting.
+[Yearbook Studio](../assets/scenes/manifests/yearbook_studio.json) keeps the blue muslin and posing platform as `default`. Select `library`, `alpine_lake`, `conservatory` or `terracotta` with `initial_viewport` to start facing a different physical backdrop. Each auxiliary view has its own standing mark. All five share the same studio lighting.
 
-A v1 manifest may provide a `default_support_xyz` map from exact camera names to world-space floor coordinates in metres. For example, [Fisherman](../assets/scenes/manifests/fisherman.json) marks a pier for `Camera.001` and leaves the main camera unchanged. The selected mark takes precedence over the camera's `pb_default_support_xyz` property in the private session. With neither mark the SDK uses its usual screen rays. The backend casts down from 1.9 m above the mark and rejects a missing support or height error over 5 cm with `DEFAULT_SUPPORT_FAILED`. Marks select a starting position independently of focal length. They do not reframe the shot or override later explicit subject placement. The selected coordinates contribute to the replay digest and stay out of planner observations.
+A v1 manifest may provide a `default_support_xyz` map from exact camera names to world-space floor coordinates in metres. For example, [Lakeside Cabin](../assets/scenes/manifests/lakeside_cabin.json) marks a pier for `Camera.001` and leaves the main camera unchanged. The selected mark takes precedence over the camera's `pb_default_support_xyz` property in the private session. With neither mark the SDK uses its usual screen rays. The backend casts down from 1.9 m above the mark and rejects a missing support or height error over 5 cm with `DEFAULT_SUPPORT_FAILED`. Marks select a starting position independently of focal length. They do not reframe the shot or override later explicit subject placement. The selected coordinates contribute to the replay digest and stay out of planner observations.
 
 An enabled `exclude_pattern` rule can set `blocks_support` to true for water. Support rays stop there so the submerged floor cannot be selected through the surface. Ordinary exclusions remain transparent to these rays. Restrict patterns to the intended objects since the matcher checks the entire case-sensitive name.
 
@@ -67,7 +67,7 @@ The backend reads existing `a3pose_physical_role` tags when the new property is 
 
 Instances inherit their source role and carry individual world transforms. Within a single body solve, copies of the same evaluated mesh share a local BVH. Each copy keeps its own inverse transform, surface normals and containment test. The solver considers objects whose world bounds overlap the posed skeleton bounds extended by 1.25 m on each side. A fresh solve reads the evaluated scene again. The camera and support rays also use the current scene. The camera can collide with the session's visible actor, while the actor's own meshes are excluded from body and support queries.
 
-For Bedroom's six overlapping exterior slabs, `a3pose_room_boundary_v1` stores nested world-space boxes (`outer_lower`, `room_lower`, `room_upper`, `outer_upper`). The solver considers points outside the room and inside the outer box to be in collision. Update those bounds if the room moves.
+For Rainy Bedroom's six overlapping exterior slabs, `a3pose_room_boundary_v1` stores nested world-space boxes (`outer_lower`, `room_lower`, `room_upper`, `outer_upper`). The solver considers points outside the room and inside the outer box to be in collision. Update those bounds if the room moves.
 
 ### Naming new collision objects
 
@@ -104,16 +104,16 @@ Select a condition once per session. For example, `PhysBooth("record_shop", ligh
 
 | Default | Paired scene IDs |
 | --- | --- |
-| Day | `american_classroom`, `amusement_park`, `bakery`, `chinese_street`, `japanese`, `stairs` |
-| Night | `record_shop`, `boutique`, `hong_kong`, `rainy_alley` |
+| Day | `american_classroom`, `amusement_park`, `bakery_cafe`, `chinese_street`, `kyoto_pagoda_street`, `curved_staircase`, `moroccan_riad`, `vintage_natatorium` |
+| Night | `record_shop`, `boutique_street`, `hong_kong`, `rainy_alley` |
 
-Amusement Park keeps its late-afternoon sky by default. The night preset switches off the sun and sky fill and adjusts the wheel, carousel, plaza and concession lights. In Stairs, the night preset lights the handrails and changes the existing pendant, shelf and architectural lights. Both presets leave camera exposure settings unchanged.
+Amusement Park keeps its late-afternoon sky by default. The night preset switches off the sun and sky fill and adjusts the wheel, carousel, plaza and concession lights. In Curved Staircase, the night preset lights the handrails and changes the existing pendant, shelf and architectural lights. Both presets leave camera exposure settings unchanged.
 
 Chinese Street retains only the original 30 mm gate view (`default`). At night, two pole-mounted sodium lamps illuminate the entrance. Three more alternate along the street behind the camera, and selected apartment windows light up.
 
 Rainy Alley uses the 50 mm `default` view in both conditions. The default `night` retains the rainy twilight and the existing lantern and sign intensities. The `day` preset uses the overcast sky with the lamps and illuminated signs off. Both start at frame 856 with the same wet paving and rain.
 
-The six optional night presets use packed 2K EXR skies by Greg Zaal and Jarod Guest from Poly Haven (CC0). American Classroom, Chinese Street, Japanese and Stairs use [Kloppenheim 02](https://polyhaven.com/a/kloppenheim_02_puresky). Amusement Park and Bakery use [Qwantani Moonrise](https://polyhaven.com/a/qwantani_moonrise_puresky). Each scene sets its own rotation, tint and intensity. The same environment drives reflections, illumination and background rays. The American Classroom and Japanese daytime sky domes pass rays through at night.
+Six optional night presets use packed 2K EXR skies by Greg Zaal and Jarod Guest from Poly Haven (CC0). American Classroom, Chinese Street, Kyoto Pagoda Street and Curved Staircase use [Kloppenheim 02](https://polyhaven.com/a/kloppenheim_02_puresky). Amusement Park and Bakery Cafe use [Qwantani Moonrise](https://polyhaven.com/a/qwantani_moonrise_puresky). Each scene sets its own rotation, tint and intensity. The same environment drives reflections, illumination and background rays. The American Classroom and Kyoto Pagoda Street daytime sky domes pass rays through at night.
 
 Install each updated blend together with its matching manifest. Older files without the binding can still use their original manifests. For example, the Record Shop manifest includes this field.
 

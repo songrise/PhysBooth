@@ -12,17 +12,26 @@ OPTIX. Use `--device CPU` for CPU rendering.
 ```sh
 export BLENDER_BIN=/path/to/blender
 work=/path/to/private/panorama-cache
-python scripts/panorama/build.py --work "$work" --width 9216 --samples 96 record_shop hong_kong yearbook
+python scripts/panorama/build.py --work "$work" --width 9216 --samples 128 record_shop hong_kong yearbook_studio
 ```
 
-The published tours use 9216 × 4608 panoramas and up to 96 Cycles samples
-per pixel with adaptive sampling. Pass both flags to reproduce these settings.
+The 50 public scenes have 66 starting views and 82 panoramas. The default
+render uses 9216 × 4608 pixels, 128 Cycles samples per pixel with adaptive
+sampling disabled, and at least 10 total bounces. Higher authored bounce
+limits are preserved. To refresh the entire public set from a complete
+installation, use the inventory IDs and an empty staging directory.
+
+```sh
+python scripts/panorama/build.py --work "$work" --output "$work/staging" \
+    $(tail -n +2 docs/scene-inventory.csv | cut -d, -f1)
+```
+
 The following command selects scene IDs absent from the website index. It
 can be repeated after interruption. For a changed scene that is already in
 the index, specify its ID explicitly to refresh the whole scene.
 
 ```sh
-python scripts/panorama/build.py --work "$work" --width 9216 --samples 96 --missing --jobs 2
+python scripts/panorama/build.py --work "$work" --width 9216 --samples 128 --missing --jobs 2
 ```
 
 One process writes the shared index, even with concurrent scene jobs.
@@ -31,8 +40,7 @@ Each completed entry becomes visible on the next page load. Check
 other jobs running and produce a nonzero exit code after the queue drains.
 Use the default single worker for GPUs with less memory.
 
-For another scene, pass its SDK ID. The default render is 6144 × 3072 with
-up to 64 samples. For an exposure and coverage check, put a low-resolution
+For another scene, pass its SDK ID. For an exposure and coverage check, put a low-resolution
 run in its own directory and inspect the PNGs before publishing.
 
 ```sh
@@ -57,8 +65,10 @@ conditions of a scene use the same duration.
 
 | Motion | Scene | Shutter |
 | --- | --- | --- |
-| Traffic | Hong Kong, Hachiko Shibuya, Westminster | 1/8 s |
-| Pedestrians | Boutique | 1/4 s |
+| Traffic | Hong Kong, Hachiko Shibuya, Westminster Street | 1/8 s |
+| Train and ferry | Subway Platform, Dover White Cliffs | 1/8 s |
+| Fish and waves | Aquarium Gallery, Mediterranean Beach | 1/4 s |
+| Pedestrians | Boutique Street | 1/4 s |
 | Moving exterior | Cable Car | 1/4 s |
 | Ferris wheel | Amusement Park | 1/2 s |
 | Rain and hanging lamps | Rainy Alley | 1/16 s |
@@ -106,7 +116,7 @@ After editing the table, apply the new exposure and rebuild JPEGs without
 tracing rays or opening the blend file.
 
 ```sh
-python scripts/panorama/build.py --work "$work" --develop-only afterhours amusement_park
+python scripts/panorama/build.py --work "$work" --develop-only afterhours_bar amusement_park
 ```
 
 Use `--tiles-only` to keep existing PNG colors and just regenerate tiles.
@@ -119,7 +129,7 @@ The 9K preset gives every tour 3,072 px cube faces with a
 one of the following commands.
 
 ```sh
-python scripts/panorama/build.py --work "$work/9k" --width 9216 --samples 96 record_shop
+python scripts/panorama/build.py --work "$work/9k" --width 9216 --samples 128 record_shop
 python scripts/panorama/build.py --work "$work/hd" --tiles-only --tile-width 9216 record_shop
 ```
 

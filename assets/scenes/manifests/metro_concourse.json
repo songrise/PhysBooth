@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "metro_concourse",
+  "initial_viewports": {
+    "default": "MainCamera"
+  }
+}

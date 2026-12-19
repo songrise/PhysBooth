@@ -118,7 +118,7 @@ function route() {
 }
 
 let selectedMask = 15;
-// Only the named exposure exercise starts with the singer already framed and lit.
+// Only the named exposure exercise starts with the microphone already framed and lit.
 // Individual switches always address the original 16 captures directly.
 let fixedMask = 0;
 // The example can show a subset of the actions allowed by the selected task.
@@ -137,7 +137,7 @@ function plate(mask) {
   if (!plates.has(mask)) {
     const img = new Image(1440, 900);
     img.fetchPriority = mask === selectedMask ? 'high' : 'low';
-    img.src = 'assets/theatre/' + mask + '.jpg?v=theatreISO3200';
+    img.src = 'assets/theatre/' + mask + '.jpg?v=micStudy1';
     plates.set(mask, img);
   }
   return plates.get(mask);
@@ -278,16 +278,18 @@ function showPlate(mask) {
       variant.replaceWith(img);
       variant = img;
     }
-    const lowAngle = Boolean(visible & 2);
+    const portrait = Boolean(visible & 1);
+    const framed = Boolean(visible & 2);
+    const lit = Boolean(visible & 4);
     const exposed = Boolean(visible & 8);
-    const iso = exposed ? 'ISO 200' : lowAngle ? 'ISO 3200' : 'ISO 320';
-    const shutter = lowAngle ? (exposed ? '1/30 s' : '1/929 s') : (exposed ? '1/8 s' : '1/28 s');
-    const changes = [visible & 1 && 'Sing', lowAngle ? 'Low angle' : 'Balcony',
-      visible & 4 && 'Stage lights', iso, shutter].filter(Boolean);
-    img.alt = (visible & 1 ? 'XBot singing with both hands on the microphone.' : 'Empty theatre stage with a microphone.')
-      + ' ' + changes.join(', ');
-    const values = [exposed ? 'M' : 'A', shutter, 'f/4.5', iso, lowAngle ? '53 mm' : '37 mm',
-      visible & 4 ? 'Stage lights' : 'Ambient'];
+    const iso = exposed ? 'ISO 200' : framed ? 'ISO 3200' : 'ISO 320';
+    const shutter = framed ? (exposed ? '1/30 s' : '1/929 s') : (exposed ? '1/8 s' : '1/28 s');
+    const lens = framed ? (portrait ? '53 mm' : '70 mm') : '37 mm';
+    const light = !lit ? 'Ambient' : portrait ? 'Stage lights' : 'Rim light';
+    const subject = portrait ? 'XBot singing at the microphone' : 'A vintage microphone on an empty stage';
+    const view = !framed ? 'seen from the balcony' : portrait ? 'seen from below' : 'in close-up with the drums out of focus';
+    img.alt = subject + ' ' + view + '. ' + [light, lens, iso, shutter].join(', ');
+    const values = [exposed ? 'M' : 'A', shutter, 'f/4.5', iso, lens, light];
     readout.forEach((el,i) => updateReadout(el, values[i]));
     const next = nextStep();
     shotFrame.classList.toggle('finished', !next && mask !== 0);
@@ -327,11 +329,12 @@ if ('IntersectionObserver' in window) {
 // including automatic controls and any capabilities beyond the four switches.
 const studies = [
   [15, 'Joint planning', 'joint', 'Frame the singer from below and add stage lights. Switch to manual exposure for a brighter portrait with less grain.'],
-  [2, 'Viewfinder planning', 'composition_only', 'Move from the balcony to a low angle near the stage and frame the microphone.'],
+  [14, 'Microphone still life', null, 'Frame the microphone against the drums. Light the grille from the side and trace its edge in blue. Lower ISO to clean up the shadows.'],
+  [2, 'Viewfinder planning', 'composition_only', 'Move in from the balcony. Focus on the microphone at 70 mm and let the drums fall out of focus.'],
   [1, 'Subject staging', 'staging_only', 'Place the singer at the microphone with both hands around it. Keep the wide view.'],
   [3, 'Pose + camera', null, 'Frame the singer on the left, with the drums behind them on the right.'],
-  [4, 'Lighting', 'lighting_only', 'Add warm and cool spotlights to the empty stage. Watch the light fall on the floor.'],
-  [8, 'Exposure', 'exposure_only', 'Switch to manual exposure. Lower ISO from 3200 to 200 and slow the shutter to 1/30 s. Compare the grain in the red curtain.'],
+  [4, 'Lighting', 'lighting_only', 'Keep the balcony view. Light the microphone and watch the pool of blue light form on the stage.'],
+  [8, 'Exposure', 'exposure_only', 'Start with the microphone framed and lit. Lower ISO from 3200 to 200 and slow the shutter to 1/30 s. Compare the grain in the curtain.'],
   [12, 'Lighting + exposure', 'lighting_exposure', 'Light the microphone and bring out the red curtains with a brighter exposure.']
 ];
 const studyMenu = one('#studies');
@@ -341,7 +344,7 @@ custom.disabled = true;
 studyMenu.add(custom);
 studyMenu.onchange = () => {
   const task = Number(studyMenu.value);
-  setControls(task, {fixed:task===8 ? 7 : 0});
+  setControls(task, {fixed:task===8 ? 6 : 0});
 };
 
 function setControls(mask, {initial=false, fixed=0} = {}) {
@@ -373,13 +376,14 @@ function setControls(mask, {initial=false, fixed=0} = {}) {
     ? 'Your planner can use the selected controls.'
     : 'Choose a task or enable individual controls.';
   const preset = study?.[2];
+  if (!preset && (mask & 2) && !(mask & 1)) fields.push('camera.focus');
   const args = fields.map(key => '    "' + key + '",').join('\n');
   const task = preset ? '"' + preset + '"' : 'Task(controllable=[' + (args ? '\n' + args + '\n' : '') + '])';
   one('#permissions').textContent = `from physbooth import PhysBooth${preset ? '' : ', Task'}
 
 task = ${task}
 with PhysBooth(
-    "theatre", actor="XBot", initial_viewport="balcony",
+    "vintage_theatre", actor=${mask & 1 ? '"XBot"' : 'None'}, initial_viewport="balcony",
     task=task,
 ) as env:
     env.reset()
@@ -652,8 +656,8 @@ one('#choices button').click();
 
 const scenes = {
   american_classroom: 'American Classroom', amusement_park: 'Amusement Park',
-  bakery: 'Bakery', boutique: 'Boutique', hong_kong: 'Hong Kong',
-  japanese: 'Japanese', record_shop: 'Record Shop', stairs: 'Stairs'
+  bakery_cafe: 'Bakery Cafe', boutique_street: 'Boutique Street', hong_kong: 'Hong Kong',
+  kyoto_pagoda_street: 'Kyoto Pagoda Street', record_shop: 'Record Shop', curved_staircase: 'Curved Staircase'
 };
 const selector = one('#location');
 for (const [key, title] of Object.entries(scenes)) selector.add(new Option(title, key));

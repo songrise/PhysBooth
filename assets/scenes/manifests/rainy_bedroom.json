@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "rainy_bedroom",
+  "initial_viewports": {
+    "default": "MainCamera"
+  },
+  "default_support_xyz": {
+    "MainCamera": [
+      -2.6,
+      0.02,
+      0.0092
+    ]
+  }
+}

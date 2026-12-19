@@ -18,7 +18,7 @@ Run the asset checks independently on CPU without a renderer, YBot or a model se
 ```bash
 AUDIT="$(mktemp -d /root/autodl-tmp/.cache/tmp/pb-scenes-XXXXXXXX)"
 python -m scripts.release_qa --group scene_audit --output "$AUDIT" --workers 2
-python -m scripts.release_qa --group scene_audit --output "$AUDIT" --scene metro --resume
+python -m scripts.release_qa --group scene_audit --output "$AUDIT" --scene metro_concourse --resume
 python -m scripts.release_qa --group scene_audit --output "$AUDIT" --report-only
 ```
 
@@ -41,18 +41,18 @@ The default is one GPU worker. Use two only if memory permits. Each case opens a
 
 | Group | Coverage |
 |---|---|
-| `baseline` | The 34 release scenes with full-frame generic zoom. Reset and shoot without moving. |
-| `matrix` | 23 real sessions covering all 21 supported body/lens pairs, including two extra phone scenes. The Brutalist full-frame control is shared with baseline. This samples scenes per pair. |
+| `baseline` | The 50 release scenes with full-frame generic zoom. Reset and shoot without moving. |
+| `matrix` | 23 real sessions covering all 21 supported body/lens pairs, including two extra phone scenes. The Brutalist Hall full-frame control is shared with baseline. This samples scenes per pair. |
 | `actions` | Six scenes on three bodies. Each uses a distinct deterministic seed, four validated action batches and a final capture after restoring and releasing the first checkpoint. |
 
-The render set has 62 unique sessions in addition to the 34 scene audits. The host also checks acceptance or rejection of all 33 profile combinations, including unsupported pairs. When adding lenses, update the matrix in `cases.py` and run the coverage test. Keep the 34-scene list explicit so missing assets cannot silently reduce coverage.
+The render set has 78 unique sessions in addition to the 50 scene audits. The host also checks acceptance or rejection of all 33 profile combinations, including unsupported pairs. When adding lenses, update the matrix in `cases.py` and run the coverage test. Keep the 50-scene list explicit so missing assets cannot silently reduce coverage.
 
 ## Rerun and inspect
 
 ```bash
 python -m scripts.release_qa --output "$OUT" --resume
-python -m scripts.release_qa --output "$OUT" --group matrix --scene yearbook --resume
-python -m scripts.release_qa --output "$OUT" --case seq_06_stairs --report-only
+python -m scripts.release_qa --output "$OUT" --group matrix --scene yearbook_studio --resume
+python -m scripts.release_qa --output "$OUT" --case seq_06_curved_staircase --report-only
 python -m scripts.release_qa --output "$OUT" --report-only
 PYTHONPATH=src:tests python -m unittest -v test_release_qa test_scene_audit
 ```
@@ -73,7 +73,7 @@ Review triggers include a missing support hit or a vertical gap greater than 20 
 
 ## Long-session consistency
 
-Run this check separately from the 34-scene sweep. It needs the local YBot asset, Blender and NumPy. GPU process monitoring uses nvidia-smi when available. Each invocation creates a **new** directory.
+Run this check separately from the 50-scene sweep. It needs the local YBot asset, Blender and NumPy. GPU process monitoring uses nvidia-smi when available. Each invocation creates a **new** directory.
 
 ```bash
 python -m scripts.release_qa.consistency --sequence mixed --device gpu --output "$OUT/mixed"

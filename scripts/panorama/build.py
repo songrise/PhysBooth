@@ -36,7 +36,7 @@ def project(source, x, y, z):
                      borderMode=cv2.BORDER_WRAP)
 
 
-def tiles(src, dest, tile_width=None):
+def tiles(src, dest, tile_width=None, *, compact_hd=False):
     # Version only this view so unchanged panoramas stay in the browser cache.
     revision = hashlib.blake2s(digest_size=8)
 
@@ -71,8 +71,11 @@ def tiles(src, dest, tile_width=None):
     levels = (1, 2, 4)
     if image.shape[1] >= 8192:
         levels += (8 if image.shape[1] >= 10240 else 6,)
+    # maxTiles records resolution in 512px units, even for packed HD tiles.
     view['maxTiles'] = levels[-1]
     edge = levels[-1] * 512
+    if compact_hd and levels[-1] > 4:
+        view['hdTileSize'] = edge // 4
     u = (np.arange(edge, dtype='f') + .5) * (2 / edge) - 1
     for name, rays in FACES.items():
         face = project(image, *rays(u[None, :], u[:, None]))
@@ -83,10 +86,14 @@ def tiles(src, dest, tile_width=None):
             quality = 86
             if count == levels[-1]:
                 quality = 87 if count == 6 else 91
-            for y in range(count):
-                for x in range(count):
-                    patch = level[y*512:(y+1)*512, x*512:(x+1)*512]
-                    jpg(dest / f'{name}-{count}-{x}-{y}.jpg', patch, quality)
+            packed = size == edge and 'hdTileSize' in view
+            tag = 'hd' if packed else count
+            grid = 4 if packed else count
+            tile = size // grid
+            for y in range(grid):
+                for x in range(grid):
+                    patch = level[y*tile:(y+1)*tile, x*tile:(x+1)*tile]
+                    jpg(dest / f'{name}-{tag}-{x}-{y}.jpg', patch, quality)
     view['revision'] = revision.hexdigest()
     return view
 
@@ -146,8 +153,8 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'website/panoramas')
     parser.add_argument('--blender', default=os.environ.get('BLENDER_BIN', 'blender'))
     parser.add_argument('--device', default='OPTIX')
-    parser.add_argument('--samples', type=int, default=64)
-    parser.add_argument('--width', type=int, default=6144)
+    parser.add_argument('--samples', type=int, default=128)
+    parser.add_argument('--width', type=int, default=9216)
     parser.add_argument('--tile-width', type=int, help='Downsample panoramas to this width before tiling, keeping the cached render intact')
     parser.add_argument('--ev', type=float)
     parser.add_argument('--presets', type=Path, default=EXPOSURES, help='JSON display EV by scene and lighting')

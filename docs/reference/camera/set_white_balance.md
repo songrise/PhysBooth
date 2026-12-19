@@ -1,6 +1,6 @@
 <!-- status: ready -->
 
-Compare the same sunlit desks in American Classroom. The cooler setting gives the walls a blue cast. Raising the white balance temperature warms the image while the light, metering and sensor exposure stay fixed.
+Compare the plaster walls under the lanterns in the Moroccan riad. At 3500 K the camera removes more of the warm cast. At 7500 K the same light looks amber. The exposure stays fixed.
 
 {{comparison}}
 
