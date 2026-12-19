@@ -33,15 +33,15 @@ PhysBooth 让研究者把自己的 Agent 接入一个可控的摄影环境。Age
 
 ### 首屏和第一组交互怎么做
 
-**先用 Record Shop 钢琴角做低成本样稿。** [现有图片](../website/assets/record/)中的四个控制位为人物 1、构图 2、主灯 4、曝光 8。按启用项求和得到文件编号。优先把下列五帧做成可暂停、可回退的演示。
+**先用 Record Shop 钢琴角做低成本样稿。** [现有图片](../../PhysBooth-website/assets/record/)中的四个控制位为人物 1、构图 2、主灯 4、曝光 8。按启用项求和得到文件编号。优先把下列五帧做成可暂停、可回退的演示。
 
 | 帧 | 文件 | 画面变化 |
 | --- | --- | --- |
-| Start | [0.jpg](../website/assets/record/0.jpg) | 人物已站在地毯上，保持初始机位 |
-| Stage | [1.jpg](../website/assets/record/1.jpg) | 坐上琴凳，做弹琴动作 |
-| Frame | [3.jpg](../website/assets/record/3.jpg) | 从 32 mm 切到为坐姿调整的 47 mm 构图 |
-| Light | [7.jpg](../website/assets/record/7.jpg) | 增加主灯 |
-| Expose | [15.jpg](../website/assets/record/15.jpg) | 曝光提高一档 |
+| Start | [0.jpg](../../PhysBooth-website/assets/record/0.jpg) | 人物已站在地毯上，保持初始机位 |
+| Stage | [1.jpg](../../PhysBooth-website/assets/record/1.jpg) | 坐上琴凳，做弹琴动作 |
+| Frame | [3.jpg](../../PhysBooth-website/assets/record/3.jpg) | 从 32 mm 切到为坐姿调整的 47 mm 构图 |
+| Light | [7.jpg](../../PhysBooth-website/assets/record/7.jpg) | 增加主灯 |
+| Expose | [15.jpg](../../PhysBooth-website/assets/record/15.jpg) | 曝光提高一档 |
 
 保持四个独立开关，允许访客在任意状态下只切换一项。可同步显示当前任务权限示例，说明「允许哪些操作」和「这张图执行了哪些操作」的区别。现有图是预渲染的教学组合，不能标为 Agent 实际决策轨迹。
 
@@ -53,13 +53,13 @@ PhysBooth 让研究者把自己的 Agent 接入一个可控的摄影环境。Age
 
 | 内容 | 现有基础 | 建议处理 |
 | --- | --- | --- |
-| 摄影参数 | [相机素材](../website/assets/camera/)与 Record Shop 的 16、17 号图 | 保留已有分隔滑块。展示光圈、快门、ISO 的离散样例，标明实际联动的参数。光圈对照为 55 mm、无人物。 |
+| 摄影参数 | [相机素材](../../PhysBooth-website/assets/camera/)与 Record Shop 的 16、17 号图 | 保留已有分隔滑块。展示光圈、快门、ISO 的离散样例，标明实际联动的参数。光圈对照为 55 mm、无人物。 |
 | 运动与噪声 | Hong Kong 车流、Amusement Park 售票亭 | 两组同时改变快门和 ISO。分别说明场景运动及噪声设置，避免标为单独改变 ISO 的实验。 |
 | 创意曝光 | Boutique Street 的 `burst-clean`、`burst-zoom`、`burst-flash` 三张图 | 按固定 35 mm、26→35 mm、相同变焦加后帘闪光依次展示。后两帧可单独看闪光效果。当前素材为临时小图。 |
-| 互动布光 | [灯具示例](../website/assets/reference/lighting/)与已有照度对照 | 首版展示现有灯位或预设。连续拖动灯位需补拍固定机位、姿势、曝光下的一组角度。切换到最近的实际采样角度并显示角度值。 |
-| 场景与文档 | [全景目录](../website/panoramas/index.json)、取景器手册、任务与动作参考 | 首页只加载封面，进入浏览器后再加载全景。场景数和可用机位从目录核对。 |
+| 互动布光 | [灯具示例](../../PhysBooth-website/assets/reference/lighting/)与已有照度对照 | 首版展示现有灯位或预设。连续拖动灯位需补拍固定机位、姿势、曝光下的一组角度。切换到最近的实际采样角度并显示角度值。 |
+| 场景与文档 | [全景目录](https://physbooth-pano.songrise.workers.dev/panoramas/index.json)、取景器手册、任务与动作参考 | 首页只加载封面，进入浏览器后再加载全景。场景数和可用机位从目录核对。 |
 
-预渲染交互可标注 *Pre-rendered in PhysBooth. Select a setting to compare captures.* 保留[网站说明](../website/README.md)中的实验条件、照度采样和裁切依据。更换场景、灯光或机位后重新核对读数。首页展示的研究诊断图与 Planner 实际可见的输入应有明确区分。
+预渲染交互可标注 *Pre-rendered in PhysBooth. Select a setting to compare captures.* 保留[网站说明](../../PhysBooth-website/README.md)中的实验条件、照度采样和裁切依据。更换场景、灯光或机位后重新核对读数。首页展示的研究诊断图与 Planner 实际可见的输入应有明确区分。
 
 ## 同类环境比较
 
@@ -79,12 +79,12 @@ PhysBooth 让研究者把自己的 Agent 接入一个可控的摄影环境。Age
 
 ## 开发入口与验收
 
-- [首页结构](../website/index.html)的 `#home`、[首页样式](../website/site.css)、[交互与路由](../website/site.js) 是主要改动点。原章节锚点为 `#environment`、`#controls`、`#illuminance`、`#camera`、`#scenes`、`#session`。调整顺序时同步章节导航，保留旧链接可达。注意 `#scenes` 为首页章节，`#scene` 为全景浏览器。
+- [首页结构](../../PhysBooth-website/index.html)的 `#home`、[首页样式](../../PhysBooth-website/site.css)、[交互与路由](../../PhysBooth-website/site.js) 是主要改动点。原章节锚点为 `#environment`、`#controls`、`#illuminance`、`#camera`、`#scenes`、`#session`。调整顺序时同步章节导航，保留旧链接可达。注意 `#scenes` 为首页章节，`#scene` 为全景浏览器。
 - 静态站点，无构建步骤。沿用相对路径与 URL hash，兼容 GitHub Pages 子路径。保留生成文档区块，修改 API 参考时走[文档生成流程](templates/README.md)。
 - 从仓库根目录预览。若 6896 已由开发站占用，直接访问[当前首页](http://127.0.0.1:6896/#home)。
 
 ```sh
-python -m http.server 6896 --bind 127.0.0.1 --directory website
+python -m http.server 6896 --bind 127.0.0.1 --directory ../PhysBooth-website
 ```
 
 **建议交付顺序**

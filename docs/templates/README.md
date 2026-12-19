@@ -2,6 +2,8 @@
 
 The four configuration chapters in `docs/reference/*.md` retain their original directives. The templates here cover primitive actions (Phase 3) and selected runtime interfaces (Phase 4). See [orbit](../reference/camera/orbit.md) and [its snippet](../examples/camera/orbit.py) for a worked example.
 
+The website is a separate Git repository. Keep the two checkouts side by side as `PhysBooth/` and `PhysBooth-website/`, or set `PHYSBOOTH_WEBSITE` to the absolute path of the site checkout. Commands below run from the SDK root. Exporting updates files in the website checkout. Review and commit those changes there.
+
 ## Refresh the SDK metadata
 
 Run these commands in the SDK environment from the repository root. Install Python Markdown for the HTML exporter.
@@ -19,7 +21,7 @@ The scaffolder only creates missing Markdown files. It refreshes `docs/reference
 
 1. Edit `docs/reference/<group>/<slug>.md`. Keep each directive on a line by itself. Replace the TODO comments with reviewed Markdown. Describe what the caller can observe, including handling of constrained actions.
 2. Add a Python snippet at `docs/examples/<group>/<slug>.py` when a reader needs more than the signature. State any prerequisites. The exporter checks syntax without running the code.
-3. Optionally add a diagram at `website/assets/reference/<group>/<slug>.svg` or a pair of captures named `<slug>-before.jpg` and `<slug>-after.jpg`. The exporter finds them automatically. Use the optional directives below to choose their position. Absent assets and empty example sections stay hidden.
+3. Optionally add a diagram at `../PhysBooth-website/assets/reference/<group>/<slug>.svg` or a pair of captures named `<slug>-before.jpg` and `<slug>-after.jpg`. The exporter finds them automatically. Use the optional directives below to choose their position. Absent assets and empty example sections stay hidden.
 4. Review the preview, verify any example in its intended environment and change the first line to `<!-- status: ready -->`. A ready chapter can omit examples. TODOs on ready pages, broken snippets and incomplete image pairs fail the build.
 
 | Directive | Source |
@@ -46,9 +48,9 @@ For a short action above the images, put `# Compare` on a line between setup and
 
 Run `python scripts/render_reference_examples.py lighting/apply_lighting_preset` to regenerate all lighting portraits. The renderer reuses one session and replaces the rig between shots. Keep the `# Preset` marker before the action. The reader draws an axonometric view from the SDK registry. Add a note in `scripts/reference_lighting.py` when adding a preset. Large captures have a small companion JPEG for inline display.
 
-For the spherical camera and light group examples, keep the plotted angles in `scripts/reference_lighting.py` aligned with the requested settings. The diagrams show the requested positions. Scene collisions can change the actual positions. The thirds grid and spot marker are overlays in `website/docs.css`. Enlarge a picture to inspect the clean capture.
+For the spherical camera and light group examples, keep the plotted angles in `scripts/reference_lighting.py` aligned with the requested settings. The diagrams show the requested positions. Scene collisions can change the actual positions. The thirds grid and spot marker are overlays in `../PhysBooth-website/docs.css`. Enlarge a picture to inspect the clean capture.
 
-Omit chapter keys to render all registered pairs and presets. Use `--output PATH` for a review folder. The default output goes to `website/assets/reference/`. Review the JPEGs and captions, then export the site. Editing the prose alone never requires a render.
+Omit chapter keys to render all registered pairs and presets. Use `--output PATH` for a review folder. The default output goes to `../PhysBooth-website/assets/reference/`. Review the JPEGs and captions, then export the site. Editing the prose alone never requires a render.
 
 ## Preview and publish
 
@@ -59,14 +61,14 @@ python -m http.server 6896 --bind 127.0.0.1 --directory build/docs-preview
 
 For subsequent updates, rerun only the export command in the same directory and refresh the browser. Keep the server running.
 
-Open [the orbit preview](http://127.0.0.1:6896/#ref-camera-orbit). The preview includes drafts and copies the reader assets. Local directory symlinks to `website/panoramas/` and `website/scenes/` keep the Scene viewer and gallery available without duplicating image files. URLs use `#ref-<group>-<slug>` with underscores replaced by hyphens. Keep previews outside `website/`.
+Open [the orbit preview](http://127.0.0.1:6896/#ref-camera-orbit). The preview includes drafts and copies the reader assets. The preview links the local stills gallery and loads panoramas from Cloudflare. URLs use `#ref-<group>-<slug>` with underscores replaced by hyphens. Keep previews outside the site checkout.
 
 ```sh
 python scripts/export_web_reference.py
 python scripts/export_web_reference.py --check
 ```
 
-The standard export includes only ready chapters alongside the configuration pages. Sidebar, search and mobile menus use the chapter metadata automatically. Run `python scripts/validate_reference.py --strict` to require completion of every draft. Refresh `website/actions.json` separately with `python scripts/export_web_actions.py` when the base action schemas change.
+The standard export includes only ready chapters alongside the configuration pages. Sidebar, search and mobile menus use the chapter metadata automatically. Run `python scripts/validate_reference.py --strict` to require completion of every draft. Refresh `../PhysBooth-website/actions.json` separately with `python scripts/export_web_actions.py` when the base action schemas change.
 
 ## Parameter descriptions
 

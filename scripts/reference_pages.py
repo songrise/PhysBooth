@@ -13,8 +13,8 @@ from reference_examples import COMPARISONS, PRESETS_KEY, preset_snippet, runnabl
 from reference_lighting import comparison_plot, explorer
 from reference_semantics import parameter_list, read_notes
 from scaffold_reference import SOURCE, check
+from website_path import SITE
 
-SITE = ROOT / "website"
 SLOTS = re.compile(r"^\{\{(\w+)\}\}$", re.M)
 
 

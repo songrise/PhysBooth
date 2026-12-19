@@ -6,6 +6,8 @@ This is an experimental local package. The engine adapts camera, light, renderin
 
 All modeled scenes must pass the [360° scene completeness review](docs/scene-review.zh.md). Track coverage and open defects in the [scene review register](docs/scene-review-360.csv).
 
+The static website lives in a separate `PhysBooth-website` checkout. The SDK runs independently. See the [documentation workflow](docs/templates/README.md) to refresh the site from SDK sources.
+
 ## Quick start
 
 Use Linux, Python 3.10 or later, Pillow, PyYAML and a separate Blender 4.5.8 LTS installation with Cycles. The default device is CPU. Run these commands from the checkout.

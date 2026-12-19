@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from reference_pages import chapters, md, table
+from website_path import SITE
 from reference_lighting import symbols
 from reference_space import action_space
 
@@ -20,7 +21,6 @@ from physbooth.equipment import KITS, PROFILES
 from physbooth.rendering import PRESETS as RENDERS, resolve_samples
 from physbooth.tasks import AUTO, FIELDS, PRESETS
 
-SITE = ROOT / "website"
 SOURCE = ROOT / "docs/reference"
 PAGES = {
     "session": pb.PhysBooth,
@@ -202,18 +202,17 @@ def write_preview(folder, html):
     folder = folder.resolve()
     marker = folder / ".physbooth-reference-preview"
     if folder.is_relative_to(SITE.resolve()) or (folder.exists() and any(folder.iterdir()) and not marker.is_file()):
-        raise ValueError("Use an empty preview directory outside website/")
+        raise ValueError("Use an empty preview directory outside the website checkout")
     folder.mkdir(parents=True, exist_ok=True)
     marker.touch()
-    # Reuse the site's large scene assets for local previews, including the tour catalog.
-    for name in ("panoramas", "scenes"):
-        source = (SITE / name).resolve(strict=True)
-        target = folder / name
-        if target.is_symlink() or target.exists():
-            if target.resolve() != source:
-                raise ValueError(f"Preview asset path already in use: {target}")
-        else:
-            target.symlink_to(source, target_is_directory=True)
+    # Panoramas use the CDN configured in index.html.
+    source = (SITE / "scenes").resolve(strict=True)
+    target = folder / "scenes"
+    if target.is_symlink() or target.exists():
+        if target.resolve() != source:
+            raise ValueError(f"Preview asset path already in use: {target}")
+    else:
+        target.symlink_to(source, target_is_directory=True)
     for name in ("assets", "fonts"):
         shutil.copytree(SITE / name, folder / name, dirs_exist_ok=True)
     for path in SITE.iterdir():

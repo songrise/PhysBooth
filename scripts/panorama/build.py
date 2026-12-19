@@ -150,7 +150,7 @@ def main():
     parser.add_argument('--jobs', type=int, default=1, help='Maximum concurrent Blender processes')
     parser.add_argument('--work', type=Path, required=True, help='Private cache for Blender output')
     parser.add_argument('--assets', type=Path, default=ROOT / 'assets-local/scenes')
-    parser.add_argument('--output', type=Path, default=ROOT / 'website/panoramas')
+    parser.add_argument('--output', type=Path, default=ROOT / 'build/panoramas')
     parser.add_argument('--blender', default=os.environ.get('BLENDER_BIN', 'blender'))
     parser.add_argument('--device', default='OPTIX')
     parser.add_argument('--samples', type=int, default=128)

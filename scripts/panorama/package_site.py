@@ -5,12 +5,14 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sys
 
 import build
 from PIL import Image
 
-SITE = build.ROOT / "website"
-ORIGIN = "https://physbooth-pano.songrise.workers.dev"
+sys.path.insert(0, str(build.ROOT / "scripts"))
+from website_path import SITE
+
 HEADERS = """/*
   Access-Control-Allow-Origin: *
   X-Content-Type-Options: nosniff
@@ -21,13 +23,11 @@ HEADERS = """/*
 """
 
 
-def pages(dest, origin=ORIGIN):
-    # Keep previews on local files. Only the Pages artifact uses the CDN.
-    marker = '<script defer src="panorama.js?'
+def pages(dest):
+    # The standalone site already points to Cloudflare.
     html = (SITE / "index.html").read_text()
-    if html.count(marker) != 1:
-        raise ValueError("Cannot locate panorama script")
-    html = html.replace(marker, f'<script data-panorama-root="{origin}/panoramas/" defer src="panorama.js?')
+    if 'data-panorama-root="' not in html:
+        raise ValueError("Missing panorama origin in the website checkout")
     dest.mkdir(parents=True)
     for name in ("assets", "fonts", "scenes"):
         shutil.copytree(SITE / name, dest / name)
@@ -123,11 +123,11 @@ def worker(dest, work):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=("pages", "worker"))
-    parser.add_argument("output", type=Path, help="New directory outside website/")
+    parser.add_argument("output", type=Path, help="New directory outside the website checkout")
     parser.add_argument("--work", type=Path, help="Private 9K render cache, required for worker")
     args = parser.parse_args()
     if args.output.resolve().is_relative_to(SITE.resolve()):
-        parser.error("Keep release artifacts outside website/")
+        parser.error("Keep release artifacts outside the website checkout")
     if args.target == "pages":
         pages(args.output)
     elif args.work:

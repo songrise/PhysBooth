@@ -6,6 +6,7 @@ import runpy
 from PIL import Image
 import sys
 
+from website_path import SITE
 from reference_examples import COMPARISONS, PRESETS_KEY, VIEWFINDER_KEY, preset_snippet, session_options
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,7 +61,7 @@ def render(key, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("chapters", nargs="*", help="Group/action keys. Omit to render all.")
-    parser.add_argument("--output", type=Path, default=ROOT / "website/assets/reference")
+    parser.add_argument("--output", type=Path, default=SITE / "assets/reference")
     args = parser.parse_args()
     keys = [*COMPARISONS, PRESETS_KEY, VIEWFINDER_KEY]
     unknown = set(args.chapters) - set(keys)

@@ -26,7 +26,7 @@ python scripts/panorama/build.py --work "$work" --output "$work/staging" \
     $(tail -n +2 docs/scene-inventory.csv | cut -d, -f1)
 ```
 
-The following command selects scene IDs absent from the website index. It
+The following command selects scene IDs absent from the local output index. It
 can be repeated after interruption. For a changed scene that is already in
 the index, specify its ID explicitly to refresh the whole scene.
 
@@ -35,7 +35,7 @@ python scripts/panorama/build.py --work "$work" --width 9216 --samples 128 --mis
 ```
 
 One process writes the shared index, even with concurrent scene jobs.
-Each completed entry becomes visible on the next page load. Check
+Each completed entry updates the local index. Check
 `<work>/<scene>/<condition>/render.log` for Blender output. Failures leave
 other jobs running and produce a nonzero exit code after the queue drains.
 Use the default single worker for GPUs with less memory.
@@ -139,9 +139,25 @@ changing tiers. The builder leaves older tile files on disk. To keep an existing
 preview and standard levels, copy just the new top-level tiles, update
 `maxTiles` for each matching viewpoint, then move retired tiles out of the site.
 
-Only the JPEGs and index under `website/panoramas` are public. Each panorama
+The local builder writes JPEGs and an index to `build/panoramas` by default. Each panorama
 has a thumbnail, six 256 px preview faces and three standard levels of
 512 px tiles (1, 2 or 4 per face edge). Widths from 8,192 to 10,238 px add a
 6 × 6 tier. Widths of 10,240 px and above add an 8 × 8 tier instead.
 The viewer loads visible high-resolution tiles only for close views with
 sufficient display density. Data saver mode skips these tiers.
+
+## Website and Cloudflare
+
+The independent `PhysBooth-website` checkout serves static pages directly. Its HTML points to Cloudflare for the catalog, thumbnails and tiles. If a separate Pages artifact is needed, use the following command from the SDK root with a new destination.
+
+```sh
+python scripts/panorama/package_site.py pages build/pages-next
+```
+
+To prepare the Worker from the private render cache, install Pillow alongside NumPy and OpenCV and run the command below. The worker build does not need a website checkout.
+
+```sh
+python scripts/panorama/package_site.py worker build/worker-next --work "$work"
+```
+
+This checks the render logs and source images and builds 4 × 4 HD grids using 768 px tiles. Only the Worker package contains the public panorama files. Neither command deploys anything.
