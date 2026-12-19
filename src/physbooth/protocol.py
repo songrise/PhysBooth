@@ -25,6 +25,8 @@ VECTORS = {"position": 3, "rotation_euler": 3, "uv_point": 2, "screen_pos_2d": 2
 
 
 def _field(key):
+    if key == "props":
+        return dict(type="array", minItems=0, uniqueItems=True, items=_field("preset"))
     if key == "kelvin":
         return dict(type="integer", minimum=white_balance.MIN_K, maximum=white_balance.MAX_K)
     if key == "stops":
@@ -160,8 +162,9 @@ def _valid(value, field):
     if kind == "array":
         return (
             isinstance(value, (list, tuple))
-            and len(value) == field["minItems"]
+            and field["minItems"] <= len(value) <= field.get("maxItems", math.inf)
             and all(_valid(x, field["items"]) for x in value)
+            and (not field.get("uniqueItems") or len(set(value)) == len(value))
         )
     if kind in ("number", "integer"):
         return (number(value) and (kind == "number" or type(value) is int)

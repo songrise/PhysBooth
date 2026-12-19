@@ -10,6 +10,9 @@ __pycache__/
 # Optional local link to the standalone site checkout
 /website
 /runs/
+# Private copies created by the optional host-installed Rokoko add-on
+/physbooth_rokoko/
+/Rokoko Libraries/
 /cache/
 *.blend
 *.blend[0-9]*

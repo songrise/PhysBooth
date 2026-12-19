@@ -54,12 +54,6 @@ Only the SMPL-X `left_foot` and `right_foot` bones can receive support protectio
 
 After correcting a leg, the worker rechecks the sole. It can use up to 12 degrees of remaining ankle adjustment to regain contact. If this fails, it restores that leg and logs any residual hard collision. The solver records `support_preserved` and `support_rollback` internally. This check protects existing contacts on the SMPL-X source. It cannot guarantee contact for the shoes of a retargeted character or resolve arbitrary initial mesh penetrations.
 
-Run the no-render checks from the repository root with `PHYSBOOTH_SMPLX_DATA` set.
-
-```bash
-"$PHYSBOOTH_BLENDER" --background --factory-startup -Y --python-exit-code 1 --python tests/blender_foot_support.py
-```
-
 ## Host configuration
 
 Install host dependencies with `python -m pip install -e '.[staging]'`. For a native worker, follow the [lifting setup](../services/lifting/README.md) and run `bash scripts/setup_lifting.sh`. The SDK shares a local worker on demand. To use an existing service, including Docker or a remote host, supply `SMPLestX(endpoint="http://127.0.0.1:6007")` with the service URL. The SDK leaves that process running. Both modes require a trusted local `smplx_handposes.npz` in `PHYSBOOTH_SMPLX_DATA`.

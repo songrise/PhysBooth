@@ -1,0 +1,48 @@
+{
+    "version": 1,
+    "scene_name": "victorian_parlor",
+    "collision_rules": [
+        {
+            "name": "chair",
+            "pattern": "*chair*",
+            "recursive": true,
+            "enabled": true
+        },
+        {
+            "name": "floor",
+            "pattern": "*[Ff]loor*",
+            "recursive": true,
+            "enabled": true
+        },
+        {
+            "name": "sofa",
+            "pattern": "*sofa*",
+            "recursive": true,
+            "enabled": true
+        },
+        {
+            "name": "table",
+            "pattern": "*table*",
+            "recursive": true,
+            "enabled": true
+        },
+        {
+            "name": "pillows",
+            "pattern": "*pillows*",
+            "recursive": true,
+            "enabled": true
+        },
+        {
+            "name": "wall",
+            "pattern": "*[Ww]all*",
+            "recursive": true,
+            "enabled": true
+        },
+        {
+            "name": "carpet",
+            "pattern": "*carpet*",
+            "recursive": true,
+            "enabled": true
+        }
+    ]
+}

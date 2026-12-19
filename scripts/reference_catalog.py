@@ -104,12 +104,12 @@ def action_contracts():
 def api_contracts():
     # Explicit editorial scope. Public host methods do not imply planner access.
     for group, names in {
-        "session": "from_config validate reset set_task attach close scene_options initial_viewport lighting_condition",
+        "session": "from_config from_preset validate reset set_task attach close scene_options initial_viewport lighting_condition",
         "observation": "observe apply step shoot action_schemas available_actions usage task_usage deployed_devices",
         "checkpoints": "save_state restore_state release_state",
     }.items():
         for name in names.split():
-            prefix = "PhysBooth" if name == "from_config" else "env"
+            prefix = "PhysBooth" if name in {"from_config", "from_preset"} else "env"
             yield group, f"{prefix}.{name}", getattr(pb.PhysBooth, name)
     for group, objects in {
         "observation": [pb.Observation, pb.ObservationPolicy, pb.SceneOptions],
@@ -119,6 +119,9 @@ def api_contracts():
     }.items():
         for obj in objects:
             yield group, obj.__name__, obj
+    yield "session", "ShotPreset", pb.ShotPreset
+    for name in ("options", "shot_presets"):
+        yield "session", f"SceneCatalog.{name}", getattr(pb.SceneCatalog, name)
     yield "replay", "profiler.summary", pb.Profiler.summary
     for name in ("stage", "from_proposal"):
         yield "staging", f"env.planner.actor.{name}", getattr(controls.Actor, name)

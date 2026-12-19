@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "scene_name": "rainy_alley",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "nonphysical render helper",
+      "exclude_pattern": "tyndall",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical render helper",
+      "exclude_pattern": "Rain water level",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical render helper",
+      "exclude_pattern": "Rain collision",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical render helper",
+      "exclude_pattern": "Rain drop",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical render helper",
+      "exclude_pattern": "Rain emitter",
+      "enabled": true
+    }
+  ]
+}

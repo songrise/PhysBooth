@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "scene_name": "violet_car",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "volume-only atmosphere",
+      "exclude_pattern": "tyndall_valley_ground_fog",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Windblown sedges",
+      "exclude_pattern": "Violet | Windblown sedges",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Drift shale",
+      "exclude_pattern": "Violet | Drift shale",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Fittings",
+      "exclude_pattern": "Violet | Fittings",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Boot script",
+      "exclude_pattern": "Violet | Boot script",
+      "enabled": true
+    }
+  ]
+}

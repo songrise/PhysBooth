@@ -1,4 +1,51 @@
 {
+  "actor/apply_pose_preset": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": true,
+    "parameters": {
+      "preset": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      },
+      "props": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      }
+    },
+    "requires": [
+      "actor.placement",
+      "actor.pose",
+      "actor.hands"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "preset": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "props": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 0,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "preset"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.actor.preset(preset, *, props=None)",
+    "title": "apply_pose_preset"
+  },
   "actor/set_pose": {
     "aliases": {
       "support": "pose.support"
@@ -212,6 +259,44 @@
     },
     "signature": "env.planner.actor.set_pose(pose, *, support='auto')",
     "title": "set_pose"
+  },
+  "actor/set_props": {
+    "aliases": {},
+    "devices": [],
+    "needs_actor": false,
+    "parameters": {
+      "props": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "requires": [
+      "actor.placement",
+      "actor.pose",
+      "actor.hands"
+    ],
+    "returns": null,
+    "schema": {
+      "additionalProperties": false,
+      "properties": {
+        "props": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 0,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "props"
+      ],
+      "type": "object"
+    },
+    "signature": "env.planner.actor.set_props(props)",
+    "title": "set_props"
   },
   "actor/set_subject_gaze_to_camera": {
     "aliases": {},
@@ -1832,12 +1917,20 @@
   },
   "observation/scene_options": {
     "fields": {
+      "initial_poses": "tuple[str, ...]",
       "initial_viewport": "str | None",
       "initial_viewports": "tuple[str, ...]",
       "lighting_condition": "str | None",
-      "lighting_conditions": "tuple[str, ...]"
+      "lighting_conditions": "tuple[str, ...]",
+      "pose_actors": "dict[str, str]",
+      "props": "tuple[str, ...]"
     },
     "parameters": {
+      "initial_poses": {
+        "default": "()",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple[str, ...]"
+      },
       "initial_viewport": {
         "default": null,
         "kind": "POSITIONAL_OR_KEYWORD",
@@ -1857,11 +1950,21 @@
         "default": null,
         "kind": "POSITIONAL_OR_KEYWORD",
         "type": "tuple[str, ...]"
+      },
+      "pose_actors": {
+        "default": "<factory>",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "dict[str, str]"
+      },
+      "props": {
+        "default": "()",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple[str, ...]"
       }
     },
     "properties": [],
     "returns": null,
-    "signature": "SceneOptions(initial_viewports: tuple[str, ...], lighting_conditions: tuple[str, ...], initial_viewport: str | None, lighting_condition: str | None)",
+    "signature": "SceneOptions(initial_viewports: tuple[str, ...], lighting_conditions: tuple[str, ...], initial_viewport: str | None, lighting_condition: str | None, initial_poses: tuple[str, ...] = (), props: tuple[str, ...] = (), pose_actors: dict[str, str] = <factory>)",
     "title": "SceneOptions"
   },
   "observation/shoot": {
@@ -2039,6 +2142,23 @@
     "signature": "PhysBooth.from_config(source, **host_options)",
     "title": "PhysBooth.from_config"
   },
+  "session/from_preset": {
+    "parameters": {
+      "overrides": {
+        "default": null,
+        "kind": "VAR_KEYWORD",
+        "type": null
+      },
+      "shot": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "physbooth.catalog.ShotPreset"
+      }
+    },
+    "returns": null,
+    "signature": "PhysBooth.from_preset(shot: physbooth.catalog.ShotPreset, **overrides)",
+    "title": "PhysBooth.from_preset"
+  },
   "session/initial_viewport": {
     "returns": null,
     "signature": "env.initial_viewport",
@@ -2048,6 +2168,23 @@
     "returns": null,
     "signature": "env.lighting_condition",
     "title": "env.lighting_condition"
+  },
+  "session/options": {
+    "parameters": {
+      "actor": {
+        "default": "None",
+        "kind": "KEYWORD_ONLY",
+        "type": null
+      },
+      "scene": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": "physbooth.catalog.SceneOptions",
+    "signature": "SceneCatalog.options(scene, *, actor=None) -> physbooth.catalog.SceneOptions",
+    "title": "SceneCatalog.options"
   },
   "session/reset": {
     "parameters": {},
@@ -2071,6 +2208,58 @@
     "returns": null,
     "signature": "env.set_task(task)",
     "title": "env.set_task"
+  },
+  "session/shot_preset": {
+    "fields": {
+      "actor": "str",
+      "initial_pose": "str | None",
+      "initial_viewport": "str",
+      "props": "tuple[str, ...]",
+      "scene": "str"
+    },
+    "parameters": {
+      "actor": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str"
+      },
+      "initial_pose": {
+        "default": "None",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str | None"
+      },
+      "initial_viewport": {
+        "default": "'default'",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str"
+      },
+      "props": {
+        "default": "()",
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "tuple[str, ...]"
+      },
+      "scene": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": "str"
+      }
+    },
+    "properties": [],
+    "returns": null,
+    "signature": "ShotPreset(scene: str, actor: str, initial_viewport: str = 'default', initial_pose: str | None = None, props: tuple[str, ...] = ())",
+    "title": "ShotPreset"
+  },
+  "session/shot_presets": {
+    "parameters": {
+      "scene": {
+        "default": null,
+        "kind": "POSITIONAL_OR_KEYWORD",
+        "type": null
+      }
+    },
+    "returns": "dict[str, physbooth.catalog.ShotPreset]",
+    "signature": "SceneCatalog.shot_presets(scene) -> dict[str, physbooth.catalog.ShotPreset]",
+    "title": "SceneCatalog.shot_presets"
   },
   "session/validate": {
     "parameters": {

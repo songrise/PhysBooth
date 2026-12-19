@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "scene": "neon_convenience_store",
+  "scene_version": "1.0.0",
+  "poses": {
+    "catching_rain": {
+      "actor": "XBot",
+      "location": [
+        -0.78,
+        0.0,
+        0.000351
+      ],
+      "yaw_deg": -5.6116,
+      "joints": {
+        "spine1": [
+          -2.0,
+          0.0,
+          3.0
+        ],
+        "spine3": [
+          -3.0,
+          -4.0,
+          1.0
+        ],
+        "neck": [
+          -6.0,
+          -10.0,
+          -4.0
+        ],
+        "head": [
+          -11.0,
+          -6.0,
+          3.0
+        ],
+        "left_shoulder": [
+          50.0852,
+          -20.3847,
+          10.4491
+        ],
+        "left_elbow": [
+          -19.0056,
+          17.3493,
+          84.6945
+        ],
+        "left_wrist": [
+          -1.0952,
+          -141.2156,
+          -28.0874
+        ],
+        "left_index1": [
+          -5.94,
+          0.0,
+          8.0
+        ],
+        "left_index2": [
+          -7.74,
+          -0.0,
+          0.0
+        ],
+        "left_index3": [
+          -4.32,
+          -0.0,
+          0.0
+        ],
+        "left_middle1": [
+          -7.392,
+          0.0,
+          2.0
+        ],
+        "left_middle2": [
+          -9.632,
+          -0.0,
+          0.0
+        ],
+        "left_middle3": [
+          -5.376,
+          -0.0,
+          0.0
+        ],
+        "left_pinky1": [
+          -10.296,
+          -0.0,
+          -14.0
+        ],
+        "left_pinky2": [
+          -13.416,
+          -0.0,
+          0.0
+        ],
+        "left_pinky3": [
+          -7.488,
+          -0.0,
+          0.0
+        ],
+        "left_ring1": [
+          -8.844,
+          0.0,
+          -4.0
+        ],
+        "left_ring2": [
+          -11.524,
+          -0.0,
+          0.0
+        ],
+        "left_ring3": [
+          -6.432,
+          -0.0,
+          0.0
+        ],
+        "right_shoulder": [
+          75,
+          0,
+          0
+        ],
+        "right_elbow": [
+          0,
+          0,
+          -12
+        ]
+      }
+    }
+  },
+  "shots": {
+    "rain_portrait": {
+      "actor": "XBot",
+      "initial_viewport": "default",
+      "initial_pose": "catching_rain",
+      "props": [
+        "red_umbrella"
+      ]
+    }
+  }
+}

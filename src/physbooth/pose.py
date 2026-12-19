@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Canonical actor inputs. No Blender, networking or inference dependencies."""
 
 from dataclasses import asdict, dataclass, fields
@@ -17,6 +18,36 @@ FINGERS = tuple(
     for i in (1, 2, 3)
 )
 ZERO = (0.0, 0.0, 0.0)
+
+
+def _mixamo_mapping():
+    names = dict(
+        pelvis="Hips",
+        spine1="Spine",
+        spine2="Spine1",
+        spine3="Spine2",
+        neck="Neck",
+        head="Head",
+    )
+    limbs = dict(
+        hip="UpLeg",
+        knee="Leg",
+        ankle="Foot",
+        foot="ToeBase",
+        collar="Shoulder",
+        shoulder="Arm",
+        elbow="ForeArm",
+        wrist="Hand",
+    )
+    for side in ("left", "right"):
+        for key, suffix in limbs.items():
+            names[f"{side}_{key}"] = side.title() + suffix
+        for finger in FINGERS:
+            names[f"{side}_{finger}"] = side.title() + "Hand" + finger.title()
+    return {key: "mixamorig:" + name for key, name in names.items()}
+
+
+MIXAMO_BONES = _mixamo_mapping()
 
 
 def vector(value, size):

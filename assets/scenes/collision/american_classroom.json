@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "scene_name": "american_classroom",
+    "collision_rules": [
+        {
+            "name": "anything",
+            "pattern": "*",
+            "recursive": true,
+            "enabled": true
+        },
+        {
+            "name": "exclude_tyndall",
+            "exclude_pattern": "*tyndall*",
+            "recursive": true,
+            "enabled": true
+        }
+    ]
+}

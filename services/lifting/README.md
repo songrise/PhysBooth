@@ -4,7 +4,7 @@ PhysBooth runs the same HTTP worker in all deployments. The planner supplies one
 
 ## Source and files
 
-Use the PhysBooth source checkout for the service. Run commands below from its root. The Git submodule at `third_party/SMPLest-X` pins [SMPLest-X](https://github.com/MotrixLab/SMPLest-X) at `fdebd887a317f9004b435c57812d1a8936295360`. Review its [S-Lab license](../../third_party/SMPLest-X/LICENSE.txt) and the terms of the models, detector and other dependencies before use or redistribution.
+Use a PhysBooth Git checkout or extract the matching lifting extension over the SDK kit. For a non-editable SDK installation set `export PHYSBOOTH_ROOT="$PWD"` from this root before starting a managed worker. Run commands below from its root. The Git submodule at `third_party/SMPLest-X` pins [SMPLest-X](https://github.com/MotrixLab/SMPLest-X) at `fdebd887a317f9004b435c57812d1a8936295360`. Review its [S-Lab license](https://github.com/MotrixLab/SMPLest-X/blob/fdebd887a317f9004b435c57812d1a8936295360/LICENSE.txt) and the terms of the models, detector and other dependencies before use or redistribution.
 
 Supply these files under `assets/weights/` or set `PHYSBOOTH_LIFTING_WEIGHTS` to an absolute directory with this layout. The service loads Python configuration and serialized model data. Use only trusted files.
 
@@ -34,7 +34,7 @@ Use Linux x86-64, Conda and an NVIDIA GPU. The packaged setup targets Python 3.9
 bash scripts/setup_lifting.sh
 ```
 
-The script initializes the pinned submodule, installs worker dependencies in `.lifting-env` and checks the local files. To use a preconfigured worker environment, set `PHYSBOOTH_LIFTING_PYTHON` to its absolute Python executable before setup and SDK use. Setup verifies that environment without installing into it. An existing non-Conda `.lifting-env` also runs in verification mode. To use a wheel-installed SDK, set `PHYSBOOTH_ROOT` to the trusted checkout containing this service.
+The script initializes the pinned submodule (or fetches the same revision in an extracted kit), installs worker dependencies in `.lifting-env` and checks the local files. To use a preconfigured worker environment, set `PHYSBOOTH_LIFTING_PYTHON` to its absolute Python executable before setup and SDK use. Setup verifies that environment without installing into it. An existing non-Conda `.lifting-env` also runs in verification mode. To use a wheel-installed SDK, set `PHYSBOOTH_ROOT` to the trusted checkout containing this service.
 
 ### SDK-managed native worker
 
@@ -60,10 +60,10 @@ Use your configured Python in place of `.lifting-env/bin/python` if applicable. 
 
 ## Optional Docker deployment
 
-Use Docker with NVIDIA GPU support. Initialize the source submodule and build from the checkout root. Mount the complete weights directory read-only. Symlinks to paths outside the mount require separate mounts or a self-contained directory.
+Use Docker with NVIDIA GPU support. Fetch the pinned source and build from the checkout root. Mount the complete weights directory read-only. Symlinks to paths outside the mount require separate mounts or a self-contained directory.
 
 ```sh
-git submodule update --init -- third_party/SMPLest-X
+bash scripts/setup_lifting.sh --source-only
 docker build -f services/lifting/Dockerfile -t physbooth-lifting .
 docker run --rm --gpus all -p 127.0.0.1:6007:6007 \
   -v "${PHYSBOOTH_LIFTING_WEIGHTS:-$PWD/assets/weights}:/opt/physbooth/assets/weights:ro" \
@@ -78,7 +78,7 @@ Use the same explicit endpoint as for the user-managed native worker. There is n
 - `POST /process_batch` accepts a multipart request with an `exp_name` request ID, `calibration` JSON containing a `cameras` map, and one PNG or JPEG per camera ID. Use the SDK's effective intrinsics and Blender XYZ Euler extrinsics. Limits are three views, 24 MP per frame and 64 MiB per request.
 - The largest person detection in each image supplies a crop. A detection below 50 px wide or 150 px high is rejected. Multiple views triangulate pelvis depth. Parallel rays and behind-camera solutions fail. A single view uses its monocular estimate.
 - The gzip tar response contains only `smplx/<view>_0.json` and `meta/<view>_0.json`. The `X-Metadata` header carries the request ID, counts and depth scales. The SDK converts the first view into a world-space pose. The worker never requires the scene or the target character.
-- Verify files with `.lifting-env/bin/python -B -m services.lifting.server --check-assets`. Run `.lifting-env/bin/python -B -m unittest services.lifting.test_service` for a synthetic CPU check and `curl http://127.0.0.1:6007/health` for a running external worker.
+- Verify files with `.lifting-env/bin/python -B -m services.lifting.server --check-assets`. Use `curl http://127.0.0.1:6007/health` for a running external worker.
 
 ### Optional request profiling
 

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "scene_name": "hong_kong",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "non-solid render helper",
+      "exclude_pattern": "Distant atmospheric depth volume",
+      "enabled": true
+    },
+    {
+      "name": "non-solid render helper",
+      "exclude_pattern": "FSU \u2022 Distant air only beyond fifty metres",
+      "enabled": true
+    }
+  ]
+}

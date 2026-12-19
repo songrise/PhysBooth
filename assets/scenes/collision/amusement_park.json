@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "scene_name": "amusement_park",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.001",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.002",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.004",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.005",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.007",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.008",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.010",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.011",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.013",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.014",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.016",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.017",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.019",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "fluffy spun sugar.020",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "transparent candy bag",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "transparent candy bag.001",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "transparent candy bag.002",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "transparent candy bag.003",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "transparent candy bag.004",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "transparent candy bag.005",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "transparent candy bag.006",
+      "enabled": true
+    },
+    {
+      "name": "soft flowers and decorative lettering",
+      "exclude_pattern": "Aurora | Parterre flowers*",
+      "enabled": true
+    },
+    {
+      "name": "soft flowers and decorative lettering",
+      "exclude_pattern": "Aurora | Geraniums",
+      "enabled": true
+    },
+    {
+      "name": "soft flowers and decorative lettering",
+      "exclude_pattern": "Aurora | Lettering *",
+      "enabled": true
+    }
+  ]
+}

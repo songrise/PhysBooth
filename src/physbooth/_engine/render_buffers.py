@@ -39,6 +39,10 @@ class RenderBuffers:
             image = bpy.data.images.load(str(path), check_existing=False)
             self.images[slot] = image
         else:
+            # Saving a rollback snapshot can auto-pack the previous frame.
+            # Blender reloads packed bytes even after the file path changes.
+            if image.packed_file:
+                image.unpack(method="REMOVE")
             image.filepath_raw = str(path)
             image.reload()
         # size forces decoding after reload, including changes of resolution.

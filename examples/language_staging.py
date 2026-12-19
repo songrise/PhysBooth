@@ -26,7 +26,7 @@ DIRECTION = (
 )
 
 
-def plan(intent):
+def plan(intent, direction=DIRECTION):
     from openai import OpenAI
 
     start = monotonic()
@@ -36,7 +36,7 @@ def plan(intent):
         response = client.responses.create(
             model=LANGUAGE_MODEL,
             reasoning={"effort": EFFORT},
-            instructions=DIRECTION,
+            instructions=direction,
             input=intent,
             store=False,
         )
@@ -114,7 +114,7 @@ def write_preview(out, folder):
     labels = [
         ("01   Main camera", folder / "view_0.png"),
         ("02   Main proposal", folder / "proposal_0.png"),
-        ("03   Initial actor", out / "initial.jpg"),
+        ("03   Initial view", out / "initial.jpg"),
         ("04   Auxiliary camera", folder / "view_1.png"),
         ("05   Auxiliary proposal", folder / "proposal_1.png"),
         ("06   Rendered portrait", out / "portrait.jpg"),
@@ -141,14 +141,21 @@ def write_preview(out, folder):
     sheet.save(out / "comparison.jpg", quality=94, subsampling=0)
 
 
-def run(out, *, intent, actor, device, endpoint):
+def run(out, *, intent, actor, device, endpoint, riad=False):
+    scene = "moroccan_riad" if riad else "studio"
+    direction = DIRECTION
+    if riad:
+        direction = direction.replace(
+            "in a plain studio", "on the dry courtyard tiles beside the riad pool"
+        )
     out.mkdir(parents=True, mode=0o700, exist_ok=False)
     proposal = OpenAIProposal(model=IMAGE_MODEL, quality="medium")
     proposal.preflight()
     with SMPLestX(endpoint=endpoint) as lifting:
         pipeline = Staging(proposal=proposal, lifting=lifting, views=2)
         with PhysBooth(
-            "studio",
+            scene,
+            lighting_condition="day" if riad else None,
             actor=actor,
             retargeter=Rokoko() if actor != "smplx" else None,
             task="staging_only",
@@ -166,16 +173,18 @@ def run(out, *, intent, actor, device, endpoint):
             )
             initial = host.reset()
             initial.image.save(out / "initial.jpg", quality=94)
-            print("Studio ready", flush=True)
+            print(scene, "ready", flush=True)
             # Verify the local service before spending on the language request.
             lifting.preflight()
             print("Lifting ready", flush=True)
-            brief = plan(intent)
+            brief = plan(intent, direction)
             save(out / "brief.json", brief)
             print("Language instruction received", flush=True)
             controller = host.planner
             result = controller.actor.stage(
-                brief["instruction"], target_uv=(0.5, 0.095)
+                brief["instruction"],
+                target_uv=(0.4, 0.1) if riad else (0.5, 0.095),
+                support="standing" if riad else "auto",
             )
             if not result.applied or result.views != 2:
                 raise RuntimeError("Expected a two-view staged actor")
@@ -207,7 +216,12 @@ def run(out, *, intent, actor, device, endpoint):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path)
-    parser.add_argument("--intent", default=DEFAULT_INTENT)
+    parser.add_argument("--intent")
+    parser.add_argument(
+        "--riad",
+        action="store_true",
+        help="Use the daylight courtyard and dry poolside marker",
+    )
     parser.add_argument(
         "--actor", default="smplx", help="smplx or the stem of a native Genesis 9 asset"
     )
@@ -219,6 +233,12 @@ def main():
         help="Send one language and two image requests to OpenAI",
     )
     args = parser.parse_args()
+    if args.intent is None:
+        args.intent = (
+            "A graceful travel portrait beside the courtyard pool, enjoying a quiet moment in the morning light."
+            if args.riad
+            else DEFAULT_INTENT
+        )
     if not args.live or not args.intent.strip():
         parser.error("Supply --live and a nonempty intent for this paid example")
     try:
@@ -228,6 +248,7 @@ def main():
             actor=args.actor,
             device=args.device,
             endpoint=args.endpoint,
+            riad=args.riad,
         )
     except Exception as exc:
         # Avoid dumping provider responses, multipart inputs or credentials.

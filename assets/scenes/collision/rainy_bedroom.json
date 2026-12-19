@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "scene_name": "rainy_bedroom",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "exterior scenery beyond the room envelope",
+      "exclude_pattern": "Weather_*",
+      "enabled": true
+    }
+  ]
+}

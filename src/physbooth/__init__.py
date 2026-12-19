@@ -1,6 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
 """PhysBooth. Importing this package never loads Blender."""
 
-from .catalog import SceneCatalog, SceneInfo, SceneOptions, SceneError
+from .catalog import SceneCatalog, SceneInfo, SceneOptions, SceneError, ShotPreset
 from .pose import SMPLXPose, PoseCorrection, Rokoko
 from .errors import RequestError, SimulationError
 from .equipment import Equipment
@@ -15,6 +16,7 @@ __all__ = [
     "SceneCatalog",
     "SceneInfo",
     "SceneOptions",
+    "ShotPreset",
     "SceneError",
     "Recorder",
     "Profiler",

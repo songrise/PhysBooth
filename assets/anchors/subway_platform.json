@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene": "subway_platform",
+  "scene_version": "1.0.0",
+  "anchors": {
+    "platform_floor": [
+      0.585137,
+      -2.732527,
+      0.0
+    ]
+  }
+}

@@ -590,6 +590,12 @@ class CameraWrapper:
 
     def _sync_from_blender(self):
         """Sync internal state from current Blender camera configuration."""
+        # Blender converts the active orientation when switching modes. Reading
+        # rotation_euler before this can return stale angles, and writes to it
+        # would have no effect on the rendered camera.
+        if self.camera_obj.rotation_mode in {"QUATERNION", "AXIS_ANGLE"}:
+            self.camera_obj.rotation_mode = "XYZ"
+
         # Extrinsics (SE(3))
         self._location = self.camera_obj.location.copy()
         self._rotation_euler = self.camera_obj.rotation_euler.copy()

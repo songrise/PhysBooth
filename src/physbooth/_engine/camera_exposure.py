@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Relative physical exposure, camera state and deterministic replay boundaries.
 
 No bpy dependency. Calibration is fixed at f/4, 1/1000 s, ISO100; it is
@@ -6,6 +7,7 @@ meter reference, independently of compensation and the manually selected ISO.
 """
 from copy import deepcopy
 from physbooth import white_balance
+from physbooth._engine.camera_controls import MANUAL_ISO_VALUES
 import json
 import math
 from pathlib import Path
@@ -19,8 +21,6 @@ METER_CALIBRATION = 3.0
 # Shared renderer-to-sensor scale; independent of ISO, aperture and profile.
 SENSOR_INPUT_SCALE = 0.01
 SENSOR_INPUT_EV = math.log2(SENSOR_INPUT_SCALE)
-# Nominal one-third-stop selections for the manual camera action.
-MANUAL_ISO_VALUES = (100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800)
 _trace_path = None
 _events = []
 _replay = None

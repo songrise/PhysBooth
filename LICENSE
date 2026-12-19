@@ -1,0 +1,42 @@
+PhysBooth software licenses
+
+The following grants apply to the PhysBooth software in src/physbooth/
+(physbooth/ in an installed wheel). Paths below are relative to that directory.
+
+Apache License, Version 2.0 (Apache-2.0)
+
+The host SDK, including its public API, protocol, recorder, replay tools,
+viewer and device profiles, is licensed under the Apache License, Version 2.0.
+This covers the package except for the Blender backend identified below.
+The following shared Python modules are also licensed under Apache-2.0.
+They contain package initializers, validation logic and configuration data.
+
+    _engine/__init__.py
+    _engine/camera_controls.py
+    _engine/lighting_limits.py
+    _engine/utils/__init__.py
+    _engine/utils/configs.py
+    _engine/utils/lighting_presets.py
+
+The full terms are in LICENSES/Apache-2.0.txt.
+
+GNU General Public License, version 3 or later (GPL-3.0-or-later)
+
+The Blender backend consists of worker.py and all files under _engine/
+except for the shared modules listed above. This backend is free software.
+You may redistribute it and/or modify it under the terms of the GNU General
+Public License as published by the Free Software Foundation, either version
+3 of the License, or (at your option) any later version.
+
+The full terms are in LICENSES/GPL-3.0-or-later.txt.
+
+Distribution
+
+The combined distribution has the SPDX expression
+Apache-2.0 AND GPL-3.0-or-later. Each license applies to its respective
+components. Recipients cannot choose either license for the entire package.
+The software is provided without warranty as described in the license texts.
+
+These grants do not relicense third-party material, Blender, external tools,
+model weights or asset libraries (including scenes, characters and props).
+See NOTICE for provenance and the scope of the distribution.

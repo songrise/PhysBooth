@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "scene_name": "chinese_street",
+  "collision_rules": [
+    {
+      "name": "anything",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "exclude_tyndall",
+      "exclude_pattern": "*tyndall*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Leaf canopy*",
+      "exclude_pattern": "Lane | Leaf canopy*",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Low planting",
+      "exclude_pattern": "Lane | Low planting",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Windowsill foliage",
+      "exclude_pattern": "Lane | Windowsill foliage",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Branch tips",
+      "exclude_pattern": "Lane | Branch tips",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Enamel type",
+      "exclude_pattern": "Lane | Enamel type",
+      "enabled": true
+    },
+    {
+      "name": "Surface detail - Storm drains and leaf litter",
+      "exclude_pattern": "Lane | Storm drains and leaf litter",
+      "enabled": true
+    }
+  ]
+}

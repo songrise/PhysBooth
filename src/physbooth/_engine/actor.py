@@ -244,6 +244,7 @@ class Actor:
             if (
                 obj.type != "MESH"
                 or (obj.hide_render and rig is None)
+                or obj.get("pb_prop")
                 or obj.get("a3pose_lighting_device_id")
             ):
                 continue
@@ -271,7 +272,7 @@ class Actor:
     def placed(self):
         return not self.mount.get("pb_unplaced", False)
 
-    def _begin_placement(self, pose):
+    def _reveal(self):
         # Executed inside the worker transaction. Rollback and checkpoints
         # restore the visibility flags together with the placement marker.
         for obj in self.owner.objects:
@@ -280,6 +281,9 @@ class Actor:
                 obj.hide_render, obj.hide_viewport = bool(render), bool(viewport)
                 del obj["pb_visibility"]
         bpy.context.view_layer.update()
+
+    def _begin_placement(self, pose):
+        self._reveal()
         if pose.get("smplx", {}).get("translation") is not None:
             # A lifted pelvis is already positioned in world coordinates.
             return

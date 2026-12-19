@@ -68,7 +68,9 @@ def permissions(info):
     args = ", ".join(f"<code>{p}</code>" for p in info["requires"])
     parts = [f"Required controls include {args}." if args else "Check the current task for availability."]
     if info["needs_actor"]:
-        if info["title"] == "set_pose":
+        if info["title"] == "apply_pose_preset":
+            parts.append("Choose a rig with an installed pose for this scene. The pose can place a deferred actor.")
+        elif info["title"] == "set_pose":
             parts.append("Choose a rig. The first placement requires <code>actor.placement</code>.")
         else:
             parts.append('This action requires a <a href="#ref-session/initial_placement">placed actor</a>.')
@@ -196,6 +198,8 @@ def optional_slots(text, media):
 def chapter(key, info, source, notes):
     group, slug = key.split("/")
     heading, guide = GROUPS[group]
+    if key in {"session/options", "session/shot_presets", "session/shot_preset", "session/from_preset"}:
+        guide = "sdk-scenes"
     text = (source / f"{key}.md").read_text(encoding="utf-8")
     status = re.match(r"<!-- status: (draft|ready) -->\n", text)
     if not status or text.count("<!-- status:") != 1:

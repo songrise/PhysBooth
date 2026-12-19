@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene_name": "bakery_cafe",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    }
+  ]
+}

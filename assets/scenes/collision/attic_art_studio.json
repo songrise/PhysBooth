@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "scene_name": "attic_art_studio",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "non-solid atmosphere",
+      "exclude_pattern": "*tyndall*",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "CLOTH V7 tabletop collider",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical visual or hidden source asset",
+      "exclude_pattern": "CLOTH V7 editable initial cotton sheet",
+      "enabled": true
+    },
+    {
+      "name": "visual airborne dust is not solid",
+      "exclude_pattern": "attic_dust_mote*",
+      "enabled": true
+    }
+  ]
+}

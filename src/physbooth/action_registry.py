@@ -165,6 +165,8 @@ ACTION_REGISTRY = (
     ActionSpec("remove_lighting_device", "device_id", "lighting.deployment"),
     # Staging
     ActionSpec("set_pose", "pose", needs_actor=True),
+    ActionSpec("set_props", "props", "actor.placement actor.pose actor.hands"),
+    ActionSpec("apply_pose_preset", "preset props?", "actor.placement actor.pose actor.hands", needs_actor=True),
 )
 
 

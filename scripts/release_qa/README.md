@@ -119,3 +119,33 @@ When adding temporary settings, include dependent properties in the same restore
 group in `_engine/render_state.py`. Keep the independent checks in `render_probe.py`
 and test a nondefault starting value. The atomicity worker uses this probe before
 the next capture can overwrite a leaked setting.
+
+## Extended interaction release check
+
+This developer-only sweep uses the public SDK and a read-only worker probe. Use an immutable checkout and a fresh output directory. Set the Blender and asset environment variables above, plus `PHYSBOOTH_SMPLX_DATA` (SMPL-X add-on data folder) and `PHYSBOOTH_ROKOKO_ADDON` (local add-on folder). Run from the repository root. No provider credentials are needed for the local sweep.
+
+```bash
+python -m scripts.release_qa.interactions --group pilot --output "$OUT/cases"
+python -m scripts.release_qa.interactions --group all --resume --output "$OUT/cases"
+python -m scripts.release_qa.interaction_report "$OUT"
+```
+
+The pilot uses Yearbook Studio, Moroccan Riad and Record Shop. The full roster requires 50 scenes, 66 initial viewports, 82 viewport/lighting pairs and 8 additional G9 sessions. It contains 766 captures if every operation succeeds. Select a group with `--group interaction`, `--group view` or `--group g9`, and filter using repeatable `--scene ID`. Device choices are `--device cpu` and `--device gpu`. Use one writer per case. Resume compares the original device, code fingerprint, selected asset metadata and evidence files. Failed or mismatched attempts move to `previous/`. Do not resume a paid staging run via this command.
+
+| Group | What is exercised |
+|---|---|
+| interaction | 50 deferred YBot sessions. Initial view, pose, orbit, truck, dolly, zoom, AF-C, matrix/human/spot metering, AEL reframing, manual exposure, area light, reflector, dimming, removal, front flash, TTL rear flash with simultaneous roll and zoom twice, checkpoint restore, release and final photograph. |
+| view | The other 32 viewport/lighting combinations. Explicit standing initialization and a final photograph. A support failure here can coexist with a valid deferred first view. |
+| g9 | Eight extra sessions with Ariel or Renata. SMPL-X, Rokoko, gaze, the same camera and light sequence, and two explicit seated targets. |
+
+The first two groups use a width of 384 px and 3/6 samples. G9 uses 768 px and 12/64 samples. Check `REPORT.md`, `report.json`, `interaction.jpg`, `view.jpg` and `g9.jpg`. The final photograph follows checkpoint restoration. Intermediate images such as `lit.jpg` and `motion-vf.jpg` show edits before restoration. Each case stores privileged geometric observations locally, separate from planner feedback. Review flags include a sole sample over 20 mm away from support, possible visibility loss, potential surface crossings and extreme exposure. A crossing of the straight chord between captures does not prove the camera moved through a wall. The report checks the worker camera against the SDK wrapper after scale normalization. A cached, unpowered flash rig is excluded from authored lights. CPU and memory peaks are per session. GPU memory is sampled per Blender process.
+
+The report can be regenerated during a run. It uses the current local release roster and checks input fingerprints. Its exit code covers the interaction roster only. Zero means pass, 1 indicates a failure, 2 indicates unfinished work and 3 requires visual review. Companion reports are read independently when present. Save the existing scene audit, matrix and actions groups under `$OUT/audit`, `$OUT/matrix` and `$OUT/actions` respectively. Consistency and atomicity folders are `mixed`, `inverse`, `atomicity` and `atomicity64_full`. Compare the default 1 spp atomicity run against `--cycles 10 --samples 64` if a low-sample reading differs. Keep both results.
+
+### Optional language test
+
+Only when separately authorized, run the paid example once. It sends one language request and two image requests to OpenAI. It requires a configured local lifting service and the native G9 asset. The example verifies the committed pose, the two calibrated views, the stage and retargeting traces, then replays the recording locally. Judge the physical contact and camera metadata independently of the generated figure's apparent size.
+
+```bash
+python examples/language_staging.py "$OUT/live" --live --riad --actor ariel_floral_pixie
+```

@@ -79,6 +79,11 @@ class BufferTest(unittest.TestCase):
         self.assertEqual(tuple(second.size), (9, 4))
         self.assertTrue((read_pixels(second) == 0).all())
         self.assertTrue((values == 1).all())
+        # A rollback snapshot can pack the previous frame before the next capture.
+        second.pack()
+        path = self.path / "next.exr"
+        write(9, 1)
+        self.assertTrue((read_pixels(self.cache.load("meter", path)) == 1).all())
         path.write_bytes(b"broken")
         with self.assertRaises(RuntimeError):
             self.cache.load("meter", path)

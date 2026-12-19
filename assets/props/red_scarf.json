@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "red_scarf",
+  "kind": "wearable",
+  "bindings": {
+    "XBot": {
+      "joint": "neck",
+      "offset_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

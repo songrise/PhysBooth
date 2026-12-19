@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene_name": "yearbook_studio",
+  "collision_rules": [
+    {
+      "name": "anything",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    }
+  ]
+}

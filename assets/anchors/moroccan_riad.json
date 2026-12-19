@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene": "moroccan_riad",
+  "scene_version": "1.0.0",
+  "anchors": {
+    "pool_surface": [
+      0.86,
+      2.42,
+      0.19713429260253906
+    ]
+  }
+}

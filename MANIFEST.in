@@ -1,0 +1,10 @@
+prune tests
+prune scripts
+prune services
+prune tools
+prune docs
+prune examples
+prune assets
+prune assets-local
+prune third_party
+global-exclude *.py[cod]

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Temporary calibrated, actor-free views. The session restores a private snapshot."""
 
 import math
@@ -6,7 +7,7 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 from .camera_calibration import effective_intrinsics
-from ..rendering import render_capture
+from .render_state import render_capture
 
 
 def prepare(session, count, uv):

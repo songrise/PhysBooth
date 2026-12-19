@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "id": "red_umbrella",
+  "kind": "handheld",
+  "bindings": {
+    "XBot": {
+      "joint": "right_wrist",
+      "joints": {
+        "right_shoulder": [
+          48.8194,
+          7.329,
+          -3.8337
+        ],
+        "right_elbow": [
+          -46.167,
+          -47.6596,
+          -92.0435
+        ],
+        "right_wrist": [
+          111.3988,
+          37.475,
+          85.657
+        ],
+        "right_index1": [
+          -51.48,
+          0.0,
+          -8.0
+        ],
+        "right_index2": [
+          -67.08,
+          -0.0,
+          0.0
+        ],
+        "right_index3": [
+          -37.44,
+          -0.0,
+          0.0
+        ],
+        "right_middle1": [
+          -52.932,
+          -0.0,
+          -2.0
+        ],
+        "right_middle2": [
+          -68.972,
+          -0.0,
+          0.0
+        ],
+        "right_middle3": [
+          -38.496,
+          -0.0,
+          0.0
+        ],
+        "right_pinky1": [
+          -55.836,
+          0.0,
+          14.0
+        ],
+        "right_pinky2": [
+          -72.756,
+          -0.0,
+          0.0
+        ],
+        "right_pinky3": [
+          -40.608,
+          -0.0,
+          0.0
+        ],
+        "right_ring1": [
+          -54.384,
+          0.0,
+          4.0
+        ],
+        "right_ring2": [
+          -70.864,
+          -0.0,
+          0.0
+        ],
+        "right_ring3": [
+          -39.552,
+          -0.0,
+          0.0
+        ]
+      },
+      "offset_m": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

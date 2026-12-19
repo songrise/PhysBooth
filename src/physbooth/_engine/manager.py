@@ -1,6 +1,6 @@
 """Bind the optics, subject anchors and portable lighting to one active scene."""
 
-from physbooth.catalog import SceneError
+from physbooth.catalog import SceneError, _check_scene_identity
 from physbooth.profiling import span as _timed
 from pathlib import Path
 
@@ -37,6 +37,7 @@ def load_scene(config):
                 "SCENE_LOAD_FAILED", "Could not open the private scene copy"
             )
         scene = bpy.context.scene
+        _check_scene_identity(scene, config["scene_id"], config.get("scene_version"))
         # Recover relative images when the scene copy is outside the asset tree.
         for image in bpy.data.images:
             if (

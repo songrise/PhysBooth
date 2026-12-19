@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "scene_version": "1.0.0",
   "id": "stained_glass_cathedral",
   "initial_viewports": {
     "default": "MainCamera"

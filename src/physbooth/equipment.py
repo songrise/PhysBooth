@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Resolve a host's equipment list against the supported camera and light models."""
 
 from copy import deepcopy
@@ -9,9 +10,9 @@ from .tasks import config
 from . import white_balance
 from .protocol import number
 from .optics import PHONE_LENS, lens_profile, linked_limits, filter_names, filter_options
-from ._engine.camera_controls import capabilities, shutter_settings
-from ._engine.camera_exposure import MANUAL_ISO_VALUES
-from ._engine.camera_flash import flash_settings
+from ._engine.camera_controls import (
+    MANUAL_ISO_VALUES, capabilities, flash_settings, shutter_settings,
+)
 
 PROFILES = ("full_frame", "aps_c", "smartphone")
 EMITTERS = ("area", "point", "spot")

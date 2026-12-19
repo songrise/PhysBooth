@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "scene_name": "westminster_street",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "non-solid render helper",
+      "exclude_pattern": "Very subtle distant atmospheric volume",
+      "enabled": true
+    }
+  ]
+}

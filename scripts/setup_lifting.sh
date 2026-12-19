@@ -4,7 +4,22 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1 YOLO_OFFLINE=true
 unset PYTHONPATH PYTHONHOME
-git submodule update --init -- third_party/SMPLest-X
+source_dir=third_party/SMPLest-X
+revision=fdebd887a317f9004b435c57812d1a8936295360
+if [[ -e .git && -f .gitmodules ]]; then
+    git submodule update --init -- "$source_dir"
+elif [[ ! -e "$source_dir" ]]; then
+    # An extracted release kit has no parent Git repository or submodule index.
+    git clone --no-checkout https://github.com/MotrixLab/SMPLest-X.git "$source_dir"
+    git -C "$source_dir" checkout --detach "$revision"
+fi
+if [[ ! -e "$source_dir/.git" || "$(git -C "$source_dir" rev-parse HEAD)" != "$revision" ]]; then
+    echo "Expected SMPLest-X $revision at $source_dir. Check the existing installation." >&2
+    exit 1
+fi
+if [[ "${1:-}" == --source-only ]]; then
+    exit 0
+fi
 prefix="$PWD/.lifting-env"
 python="${PHYSBOOTH_LIFTING_PYTHON:-$prefix/bin/python}"
 if [[ -z "${PHYSBOOTH_LIFTING_PYTHON:-}" ]]; then

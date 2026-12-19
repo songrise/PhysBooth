@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "id": "swim_ring",
+  "kind": "environmental",
+  "anchor": "pool_lane_surface"
+}

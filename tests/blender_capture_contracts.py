@@ -12,12 +12,13 @@ import sys
 import unittest
 
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from physbooth._engine import camera_exposure_motion as motion
 from physbooth._engine import camera_meter_target as meter
 from physbooth._engine.camera_motion import scene_time
+from physbooth._engine.camera_tools import CameraWrapper
 from physbooth._engine.environment_lighting import bind_lighting
 from physbooth._engine.manager import Manager
 from physbooth._engine.scene_geometry import SceneGeometry
@@ -59,6 +60,48 @@ class SceneChecks(unittest.TestCase):
         bpy.ops.mesh.primitive_plane_add(size=5)
         self.floor = bpy.context.object
         bpy.context.view_layer.update()
+
+    def test_camera_rotation_binding(self):
+        def assert_pose(actual, expected):
+            for a, b in zip(actual, expected):
+                self.assertLess((a - b).length, 2e-6)
+
+        cam = self.cam
+        attitude = Euler((1.4, 0.05, -1.65)).to_quaternion()
+        for mode in ("QUATERNION", "AXIS_ANGLE", "ZYX"):
+            with self.subTest(mode=mode):
+                cam.location = (1, -2, 3)
+                cam.scale = (0.75, 1.2, 1.35)
+                cam.rotation_mode = "XYZ"
+                cam.rotation_euler = (0, 0, 0)
+                cam.rotation_mode = mode
+                if mode == "QUATERNION":
+                    cam.rotation_quaternion = attitude
+                elif mode == "AXIS_ANGLE":
+                    cam.rotation_axis_angle = (attitude.angle, *attitude.axis)
+                else:
+                    cam.rotation_euler = attitude.to_euler(mode)
+                bpy.context.view_layer.update()
+                before = cam.matrix_world.copy()
+                pose = before.normalized()
+                wrapper = CameraWrapper(camera_obj=cam)
+                bpy.context.view_layer.update()
+                self.assertEqual(cam.rotation_mode, "ZYX" if mode == "ZYX" else "XYZ")
+                assert_pose(cam.matrix_world, before)
+                assert_pose(wrapper.matrix_world, pose)
+
+                saved = wrapper.get_state_dict()
+                wrapper.truck(0.1, apply=True)
+                wrapper.pan(8, apply=True)
+                bpy.context.view_layer.update()
+                expected = pose @ Matrix.Translation((0.1, 0, 0)) @ Matrix.Rotation(
+                    math.radians(-8), 4, "Y"
+                )
+                assert_pose(cam.matrix_world.normalized(), expected)
+                assert_pose(wrapper.sync().matrix_world, expected)
+                wrapper.set_state_dict(saved).apply()
+                bpy.context.view_layer.update()
+                assert_pose(cam.matrix_world, before)
 
     def lighting(self):
         root = collection(self.scene.collection, "PB_Lighting")

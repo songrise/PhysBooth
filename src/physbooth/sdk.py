@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Synchronous host client. One Blender process per session, no network listener."""
 
 import hashlib
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from .catalog import SceneCatalog, SceneError, SceneInfo, SceneOptions
+from .catalog import SceneCatalog, SceneError, SceneInfo, SceneOptions, ShotPreset, conflicting_props
 from .controls import Actor, Camera, Lighting
 from .errors import RequestError, SimulationError
 from .equipment import PROFILES, Equipment
@@ -76,6 +77,8 @@ class PhysBooth:
         *,
         actor="mannequin",
         initial_placement="deferred",
+        initial_pose=None,
+        props=(),
         camera="full_frame",
         equipment=None,
         simulation=None,
@@ -142,6 +145,16 @@ class PhysBooth:
             initial_state = []
         elif not isinstance(initial_state, list):
             initial_state = config(initial_state, "initial_state")["actions"]
+        if initial_pose is not None:
+            if actor is None or initial_placement != "deferred":
+                raise ValueError("initial_pose requires an actor and deferred placement")
+            # One canonical action for initialization, live control and replay.
+            initial_state = [
+                {"action": "apply_pose_preset", "params": {"preset": initial_pose, "props": props}},
+                *initial_state,
+            ]
+        elif not isinstance(props, (list, tuple)) or props:
+            initial_state = [{"action": "set_props", "params": {"props": props}}, *initial_state]
         validate(initial_state)
         if staging is not None:
             from .staging import Staging
@@ -215,6 +228,13 @@ class PhysBooth:
         return self._simulation
 
     @classmethod
+    def from_preset(cls, shot: ShotPreset, **overrides):
+        """Resolve one host recipe. Explicit settings, including empty props, win."""
+        if not isinstance(shot, ShotPreset):
+            raise TypeError("Expected a ShotPreset")
+        return cls(**(asdict(shot) | overrides))
+
+    @classmethod
     def from_config(cls, source, **host_options):
         """Load one declarative experiment. Paths to executables and callbacks stay host-only."""
         spec = config(source, "experiment")
@@ -225,6 +245,8 @@ class PhysBooth:
             "camera_name",
             "initial_viewport",
             "initial_placement",
+            "initial_pose",
+            "props",
             "lighting_condition",
             "equipment",
             "simulation",
@@ -262,10 +284,23 @@ class PhysBooth:
             return listener
 
     def _resolve_scene(self):
-        return self._catalog._resolve(
+        selected = self._catalog._resolve(
             self._scene, self._requested_camera, self._requested_lighting,
-            initial_viewport=self._requested_initial_viewport,
+            initial_viewport=self._requested_initial_viewport, actor=self._actor,
         )
+        for record in self._config["initial_state"]:
+            if record["action"] not in ("apply_pose_preset", "set_props"):
+                continue
+            args = record["params"]
+            if record["action"] == "apply_pose_preset" and args["preset"] not in selected.poses:
+                raise SceneError("POSE_UNAVAILABLE",
+                                 f"Choose a pose for {self._scene}/{self._actor} from {tuple(selected.poses)}")
+            if set(args.get("props", ())) - selected.props.keys():
+                raise SceneError("PROP_UNAVAILABLE",
+                                 f"Choose installed props for this scene and actor from {tuple(selected.props)}")
+            if conflicting_props(args.get("props", ()), selected.props):
+                raise SceneError("PROP_CONFLICT", "Selected props require the same joint or anchor.")
+        return selected
 
     @property
     def scene_info(self) -> SceneInfo:
@@ -376,10 +411,23 @@ class PhysBooth:
                 selected.path, folder, "input.blend", hashes
             )
             config["scene_origin"] = str(selected.path.parent)
+            config["scene_id"] = selected.info.id
+            config["scene_version"] = selected.info.version
             if selected.rules is not None:
                 config["collision_rules"] = selected.rules
         if selected.support_xyz is not None:
             config["default_support_xyz"] = selected.support_xyz
+        if selected.poses or selected.props:
+            config["pose_presets"] = selected.poses
+            config["prop_bindings"] = selected.props
+            if hashes is not None:
+                hashes["pose_presets"] = digest(selected.poses)
+                hashes["prop_bindings"] = digest(selected.props)
+            config["prop_files"] = {
+                key: _snapshot_asset(_asset(self._assets, "props", key, ".json.gz"),
+                                     folder, f"prop-{key}.json.gz", hashes)
+                for key in selected.props
+            }
         config["actor"] = self._actor
         config["allow_staging_views"] = self._staging is not None
         if self._actor not in (None, "mannequin", "smplx"):
@@ -400,6 +448,9 @@ class PhysBooth:
                 camera=selected.camera,
                 lighting=selected.lighting,
             )
+            if selected.info.version is None:
+                # Preserve existing digests for the studio and unversioned scenes.
+                selection["info"].pop("version")
             if selected.support_xyz is not None:
                 selection["default_support_xyz"] = selected.support_xyz
             hashes["scene_selection"] = digest(selection)
@@ -411,7 +462,9 @@ class PhysBooth:
                 raise ValueError(
                     "Asset, scene selection, collision rules or equipment checksum mismatch"
                 )
-            self._events.emit("session.prepared", seq=0, hashes=hashes)
+            self._events.emit(
+                "session.prepared", seq=0, hashes=hashes, scene_version=selected.info.version
+            )
         (folder / "session.json").write_text(json.dumps(config, allow_nan=False))
 
     def _start(self):

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "scene_name": "bamboo_grove",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "non-solid atmosphere",
+      "exclude_pattern": "*tyndall*",
+      "enabled": true
+    },
+    {
+      "name": "liquid water is not rigid support",
+      "exclude_pattern": "BP_TranslucentWater_39_WaterSurface",
+      "enabled": true
+    },
+    {
+      "name": "Soft vegetation and loose gravel",
+      "exclude_pattern": "Bamboo | Flora*",
+      "enabled": true
+    }
+  ]
+}

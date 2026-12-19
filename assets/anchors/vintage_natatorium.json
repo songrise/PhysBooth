@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene": "vintage_natatorium",
+  "scene_version": "1.0.0",
+  "anchors": {
+    "pool_lane_surface": [
+      2.015,
+      -1.79,
+      -0.117
+    ]
+  }
+}

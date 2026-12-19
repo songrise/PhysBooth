@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene": "school_corridor",
+  "scene_version": "1.0.0",
+  "anchors": {
+    "corridor_floor": [
+      1.225243,
+      -5.813992,
+      0.01788
+    ]
+  }
+}

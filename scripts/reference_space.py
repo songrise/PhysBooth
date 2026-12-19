@@ -50,6 +50,8 @@ SECTIONS = {
     },
     "Subject": {
         "set_pose": "Place, turn or pose the subject.",
+        "apply_pose_preset": "Place the actor in a saved pose and optionally replace the props.",
+        "set_props": "Replace or clear the props attached to the actor or scene.",
         "set_subject_gaze_to_camera": "Direct the eyes toward the lens. Requires Genesis 9 (G9).",
     },
     "Portable lights and modifiers": {
@@ -124,7 +126,7 @@ def action_space(published):
 <h1>Action space</h1>
 <p>Browse the planner’s JSON actions and their <a href="#ref-task/permission-fields">task permissions</a>.
 After reset, check <a href="#ref-observation-action-schemas"><code>env.planner.action_schemas()</code></a>
-for the actions and fields available with the current task, actor and equipment.</p>
+for the actions and fields available with the current task, scene, actor and equipment.</p>
 <div class="action-tools">
 <div class="segments" role="group" aria-label="Filter by action group">
 <button aria-pressed="true">All</button><button aria-pressed="false">Camera</button>

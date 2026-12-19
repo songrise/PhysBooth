@@ -11,7 +11,7 @@ from reference_examples import COMPARISONS, PRESETS_KEY, VIEWFINDER_KEY, preset_
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from physbooth import PhysBooth
+from physbooth import PhysBooth, SceneCatalog
 from physbooth._engine.utils.lighting_presets import PRESET_REGISTRY
 
 
@@ -38,7 +38,14 @@ def render_presets(env, output):
 
 def render(key, output):
     print("Rendering", key, flush=True)
-    with PhysBooth(**session_options(key)) as env:
+    settings = session_options(key)
+    if "shot" in settings:
+        scene, name = settings.pop("shot")
+        shot = SceneCatalog().shot_presets(scene)[name]
+        session = PhysBooth.from_preset(shot, **settings)
+    else:
+        session = PhysBooth(**settings)
+    with session as env:
         env.reset()
         if key == PRESETS_KEY:
             return render_presets(env, output)

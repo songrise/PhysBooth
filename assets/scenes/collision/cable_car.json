@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "scene_name": "cable_car",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle seat seam",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle back seam",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle seat seam.001",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle back seam.001",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle seat seam.002",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle back seam.002",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle seat seam.003",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle back seam.003",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle seat seam.004",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Subtle back seam.004",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Door latch grip",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Weisse Wand | original environment sphere",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle back seam",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle back seam.001",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle back seam.002",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle back seam.003",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle back seam.004",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle seat seam",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle seat seam.001",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle seat seam.002",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle seat seam.003",
+      "enabled": true
+    },
+    {
+      "name": "nonphysical environment or hidden helper",
+      "exclude_pattern": "Rear bench | Subtle seat seam.004",
+      "enabled": true
+    }
+  ]
+}

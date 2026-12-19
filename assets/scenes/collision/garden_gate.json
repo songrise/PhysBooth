@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "scene_name": "garden_gate",
+  "collision_rules": [
+    {
+      "name": "physical scene geometry",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "non-solid atmosphere",
+      "exclude_pattern": "*tyndall*",
+      "enabled": true
+    }
+  ]
+}

@@ -28,34 +28,6 @@
       "recursive": true,
       "enabled": true,
       "blocks_support": false
-    },
-    {
-      "name": "skip_Wind swept grass*",
-      "exclude_pattern": "Wind swept grass*",
-      "recursive": true,
-      "enabled": true,
-      "blocks_support": false
-    },
-    {
-      "name": "skip_Spindrift*",
-      "exclude_pattern": "Spindrift*",
-      "recursive": true,
-      "enabled": true,
-      "blocks_support": false
-    },
-    {
-      "name": "skip_Frond*",
-      "exclude_pattern": "Frond*",
-      "recursive": true,
-      "enabled": true,
-      "blocks_support": false
-    },
-    {
-      "name": "skip_Needles*",
-      "exclude_pattern": "Needles*",
-      "recursive": true,
-      "enabled": true,
-      "blocks_support": false
     }
   ]
 }

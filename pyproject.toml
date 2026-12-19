@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,14 +7,21 @@ name = "physbooth"
 version = "0.3.0"
 description = "Local Blender portrait photography simulator and Python SDK"
 readme = "README.md"
+license = "Apache-2.0 AND GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt", "LICENSES/GPL-3.0-or-later.txt"]
 requires-python = ">=3.10"
 dependencies = ["Pillow>=9", "PyYAML>=6"]
+
+[tool.setuptools]
+include-package-data = false
 
 [tool.setuptools.package-data]
 physbooth = ["profiles/*.json","icons/*.png","viewer.html"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["physbooth", "physbooth.*"]
+namespaces = false
 
 [project.optional-dependencies]
 staging = ["openai>=2", "requests>=2.28", "scipy>=1.10", "numpy>=1.23"]

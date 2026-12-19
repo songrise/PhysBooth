@@ -35,21 +35,6 @@
     },
     {
       "name": "user non-colliding vegetation policy",
-      "exclude_pattern": "*bush*",
-      "enabled": true
-    },
-    {
-      "name": "user non-colliding vegetation policy",
-      "exclude_pattern": "*foliage*",
-      "enabled": true
-    },
-    {
-      "name": "user non-colliding vegetation policy",
-      "exclude_pattern": "*leaves*",
-      "enabled": true
-    },
-    {
-      "name": "user non-colliding vegetation policy",
       "exclude_pattern": "*V3*",
       "enabled": true
     },

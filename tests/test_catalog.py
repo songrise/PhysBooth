@@ -34,6 +34,31 @@ class TestCatalog(unittest.TestCase):
     def declare(self, **kwargs):
         self.sidecar.write_text(json.dumps({"id": "shop", **kwargs}))
 
+    def test_scene_version(self):
+        from physbooth.catalog import _check_scene_identity
+
+        self.assertIsNone(self.catalog.get("shop").version)
+        _check_scene_identity({}, "shop", None)
+        self.declare(version=1, scene_version="1.2.3")
+        self.assertEqual(self.catalog.get("shop").version, "1.2.3")
+        self.assertFalse(hasattr(self.catalog.options("shop"), "version"))
+        scene = dict(pb_scene_id="shop", pb_scene_version="1.2.3", pb_schema_version=1)
+        _check_scene_identity(scene, "shop", "1.2.3")
+        for props, version in [
+            (scene, None), ({}, "1.2.3"), (scene, "1.2.4"),
+            (dict(scene, pb_scene_id="other"), "1.2.3"),
+            (dict(scene, pb_schema_version=2), "1.2.3"),
+            (dict(scene, pb_schema_version=True), "1.2.3"),
+        ]:
+            with self.subTest(props=props, version=version), self.assertRaises(SceneError) as exc:
+                _check_scene_identity(props, "shop", version)
+            self.assertEqual(exc.exception.code, "SCENE_VERSION_MISMATCH")
+        for bad in [None, True, 1, "1", "01.2.3", "1.0.x", "1.2.3.4", "1.0.0-beta"]:
+            self.declare(scene_version=bad)
+            with self.subTest(bad=bad), self.assertRaises(SceneError) as exc:
+                self.catalog.get("shop")
+            self.assertEqual(exc.exception.code, "INVALID_SCENE_MANIFEST")
+
     def test_discovery_and_legacy(self):
         (self.scenes / "zz.blend1").touch()
         self.assertEqual([s.id for s in self.catalog.list()], ["shop"])
@@ -261,11 +286,15 @@ bpy.ops.wm.save_as_mainfile(filepath="""
             options = dict(
                 scene="shop", assets=root, width=96, samples=1, preview_preset="draft"
             )
+            # A blocked standing mark does not prevent an actor-free first view.
+            with PhysBooth(**options, camera_name="Blocked") as env:
+                self.assertIn("Blocked", env.validate(blender=True).cameras)
+                self.assertIsNone(env._process)
             for camera, code in (
                 ("Missing", "CAMERA_NOT_FOUND"),
                 ("Blocked", "DEFAULT_SUPPORT_FAILED"),
             ):
-                with PhysBooth(**options, camera_name=camera) as env:
+                with PhysBooth(**options, camera_name=camera, initial_placement="standing") as env:
                     with self.assertRaises(SimulationError) as failure:
                         env.validate(blender=True)
                     self.assertEqual(failure.exception.code, code)

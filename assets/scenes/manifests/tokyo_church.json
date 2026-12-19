@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "scene_version": "1.0.0",
   "id": "tokyo_church",
   "initial_viewports": {
     "default": "MainCamera",

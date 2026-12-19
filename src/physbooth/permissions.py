@@ -2,6 +2,7 @@
 
 from .action_registry import ACTION_REGISTRY
 from .errors import RequestError
+from .catalog import conflicting_props
 from .protocol import action_schemas, parameter_error, validate
 from .optics import MIST
 from .equipment import EMITTERS
@@ -109,7 +110,7 @@ def _restrict_lights(task, name, props, inventory, deployed):
     return name == "remove_lighting_device" or len(props) > 1
 
 
-def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False, placed=True):
+def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False, placed=True, presets=None, props=None):
     specs = action_schemas()
     cap = kit["camera"]
     inventory = kit["devices"]
@@ -121,11 +122,22 @@ def schemas(task, obs, kit, actor, joints, deployed, *, retarget=False, placed=T
         ):
             continue
         if not placed and name in NEEDS_ACTOR:
-            if name != "set_pose" or not task.allows("actor.placement"):
+            if name not in ("set_pose", "apply_pose_preset", "set_props") or not task.allows("actor.placement"):
                 continue
         p = spec["properties"]
         if name == "set_subject_gaze_to_camera" and actor != "genesis9":
             continue
+        if name in ("apply_pose_preset", "set_props"):
+            if name == "apply_pose_preset":
+                if not presets:
+                    continue
+                p["preset"]["enum"] = list(presets)
+                spec["description"] = "Replace pose and placement. Omit props to keep them or use [] to clear."
+            elif not props:
+                continue
+            p["props"]["maxItems"] = len(props or ())
+            if props:
+                p["props"]["items"]["enum"] = list(props)
         if name == "set_pose":
             pose = p["pose"]
             fields = pose["properties"]
@@ -287,7 +299,13 @@ def _explain_rejection(name, args, spec, task, kit, actor, joints, deployed, pla
             )
     if name in NEEDS_ACTOR and not actor:
         raise RequestError("This action requires an actor.", code="ACTOR_UNAVAILABLE", action=name)
-    if not placed and name in NEEDS_ACTOR and name != "set_pose":
+    if name == "set_props" and name not in spec:
+        raise RequestError("No props installed for this scene and actor.",
+                           code="PROP_UNAVAILABLE", action=name, parameter="props")
+    if name == "apply_pose_preset" and name not in spec:
+        raise RequestError("No pose presets installed for this scene and actor.",
+                           code="POSE_UNAVAILABLE", action=name, parameter="preset")
+    if not placed and name in NEEDS_ACTOR and name not in ("set_pose", "apply_pose_preset", "set_props"):
         raise RequestError(
             "Place the actor with set_pose before using this action.",
             code="ACTOR_NOT_PLACED", action=name,
@@ -355,17 +373,30 @@ def check_mode(name, current, task, kit):
         )
 
 
-def prepare_action(record, task, obs, kit, actor, joints, deployed, *, retarget=False, placed=True):
+def prepare_action(record, task, obs, kit, actor, joints, deployed, *, retarget=False, placed=True, presets=None, props=None):
     """Return normalized inputs. Never give callers authority over device creation by omission."""
     name = record["action"]
-    spec = schemas(task, obs, kit, actor, joints, deployed, retarget=retarget, placed=placed)
+    spec = schemas(task, obs, kit, actor, joints, deployed, retarget=retarget,
+                   placed=placed, presets=presets, props=props)
+    if name in ("apply_pose_preset", "set_props") and name in spec:
+        params = record["params"]
+        if name == "apply_pose_preset" and params.get("preset") not in presets:
+            raise RequestError("Choose an installed pose for this scene and actor.",
+                               code="POSE_UNAVAILABLE", action=name, parameter="preset", allowed=list(presets))
+        allowed = list(props or ())
+        if any(key not in allowed for key in params.get("props", ())):
+            raise RequestError("Choose installed props for this scene and actor.",
+                               code="PROP_UNAVAILABLE", action=name, parameter="props", allowed=allowed)
+        if isinstance(props, dict) and conflicting_props(params.get("props", ()), props):
+            raise RequestError("Selected props require the same joint or anchor.",
+                               code="PROP_CONFLICT", action=name, parameter="props")
     # The public schema covers every emitter. Once an ID is known, report
     # that emitter's power bounds even when the request exceeds the whole kit.
     if name == "set_light" and name in spec and kit["devices"]:
-        props = spec[name]["properties"]
+        fields = spec[name]["properties"]
         key = record["params"].get("device_id")
-        if "energy" in props and key in props["device_id"]["enum"]:
-            _bounds(props["energy"], kit["devices"][key]["power_w"])
+        if "energy" in fields and key in fields["device_id"]["enum"]:
+            _bounds(fields["energy"], kit["devices"][key]["power_w"])
     try:
         validate([record], spec)
     except RequestError:

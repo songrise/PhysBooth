@@ -15,6 +15,38 @@ def link(source, destination):
     destination.symlink_to(source)  # fail closed if a different file exists
 
 
+def staging_links(base, repo):
+    """Optional pose bindings and prop meshes are installed independently."""
+    for folder, pattern in (("poses", "*.json"), ("anchors", "*.json"),
+                            ("props", "*.json"), ("props", "*.json.gz")):
+        source = base / folder
+        if not source.exists():
+            source = repo / "assets" / folder
+        for file in sorted(source.glob(pattern)):
+            yield file.resolve(strict=True), Path(folder) / file.name
+
+
+def plan_links(base, repo):
+    """Resolve the entire official library before creating any links."""
+    with (repo / "docs/scene-inventory.csv").open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            scene = row["scene_id"]
+            blend = Path("scenes") / row["blend_filename"]
+            yield (base / blend).resolve(strict=True), blend
+            for folder, name in (("manifests", scene + ".json"),
+                                 ("collision", row["same_name_collision_json"])):
+                if not name:
+                    continue
+                relative = Path("scenes") / folder / name
+                source = base / relative
+                if not source.exists() and not source.is_symlink():
+                    source = repo / "assets" / relative
+                yield source.resolve(strict=True), relative
+    for file in sorted((base / "human").glob("*.blend")):
+        yield file.resolve(strict=True), Path("human") / file.name
+    yield from staging_links(base, repo)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -23,29 +55,14 @@ def main():
     base = parser.parse_args().library.resolve(strict=True)
     repo = Path(__file__).resolve().parents[1]
     target = repo / "assets-local"
-    for subdir in ("", "scenes", "scenes/collision", "scenes/manifests", "human"):
+    links = list(plan_links(base, repo))
+    for subdir in ("", "scenes", "scenes/collision", "scenes/manifests", "human", "poses", "props", "anchors"):
         path = target / subdir
         if path.is_symlink():
             raise ValueError(f"Refusing a directory symlink: {path}")
         path.mkdir(exist_ok=True)
-    with (repo / "docs/scene-inventory.csv").open() as f:
-        for row in csv.DictReader(f):
-            scene = row["scene_id"]
-            link(
-                base / "scenes" / row["blend_filename"],
-                target / "scenes" / (scene + ".blend"),
-            )
-            manifest = base / "scenes" / "manifests" / (scene + ".json")
-            if manifest.is_file():
-                link(manifest, target / "scenes" / "manifests" / manifest.name)
-            rules = row["same_name_collision_json"]
-            if rules:
-                link(
-                    base / "scenes/collision" / rules,
-                    target / "scenes/collision" / (scene + ".json"),
-                )
-    for file in sorted((base / "human").glob("*.blend")):
-        link(file, target / "human" / file.name)
+    for source, relative in links:
+        link(source, target / relative)
     print(f"Linked {len(list(target.rglob('*.blend')))} blends in {target}")
 
 

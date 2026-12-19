@@ -89,7 +89,9 @@ class TaskRuntime:
         )
 
     def tools(self):
-        return schemas(*self.context(), retarget=self.retarget, placed=self.manager.actor_placed)
+        return schemas(*self.context(), retarget=self.retarget, placed=self.manager.actor_placed,
+                       presets=self.session.config.get("pose_presets"),
+                       props=self.session.config.get("prop_bindings"))
 
     def task_usage(self):
         return {k: v - self.start[k] for k, v in self.usage.items()}
@@ -162,7 +164,11 @@ class TaskRuntime:
         ctx = self.context()
         if setup:
             ctx = (ctx[0], ObservationPolicy.PHOTOGRAPHIC, *ctx[2:])
-        return prepare_action(record, *ctx, retarget=self.retarget, placed=self.manager.actor_placed)
+        return prepare_action(
+            record, *ctx, retarget=self.retarget, placed=self.manager.actor_placed,
+            presets=self.session.config.get("pose_presets"),
+            props=self.session.config.get("prop_bindings"),
+        )
 
     def reconcile_preset(self, name):
         mapping = preset_ids(name, self.kit["devices"])

@@ -101,7 +101,7 @@ def _log(event):
             key = action["action"]
             area = (
                 "actor"
-                if key in ("set_pose", "set_subject_gaze_to_camera")
+                if key in ("set_pose", "apply_pose_preset", "set_props", "set_subject_gaze_to_camera")
                 else "lighting"
                 if any(t in key for t in ("light", "reflector", "flag"))
                 else "camera"
@@ -326,6 +326,7 @@ class Recorder:
         e.pop("profile", None)
         if name == "session.prepared":
             self.manifest["hashes"] = e["hashes"]
+            self.manifest["scene_version"] = e["scene_version"]
             write_json(path / "manifest.json", self.manifest)
         if name == "initialize.completed":
             self.manifest.update(blender=e["blender"], device=e["device"])

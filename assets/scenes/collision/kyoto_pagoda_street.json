@@ -1,0 +1,12 @@
+{
+    "version": 1,
+    "scene_name": "kyoto_pagoda_street",
+    "collision_rules": [
+        {
+            "name": "anything",
+            "pattern": "*",
+            "recursive": true,
+            "enabled": true
+        }
+    ]
+}

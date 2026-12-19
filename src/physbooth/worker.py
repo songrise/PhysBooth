@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Private Blender entry point. One inherited socket, no code or path submissions."""
 
 import json
@@ -14,15 +15,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import bpy
 from physbooth.catalog import SceneError
 from physbooth.errors import RequestError
-from physbooth.permissions import check_mode
+from physbooth.permissions import NEEDS_ACTOR, check_mode
 from physbooth.profiling import profile_request, span
-from physbooth.rendering import render_capture
 from physbooth.tasks import Task
 from physbooth._engine.task_runtime import TaskRuntime
 from physbooth.protocol import VERSION, encode, receive, validate
 from physbooth._engine import camera_exposure, lighting_placement
 from physbooth._engine.camera_transaction import CAMERA_ACTIONS, CameraUndo, SETTING_ACTIONS
-from physbooth._engine.render_state import RenderStateError
+from physbooth._engine.render_state import RenderStateError, render_capture
 from physbooth._engine.checkpoints import Base, Checkpoint, same_structure
 from physbooth._engine.manager import Manager, usable_camera
 from physbooth._engine.execution_contract import camera_action_segments
@@ -52,6 +52,9 @@ def receipt(action, value):
             result.update(pick(value["eye_gaze"], "applied reason"))
         if action in ("focus_uv", "set_focus_distance"):
             result.update(pick(value, "applied reason focus_limited"))
+        if action in ("apply_pose_preset", "set_props"):
+            result.update(pick(value, "applied preset"))
+            result["props"] = list(value["props"])
         if action == "set_pose":
             result.update(pick(value, "applied"))
     return result
@@ -179,6 +182,12 @@ class Session:
             )
             if "contact" in value:
                 self.contacts.append(value["contact"])
+            self.manager._update_smpl_joint_cache()
+        elif name in ("apply_pose_preset", "set_props"):
+            from physbooth._engine.pose_presets import apply_preset
+
+            value = apply_preset(self.manager.actor, self.config,
+                                 owner=self.manager._get_current_collection(), **args)
             self.manager._update_smpl_joint_cache()
         else:
             value = getattr(self.api, name)(**args)
@@ -378,17 +387,27 @@ class Session:
             )
             if not actions:
                 return self.capture() if op == "step" else {"result": []}
-        # Only the first action can be checked against the initial state.
-        # A previous action may change mode, placement or device availability.
         first = None
         if actions:
             before = rt.state()
+            index = 0
             try:
                 first = (before, self.prepare(actions[0], before))
+                # A preset prefix changes only the actor and props. Reject invalid prop
+                # choices and independent follow-up controls before any edits.
+                # Reopening a rollback file can change Cycles sampling order.
+                while actions[index]["action"] in ("apply_pose_preset", "set_props"):
+                    index += 1
+                    if index == len(actions):
+                        break
+                    name = actions[index]["action"]
+                    if name in NEEDS_ACTOR and name not in ("apply_pose_preset", "set_props"):
+                        break
+                    self.prepare(actions[index], before)
             except Exception as exc:
                 if isinstance(exc, RequestError):
-                    exc.action_index = 0
-                    exc.details.setdefault("action", actions[0]["action"])
+                    exc.action_index = index
+                    exc.details.setdefault("action", actions[index]["action"])
                 # Nothing mutated. Keep the same atomic failure receipt for Replay.
                 self.rolled_back = True
                 raise

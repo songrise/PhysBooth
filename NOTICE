@@ -1,0 +1,14 @@
+PhysBooth
+
+The Blender backend adapts camera, lighting, rendering and pose utilities
+from A3Pose research snapshot 95fc64483ad645759b6fb3c3671c56014deb90f0.
+
+The Python wheel includes the host SDK and Blender worker as Python source.
+The corresponding SDK kit includes the package sources and build metadata.
+The LICENSE file describes which components each license covers.
+
+Blender is installed separately. Optional integrations such as SMPLest-X,
+SMPL-X, Rokoko and third-party characters require their own installations
+and applicable permissions. Their code and weights are not bundled in the
+PhysBooth wheel. Scene manifests describe assets and do not grant rights
+to redistribute those assets.

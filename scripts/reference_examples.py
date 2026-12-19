@@ -26,7 +26,9 @@ COMPARISONS = {
     "lighting/set_light_size": (dict(scene="studio", **G9), "15 cm source", "1.5 m source"),
     "lighting/set_reflector": (dict(scene="studio", **G9), "No reflector", "White reflector"),
     "lighting/set_black_flag": (dict(scene="studio", **G9), "Reflected fill", "Black flag"),
-    "actor/set_pose": (PIANO, "Standing", "Playing the piano"),
+    "actor/set_pose": (dict(shot=("record_shop", "piano_recital"), lighting_condition="night",
+                            initial_pose=None, initial_placement="standing"),
+                       "Standing", "Playing the piano"),
     "camera/focus_uv": (dict(scene="record_shop", lighting_condition="day", actor=None),
                         "Headphones · 0.69 m", "Piano · 9.10 m"),
     "camera/set_ae_lock": (dict(scene="stained_glass_cathedral", actor=None),
@@ -79,12 +81,18 @@ def runnable(key, snippet):
     settings = session_options(key).copy()
     if settings.get("actor") == G9["actor"] or key == VIEWFINDER_KEY:
         settings["actor"] = "your_g9_actor"
+    imports = "from physbooth import PhysBooth"
+    start = "with PhysBooth("
+    if "shot" in settings:
+        scene, name = settings.pop("shot")
+        imports += ", SceneCatalog"
+        start = (f'shot = SceneCatalog().shot_presets("{scene}")["{name}"]\n'
+                 "with PhysBooth.from_preset(shot,")
     options = "".join(f"    {k}={v!r},\n" for k, v in settings.items())
     saves = ('    portrait.image.save("portrait.jpg")' if key in (PRESETS_KEY, VIEWFINDER_KEY) else
              '    before.image.save("before.jpg")\n    after.image.save("after.jpg")')
     return (
-        "from physbooth import PhysBooth\n\n"
-        f"with PhysBooth(\n{options}) as env:\n"
+        f"{imports}\n\n{start}\n{options}) as env:\n"
         "    env.reset()\n" + indent(snippet, "    ") +
         "\n" + saves
     )

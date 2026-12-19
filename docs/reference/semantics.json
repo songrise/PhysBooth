@@ -1,4 +1,14 @@
 {
+  "actor/apply_pose_preset": {
+    "preset": {
+      "description": "Name of a pose in the current scene, such as playing_piano.",
+      "constraints": "Use an entry from initial_poses that matches the active rig."
+    },
+    "props": {
+      "description": "Replace the selected props with this list. Pass [] to remove them all.",
+      "constraints": "Omit this argument to keep the current props. In JSON, omit the key instead of sending null."
+    }
+  },
   "actor/set_pose": {
     "pose": {
       "description": "Supply a pose dictionary or pass an SMPLXPose in Python. The available fields depend on the rig and the active task.",
@@ -28,6 +38,12 @@
     },
     "pose.collision": {
       "description": "Enable the SMPL-X mesh collision solver for the pose."
+    }
+  },
+  "actor/set_props": {
+    "props": {
+      "description": "Full list of prop identifiers to keep after this action. Pass [] to remove all props.",
+      "constraints": "Choose unique names from the live schema. Two items cannot occupy the same joint or scene anchor."
     }
   },
   "camera/adjust_exposure_compensation": {
@@ -537,6 +553,15 @@
     },
     "lighting_condition": {
       "description": "Name of the selected lighting variant, or None when no named variant is selected."
+    },
+    "initial_poses": {
+      "description": "Pose names available for the scene and selected rig. A pose includes a world position and joint rotations."
+    },
+    "props": {
+      "description": "Available prop identifiers. The list includes compatible attachments and props with a matching scene anchor."
+    },
+    "pose_actors": {
+      "description": "Maps each available pose name to its required actor."
     }
   },
   "observation/step": {
@@ -631,10 +656,52 @@
       "type": "keyword arguments"
     }
   },
+  "session/from_preset": {
+    "shot": {
+      "description": "ShotPreset from the scene catalog or a recipe you constructed."
+    },
+    "overrides": {
+      "description": "Session arguments to add or replace, including the task, lighting and rendering options.",
+      "type": "keyword arguments"
+    }
+  },
+  "session/options": {
+    "scene": {
+      "description": "Installed scene ID or studio.",
+      "type": "str"
+    },
+    "actor": {
+      "description": "Filter choices by rig, for example XBot. Omit to discover choices across rigs.",
+      "type": "str or None"
+    }
+  },
   "session/set_task": {
     "task": {
       "description": "Select the new permissions and budget. Supply a Task, preset name, mapping or path to a JSON or YAML task. The scene and session usage persist across task changes.",
       "type": "Task | str | dict | Path"
+    }
+  },
+  "session/shot_preset": {
+    "scene": {
+      "description": "ID of the scene containing the shot."
+    },
+    "actor": {
+      "description": "Rig name used to interpret the pose and attachments."
+    },
+    "initial_viewport": {
+      "description": "Name of an existing starting view in this scene."
+    },
+    "initial_pose": {
+      "description": "Saved pose for this scene and actor. None leaves placement to the session."
+    },
+    "props": {
+      "description": "Unique prop names. The recipe stores them as a tuple."
+    }
+  },
+  "session/shot_presets": {
+    "scene": {
+      "description": "Installed scene ID, for example record_shop.",
+      "type": "str"
     }
   },
   "session/validate": {

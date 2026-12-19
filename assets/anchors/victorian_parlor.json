@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene": "victorian_parlor",
+  "scene_version": "1.0.0",
+  "anchors": {
+    "parlor_rug_edge": [
+      -5.465,
+      1.05,
+      0.001
+    ]
+  }
+}

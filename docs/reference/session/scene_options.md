@@ -1,7 +1,7 @@
 <!-- status: ready -->
 <!-- session/scene_options -->
 
-Inspect named starting views and lighting choices on the host.
+Inspect starting views, lighting conditions, poses and props for the selected scene and actor.
 
 ## Python interface
 

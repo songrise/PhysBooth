@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "scene_name": "tree_walk",
+  "collision_rules": [
+    {
+      "name": "anything",
+      "pattern": "*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "exclude_tyndall",
+      "exclude_pattern": "*tyndall*",
+      "recursive": true,
+      "enabled": true
+    },
+    {
+      "name": "Trail soft vegetation - canopy",
+      "exclude_pattern": "Trail | Crown*",
+      "enabled": true
+    },
+    {
+      "name": "Trail soft vegetation - loose leaves",
+      "exclude_pattern": "Trail | Autumn fragments",
+      "enabled": true
+    },
+    {
+      "name": "Trail soft vegetation - ferns",
+      "exclude_pattern": "Trail | Lady ferns",
+      "enabled": true
+    },
+    {
+      "name": "Trail soft vegetation - sedges",
+      "exclude_pattern": "Trail | Sedges at the bend",
+      "enabled": true
+    },
+    {
+      "name": "Trail soft vegetation - blooms",
+      "exclude_pattern": "Trail | Petal whorls",
+      "enabled": true
+    }
+  ]
+}

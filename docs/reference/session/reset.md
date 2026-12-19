@@ -14,7 +14,8 @@ Choose [initial placement](#ref-session/initial_placement) when constructing the
 | Starting condition | First view |
 | --- | --- |
 | `actor=None` | The scene has no rig. The planner cannot add a subject. |
-| A rig with `"deferred"` (default) | The subject stays out of view until a successful pose or staging action places it. AF-C has no subject to track yet. |
+| A [shot with an initial pose](#ref-session-from-preset) | The first frame includes the placed subject and the selected props. |
+| A rig with `"deferred"` and no starting pose | The subject stays out of view until a successful pose or staging action places it. AF-C has no subject to track yet. |
 | A rig with `"standing"` | The subject starts at the scene’s standing point. Use this for portraits with fixed placement. |
 | A rig with a `set_pose` action in [initial_state](#ref-session/initial_state) | The host sets the pose before the planner’s task takes effect. |
 

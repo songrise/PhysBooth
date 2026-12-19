@@ -1,11 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
 """Body/lens capabilities and discrete manual controls; no Blender dependency."""
+from copy import deepcopy
 import math
 import re
 
 from physbooth.optics import PHONE_LENS, linked_limits, phone_equivalent_mm
 
+# Nominal one-third-stop selections for the manual camera action.
+MANUAL_ISO_VALUES = (100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800)
 DEFAULT_SHUTTER_SPEEDS = ('1/8000','1/4000','1/2000','1/1000','1/500','1/250',
                           '1/125','1/60','1/30','1/15','1/8','1/4')
+
+
+DEFAULT_LEVELS = ['1/1','1/2','1/4','1/8','1/16','1/32','1/64','1/128']
+
+
+def _positive(value, name):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        raise ValueError('camera flash '+name+' must be positive and finite')
+    return float(value)
+
+
+def level_fraction(level):
+    if not isinstance(level, str) or not re.fullmatch(r'1/[1-9][0-9]*', level):
+        raise ValueError('Flash output_level must be a configured fraction such as 1/8')
+    denominator = int(level[2:])
+    if denominator > 1024 or denominator & (denominator-1):
+        raise ValueError('Flash output denominators must be powers of two up to 1024')
+    return 1.0 / denominator
+
+
+def flash_settings(value=None):
+    supplied = value is not None
+    if value is None:value = {}
+    if not isinstance(value, dict):raise ValueError('camera_capture.flash must be a mapping')
+    defaults = dict(available=supplied, profile='generic_manual_on_camera', full_energy_j=10.,
+        full_duration_seconds=.001, minimum_duration_seconds=.00005,
+        output_levels=DEFAULT_LEVELS, default_output_level='1/8', default_sync='front',
+        mount_offset_m=[.05,.12,-.05], source_size_m=.06,
+        beam_angle_deg=80., color_temperature=5500.)
+    if set(value)-set(defaults):raise ValueError('Unknown camera flash options: '+', '.join(sorted(set(value)-set(defaults))))
+    result = {**deepcopy(defaults), **deepcopy(value)}
+    if type(result['available']) is not bool:raise ValueError('flash.available must be boolean')
+    if not isinstance(result['profile'], str) or not result['profile'].strip():raise ValueError('flash.profile must be a nonempty name')
+    for key in ('full_energy_j','full_duration_seconds','minimum_duration_seconds','source_size_m','beam_angle_deg','color_temperature'):
+        result[key] = _positive(result[key], key)
+    if result['minimum_duration_seconds'] > result['full_duration_seconds']:
+        raise ValueError('Minimum flash duration exceeds full-output duration')
+    if not 0 < result['beam_angle_deg'] <= 180:raise ValueError('Flash beam angle must be in (0, 180]')
+    if not 1000 <= result['color_temperature'] <= 40000:raise ValueError('Flash color temperature must be 1000-40000 K')
+    levels = result['output_levels']
+    if not isinstance(levels, list) or not levels or len(set(levels)) != len(levels):
+        raise ValueError('Flash output_levels must be a nonempty unique list')
+    fractions = [level_fraction(level) for level in levels]
+    if fractions != sorted(fractions, reverse=True):raise ValueError('Flash levels must be ordered strongest to weakest')
+    if result['default_output_level'] not in levels:raise ValueError('Default flash output is not configured')
+    if result['default_sync'] not in ('front','rear'):raise ValueError('Flash sync must be front or rear')
+    offset = result['mount_offset_m']
+    if not isinstance(offset, (list, tuple)) or len(offset) != 3 or any(
+        isinstance(x,bool) or not isinstance(x,(int,float)) or not math.isfinite(x) for x in offset):
+        raise ValueError('flash.mount_offset_m must contain three finite camera-local coordinates')
+    result['mount_offset_m'] = [float(x) for x in offset]
+    return result
 
 
 def pair(value, name):

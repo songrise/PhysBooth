@@ -190,6 +190,8 @@ def replay(
     with PhysBooth(
         **cfg, assets=assets, blender=blender, work_root=work_root, timeout=timeout
     ) as env:
+        require(env.scene_info.version == manifest.get("scene_version"),
+                "Scene version mismatch. Install the recorded scene revision.")
         env._expected_hashes = manifest["hashes"]
         rec = env.attach(Recorder(dest, images="all", profiling=True))
         env.reset()

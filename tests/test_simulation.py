@@ -35,7 +35,8 @@ class SimulationTests(unittest.TestCase):
                 PhysBooth(**bad)
 
     def test_draft_time_limit(self):
-        from physbooth.rendering import PRESETS, render_capture
+        from physbooth.rendering import PRESETS
+        from physbooth._engine.render_state import render_capture
 
         manager = Mock()
         cycles = manager.scene.cycles

@@ -14,7 +14,9 @@ groups | keyword arguments | Pass a domain with a mode or a mapping of field nam
 
 ## Presets
 
-For a portrait in `pose_only`, `composition_only` or `lighting_only`, set [initial_placement](#ref-session/initial_placement) to `"standing"` or place the subject in [initial_state](#ref-session/initial_state). These tasks keep placement fixed. With deferred placement and no setup pose, the first view has no subject.
+For a portrait, load a [shot preset](#ref-session-from-preset) before the task begins. You can also choose the starting placement directly. In `pose_only`, `composition_only` or `lighting_only`, set [initial_placement](#ref-session/initial_placement) to `"standing"` or place the subject in [initial_state](#ref-session/initial_state). These tasks keep placement fixed. With deferred placement and no setup pose, the first view has no subject.
+
+Both [apply_pose_preset](#ref-actor-apply-pose-preset) and [set_props](#ref-actor-set-props) require `actor.placement`, `actor.pose` and `actor.hands` together. A `pose_only` planner can still edit individual joints with [set_pose](#ref-actor-set-pose).
 
 These mode lists assume a body with A, S and M. Automatic exposure in the first four presets uses aperture priority. The `available_light` preset also enables the ambient-only check.
 
@@ -69,7 +71,7 @@ Set `observation` on [PhysBooth](#ref-session/observation) independently of the 
 Allow framing and pose edits. Let the camera set shutter time and keep focus on the subject.
 
 ```
-from physbooth import PhysBooth, Task
+from physbooth import PhysBooth, SceneCatalog, Task
 
 task = Task(
     name="pose_and_frame",
@@ -77,7 +79,8 @@ task = Task(
                   "camera.orientation", "camera.focal_length"],
     automatic=["camera.focus", "exposure.shutter"],
 )
-with PhysBooth(actor="XBot", initial_placement="standing", task=task) as env:
+shot = SceneCatalog().shot_presets("vintage_theatre")["on_stage"]
+with PhysBooth.from_preset(shot, task=task) as env:
     env.reset()
     print(env.planner.available_actions())
     env.set_task("lighting_only")

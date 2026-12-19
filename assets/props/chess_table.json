@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "id": "chess_table",
+  "kind": "environmental",
+  "anchor": "parlor_rug_edge"
+}

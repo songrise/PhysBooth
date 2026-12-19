@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "scene": "corner_bookstore",
+  "scene_version": "1.0.0",
+  "poses": {
+    "reading_by_window": {
+      "actor": "XBot",
+      "location": [
+        -4.835569,
+        2.064286,
+        -0.00491
+      ],
+      "yaw_deg": -138.22673,
+      "joints": {
+        "spine1": [
+          3.0,
+          3.0,
+          2.0
+        ],
+        "spine3": [
+          4.0,
+          -2.0,
+          2.0
+        ],
+        "neck": [
+          14.0,
+          2.0,
+          -4.0
+        ],
+        "head": [
+          18.0,
+          -5.0,
+          -2.0
+        ],
+        "left_hip": [
+          8.13469,
+          -0.12888,
+          1.81232
+        ],
+        "left_knee": [
+          0.12988,
+          -2e-05,
+          0.01069
+        ],
+        "left_ankle": [
+          -8.3552,
+          0.29599,
+          4.05058
+        ],
+        "left_shoulder": [
+          66.58136,
+          -31.57161,
+          10.93775
+        ],
+        "left_elbow": [
+          11.45895,
+          -8.45267,
+          72.74505
+        ],
+        "left_wrist": [
+          57.65757,
+          -46.59859,
+          -23.17286
+        ],
+        "right_hip": [
+          -6.21087,
+          -0.09894,
+          -1.82357
+        ],
+        "right_knee": [
+          0.15356,
+          -1e-05,
+          0.00626
+        ],
+        "right_ankle": [
+          5.91934,
+          0.21874,
+          -4.22897
+        ],
+        "right_shoulder": [
+          57.6336,
+          28.84335,
+          -12.56926
+        ],
+        "right_elbow": [
+          9.8029,
+          7.99325,
+          -78.34141
+        ],
+        "right_wrist": [
+          58.28152,
+          48.73464,
+          28.04569
+        ]
+      }
+    }
+  },
+  "shots": {
+    "window_reading": {
+      "actor": "XBot",
+      "initial_viewport": "default",
+      "initial_pose": "reading_by_window",
+      "props": [
+        "open_book"
+      ]
+    }
+  }
+}

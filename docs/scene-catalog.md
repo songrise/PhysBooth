@@ -1,4 +1,4 @@
-# Scene selection in PhysBooth 0.2.5
+# Scene selection and asset versions
 
 The host chooses the environment when it creates a session. A task can still control portable lights and flash through its equipment policy. Changing tasks or restoring a checkpoint preserves the environment. The planner can read the semantic starting options. The host keeps Blender object names, support coordinates and inspection results private.
 
@@ -20,6 +20,22 @@ Use the [example manifest](../assets/scenes/manifests/example.json) as a templat
 - Omit `lighting` for an unclassified scene. Its `default_lighting` is `None` and `lighting_conditions` is empty. No name, brightness or clock heuristics are used.
 - For one authored condition, declare one entry in `conditions` and the same value in `default`. A pair requires [a Blender binding](#paired-day-and-night-lighting). Without that binding the catalog raises `LIGHTING_SWITCH_UNAVAILABLE`.
 - Omit `lighting_condition` or pass `None` to keep the saved lighting. The explicit strings `day` and `night` require a corresponding declaration. YAML and JSON use the same top-level field.
+
+## Scene versions
+
+Each official scene starts at `1.0.0` and evolves independently of the SDK. Use a patch increment for fixes, a minor increment for compatible additions such as extra views, and a major increment for incompatible layout or coordinate changes. Publish matching scene files, sidecars and dependencies together.
+
+The manifest's integer `version` specifies its JSON format. Its `scene_version` string is the content revision in `MAJOR.MINOR.PATCH` form. For example, set these custom properties on the active Blender Scene when authoring Moroccan Riad.
+
+```python
+scene["pb_scene_id"] = "moroccan_riad"
+scene["pb_scene_version"] = "1.0.0"
+scene["pb_schema_version"] = 1  # Blender scene layout
+```
+
+The host reads `SceneCatalog().get("moroccan_riad").version` from the manifest without launching Blender. Opening the file during reset or `validate(blender=True)` checks all three properties. An incomplete or mismatched pair fails with `SCENE_VERSION_MISMATCH`. Custom assets may omit both the manifest revision and all three properties. Such scenes and the built-in studio report `None`. Version details stay out of planner options.
+
+Recordings store `scene_version` in their manifest. Replay checks this revision and the original file and selection hashes. Keep the exact original asset files with older recordings, including those made before the first stamp.
 
 ## Choosing an initial viewport
 

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scene": "attic_art_studio",
+  "scene_version": "1.0.0",
+  "anchors": {
+    "beside_easel": [
+      1.337,
+      -0.685,
+      0.027
+    ]
+  }
+}

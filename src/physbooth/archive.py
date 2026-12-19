@@ -95,6 +95,8 @@ def read_recording(source):
             )
             if status == "prepared":
                 require(e["hashes"] == manifest["hashes"], "Inconsistent assets")
+                require(e.get("scene_version") == manifest.get("scene_version"),
+                        "Inconsistent recorded scene version")
             continue
         seq = e["seq"]
         if op == "staging":

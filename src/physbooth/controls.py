@@ -127,6 +127,15 @@ class Lighting(Controls):
 
 
 class Actor(Controls):
+    def preset(self, preset, *, props=None):
+        """Replace actor pose and placement. Omitted props keep the current selection."""
+        params = {} if props is None else {"props": props}
+        return self._run("apply_pose_preset", preset=preset, **params)
+
+    def set_props(self, props):
+        """Replace only props and their associated grip. Pass [] to clear."""
+        return self._run("set_props", props=props)
+
     def set_pose(self, pose, *, support="auto"):
         """Apply a pose with optional visual support fitting for SMPL-X."""
         if isinstance(pose, SMPLXPose):

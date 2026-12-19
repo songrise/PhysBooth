@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Scoped Blender render settings. No asset traversal or session-owned buffers.
 
 Each scope snapshots live values on entry, including values set by enclosing
@@ -9,6 +10,8 @@ handling because Blender evaluates the scene or recomputes curve handles.
 from contextlib import contextmanager
 import logging
 from operator import attrgetter
+
+from ..rendering import PRESETS
 
 ENGINE = "engine"
 OUTPUT = "output"
@@ -177,3 +180,14 @@ def probe_quality(scene):
         set_if_changed(scene.cycles, "use_denoising", False)
         set_if_changed(scene.cycles, "use_adaptive_sampling", False)
         yield
+
+
+def render_capture(manager, path, *, name, samples):
+    """Apply the draft time limit only while rendering this capture."""
+    preset = PRESETS[name]
+    if preset is not None:
+        return manager.render_image(path, preset=preset, samples=samples)
+
+    with RenderStateGuard(manager.scene, QUALITY):
+        set_if_changed(manager.scene.cycles, "time_limit", 10.0)
+        return manager.render_image(path, samples=samples)

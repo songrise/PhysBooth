@@ -14,7 +14,8 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 root = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(root / "src"), str(root)]
-from physbooth import SceneCatalog
+from physbooth import SceneCatalog, SceneError
+from physbooth.catalog import _check_scene_identity
 from physbooth._engine.environment_lighting import bind_lighting
 from physbooth._engine.manager import usable_camera
 from physbooth._engine.scene_geometry import SceneGeometry, _Visibility, role
@@ -346,6 +347,10 @@ def inspect(assets, name):
         if len(item["examples"]) < 6:
             item["examples"].append(detail)
 
+    try:
+        _check_scene_identity(scene, name, info.version)
+    except SceneError as exc:
+        add("scene.identity", str(exc), "error")
     names = set(scene.collection.children.keys())
     for missing in sorted(ROOTS - names):
         add("structure.missing", missing)
@@ -380,6 +385,7 @@ def inspect(assets, name):
     bpy.context.view_layer.update()
     data = dict(
         scene=name,
+        scene_version=info.version,
         blender=bpy.app.version_string,
         active=scene.name,
         collections=sorted(names),

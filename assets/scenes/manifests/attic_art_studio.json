@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "scene_version": "1.0.0",
   "id": "attic_art_studio",
   "initial_viewports": {
     "default": "MainCamera"
