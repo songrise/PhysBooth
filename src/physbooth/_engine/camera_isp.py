@@ -190,19 +190,25 @@ def capture_isp(linear_rgb, settings, readout, tone, *, rng, optics, wb=None):
     height, width = source.shape[:2]
     raw = np.empty((height,width),dtype=np.float32)
     variance = np.empty_like(raw)
-    totals = dict(saturated_channel_fraction=0.,low_snr_channel_fraction=0.,expected_photoelectrons_mean=0.)
+    ideal = settings.get("profile") == "oracle"
+    totals = dict(saturated_channel_fraction=0., low_snr_channel_fraction=0.)
+    if not ideal:
+        totals["expected_photoelectrons_mean"] = 0.
     for rows, loss_ev in shading_strips(source.shape, optics):
         sample = bayer_sample(source[rows], rows.start)
         if not np.isfinite(source[rows]).all():
             raise ValueError('Sensor input must be finite scene-linear RGB')
         fraction, metadata = readout(sample,rng)
-        # Estimate noise from measured samples; never consult clean EXR detail.
-        gain = 2**metadata['gain_ev']
-        full = metadata['parameters']['full_well_e']
-        read = metadata['parameters']['read_noise_e'] if settings['noise'] else 0.
-        codes = (2**metadata['parameters']['adc_bits']-1)-metadata['parameters']['adc_black_level_dn']
-        estimate = ((gain*np.maximum(fraction,0)/full if settings['noise'] else 0.)
-                    + (gain*read/full)**2 + 1/(12*codes*codes))
+        if ideal:
+            estimate = 0.
+        else:
+            # Estimate noise from measured samples; never consult clean EXR detail.
+            gain = 2**metadata['gain_ev']
+            full = metadata['parameters']['full_well_e']
+            read = metadata['parameters']['read_noise_e'] if settings['noise'] else 0.
+            codes = (2**metadata['parameters']['adc_bits']-1)-metadata['parameters']['adc_black_level_dn']
+            estimate = ((gain*np.maximum(fraction,0)/full if settings['noise'] else 0.)
+                        + (gain*read/full)**2 + 1/(12*codes*codes))
         correction = np.exp2(LSC_FRACTION * loss_ev)
         raw[rows] = fraction * correction
         variance[rows] = estimate * np.square(correction)
@@ -224,5 +230,8 @@ def capture_isp(linear_rgb, settings, readout, tone, *, rng, optics, wb=None):
         output_size=[width,height], temporal_fusion=False,
         black_handling='signed black-subtracted ADC through lens shading correction/WB/demosaic/CCM; clip at tone input')
     metadata['low_snr_photosite_fraction'] = totals['low_snr_channel_fraction']
-    metadata['noise_sample_domain'] = 'CFA photosites'
+    metadata['noise_sample_domain'] = 'none' if ideal else 'CFA photosites'
+    if ideal:
+        metadata["isp"].update(noise_estimate="zero variance", tone_curve="sony_a7 display reference",
+                               black_handling="linear nonnegative signal, no ADC")
     return output,metadata

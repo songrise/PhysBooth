@@ -269,7 +269,7 @@ def run(job, out, device, binary, resume):
             wrapper = Path(tmp) / "blender"
             launcher(wrapper, binary, entry="interaction_probe.py")
             kit = Equipment(
-                camera="full_frame",
+                camera="sony_a7",
                 lens="generic_zoom",
                 filters="all",
                 lights=[

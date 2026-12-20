@@ -18,28 +18,65 @@ lighting | dict | Alternate form `{"devices": [...]}`. Supply either this mappin
 
 @profiles
 
-The session defaults to `full_frame`. The table shows each body's default lens and initial metering method. Select a starting position separately with [initial viewport](#ref-session/initial_viewport).
+The session defaults to `sony_a7`. The table shows each body's default lens and initial metering method. Select a starting position separately with [initial viewport](#ref-session/initial_viewport).
 
-All three bodies support MULTI and SPOT. For example, `Equipment(camera={"body": "full_frame", "metering": ["spot", "multi"]})` starts with a centered spot and also permits MULTI. After reset, `env.capabilities["camera"]["body"]` identifies the active body. Photographic observations report the same identifier in `obs.camera["profile"]`.
+All eight bodies support MULTI and SPOT. For example, `Equipment(camera={"body": "sony_a7", "metering": ["spot", "multi"]})` starts with a centered spot and also permits MULTI. After reset, `env.capabilities["camera"]["body"]` identifies the active body. Photographic observations report the same identifier in `obs.camera["profile"]`.
 
-Sensor parameters are based on the Sony A7 for full frame, Sony A6000 for APS-C and iPhone 11 main camera for the smartphone. Each model approximates sensor response and uses the simulator's common ISP.
+Sensor profiles cover the Sony A7, A6000 and RX100 VII (13.2 × 8.8 mm), Canon EOS R5 (36 × 24 mm) and R7 (22.3 × 14.8 mm), Fujifilm GFX100S II (43.8 × 32.9 mm), and iPhone 11 main camera. Each model approximates sensor response and uses the simulator's common ISP.
+
+## Oracle controls
+
+Use `Equipment(camera="oracle")` for an ideal body and lens. Select either independently for controlled comparisons. Both are synthetic profiles.
+
+| Kit | Effect |
+|---|---|
+| `Equipment(camera="oracle", lens="prime_50_f14")` | The 36 × 24 mm detector preserves linear exposure and ISO gain without noise, saturation or ADC quantization. The real lens profile still shapes the image. |
+| `Equipment(camera="sony_a7", lens="oracle")` | The real sensor model remains active. The ideal lens gives continuous 1–2000 mm zoom and f/0.1–128 with a circular aperture. |
+
+The Oracle lens preserves perspective, focus and geometric defocus. It adds no PSF, diffraction, scatter or vignetting. Filters and motion remain available. The Oracle body accepts all interchangeable and virtual lenses. Every interchangeable body accepts the Oracle lens. Compact and phone optics remain integrated.
 
 ## Lens profiles
 
-The `full_frame` and `aps_c` bodies share these profiles. Select one at initialization with `Equipment(lens="prime_85_f14")`.
+The `sony_a7` and `sony_a6000` bodies accept the E-mount and virtual profiles below. Select one at initialization with `Equipment(lens="prime_85_f14")`.
 
 | Lens family | Profiles |
 |---|---|
-| General purpose | `generic_zoom` (default) |
+| Virtual zoom | `generic_zoom` (E-mount default) |
 | Constant maximum aperture zooms | `ultrawide_16_35_f28`, `standard_24_70_f28`, `telephoto_70_200_f28` |
 | Fixed focal length | `prime_24_f14`, `prime_35_f18`, `prime_50_f14`, `prime_85_f14`, `prime_135_f18` |
-| Close focus | `macro_100_f28` |
+| Virtual close focus | `macro_100_f28` |
 
-Lens profiles apply a near focus limit and mild optical vignetting automatically. Stopping down reduces corner falloff. APS-C captures the central region of the lens image circle. The macro profile models closer focusing without specifying a reproduction ratio.
+The `canon_r5` and `canon_r7` bodies accept the same two virtual profiles and these RF lenses. Both default to `rf_24_70_f28`. Cross-mount combinations raise `ValueError` at session construction.
 
-For eight prime and zoom profiles, PhysBooth fits the core of the point spread function (PSF) to published MTF50 measurements across the frame and aperture range. Other profiles use a generic core. Weak scatter is modeled separately. A diffusion filter extends the PSF. See [imaging calibration](#ref-simulation/imaging-calibration) for the measurements and assumptions.
+| Profile | Focal length | Aperture | Blades |
+|---|---|---|---|
+| `rf_15_35_f28` | 15–35 mm | f/2.8–22 | 9 |
+| `rf_24_70_f28` | 24–70 mm | f/2.8–22 | 9 |
+| `rf_70_200_f28` | 70–200 mm | f/2.8–32 | 9 |
+| `rf_28_70_f2` | 28–70 mm | f/2–22 | 9 |
+| `rf_50_f12` | 50 mm | f/1.2–16 | 10 |
+| `rf_85_f12` | 85 mm | f/1.2–16 | 9 |
 
-The `smartphone` body uses `phone_dual_zoom`. The simulator approximates the two rear cameras with one sensor. Focal length and aperture vary continuously between the two endpoints. This model omits sensor switching, parallax and digital cropping.
+Use `Equipment(camera="canon_r7", lens="rf_50_f12")` for the APS-C crop of the 50 mm prime. Its focal length stays at 50 mm. For the RF 24–70, the simulator interpolates the near focus limit from 0.21 m to 0.38 m as the lens zooms in.
+
+The `fuji_gfx100s_ii` body accepts four G-mount primes. Use `Equipment(camera="fuji_gfx100s_ii", lens="gf_80_f17")` for an 80 mm portrait lens. The default is `gf_55_f17`. All four have fixed focal length, so zoom actions are unavailable. GFX also accepts the Oracle lens. E, RF, generic zoom, macro and phone lenses are excluded.
+
+| Profile | Focal length | Aperture | Blades |
+|---|---|---|---|
+| `gf_23_f4` | 23 mm | f/4–32 | 9 |
+| `gf_55_f17` | 55 mm | f/1.7–22 | 11 |
+| `gf_80_f17` | 80 mm | f/1.7–22 | 9 |
+| `gf_110_f2` | 110 mm | f/2–22 | 9 |
+
+Lens profiles apply a near focus limit and optical vignetting automatically. Stopping down reduces corner falloff. APS-C captures the central region of the lens image circle. The macro profile models closer focusing without specifying a reproduction ratio.
+
+For nineteen prime and zoom profiles, PhysBooth fits the core of the point spread function (PSF) to published sharpness measurements across the frame and aperture range. The `generic_zoom`, `macro_100_f28` and `phone_dual_zoom` profiles use a generic PSF core. PhysBooth models weak scatter separately for these three profiles and the nineteen calibrated lenses. The [Oracle lens](#ref-equipment/oracle-controls) preserves geometric defocus without adding a lens PSF or scatter. An optional diffusion filter can still spread light. See [imaging calibration](#ref-simulation/imaging-calibration) for the measurements and assumptions.
+
+The RX100 VII compact has a built-in `rx100_9_72` lens. Choose `Equipment(camera="sony_rx100_vii")`. It starts at the widest allowed focal length. Zoom in physical millimetres from 9 to 72. The nominal 24–200 mm equivalent is read-only.
+
+The maximum aperture changes in steps from f/2.8 at 9 mm to f/4.5 at 72 mm. The smallest aperture is f/11. Read `env.capabilities["camera"]["min_f_stop_by_focal_mm"]` for the lower f-number bound at each zoom breakpoint. Zooming preserves the current f-number when possible and raises it when required, including in composition-only tasks. Zooming back out does not reopen the lens. Explicit aperture requests outside the current interval fail. A zoom exposure uses one f-number valid for the entire sweep.
+
+The `smartphone` equipment kit selects the `apple_iphone_11` body with its integrated `phone_dual_zoom` lens. The simulator approximates the two rear cameras with one sensor. Focal length and aperture vary continuously between the two endpoints. This model omits sensor switching, parallax and digital cropping.
 
 Pass physical millimetres to `env.camera.zoom()` and `dolly_zoom`. The 0.5× end is 2.125 mm at f/2.4, 0.75× is 3.1875 mm at f/2.1 and 1× is 4.25 mm at f/1.8. The phone starts at the longest permitted focal length unless you set `camera.initial.focal_length_mm`. The read-only `equivalent_focal_length_mm` reports the nominal 13–26 mm equivalent range in capabilities and the current equivalent focal length in photographic observations.
 

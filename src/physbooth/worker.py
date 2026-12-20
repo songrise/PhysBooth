@@ -173,6 +173,12 @@ class Session:
         name = record["action"]
         args = self.runtime.normalize(record, setup=setup)
         check_mode(name, before["exposure.mode"], self.runtime.task, self.runtime.kit)
+        if name == "set_aperture" and "min_f_stop_by_focal_mm" in self.runtime.kit["camera"]:
+            from physbooth.optics import aperture_at
+            from physbooth.protocol import parameter_error
+            lo, hi = aperture_at(self.runtime.kit["settings"]["lens"], before["camera.focal_length"])
+            if args["f_stop"] < lo - 1e-6:
+                raise parameter_error(name, "f_stop", args["f_stop"], dict(type="number", minimum=lo, maximum=hi))
         return args
 
     def action(self, name, args, before, index):

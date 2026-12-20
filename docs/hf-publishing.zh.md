@@ -96,6 +96,6 @@ cmp "$PACK/README.md" "$CHECK/README.md"
 ```
 
 - 在 Files 页面检查没有 `human/`、FBX、角色模型、权重或本地路径。当前预设无法单独渲染，需要匹配的场景和用户本机人物。
-- 所有示例都指定 XBot。用户从 [Adobe Mixamo](https://www.mixamo.com/) 自行下载 **X Bot** 带蒙皮的 FBX，在空 Blender 文件中按默认比例导入，关闭动画导入，打包资源后保存到 `$PHYSBOOTH_ASSETS/human/XBot.blend`。
+- 所有示例都指定 XBot。运行 `python -m physbooth setup` 默认安装 XBot 和 YBot。用户从 [Adobe Mixamo](https://www.mixamo.com/) 自行下载带蒙皮的 FBX，SDK 在本地转换并验证，不将模型上传到 HF。服务器可传 `--source 目录`。Genesis 9 loader coming soon。
 - 单独下载角色只解决文件取得问题。[Mixamo 附加条款](https://wwwimages2.adobe.com/content/dam/cc/cn/legal/servicetou/Mixamo-Addl-Terms-zh_CN_20210623.pdf) 与 [Adobe 通用条款第 17 条](https://www.adobe.com/legal/terms.html) 对 AI 训练、测试等有限制。发布前核实道具来源、姿态和绑定数据的授权，明确用户可用范围，更新卡片中待确认的资产条款。
 - 场景定版后，将通过审核的场景、清单及碰撞规则合入同一仓库。重新校验改建场景的落位和道具，更新卡片、记录发布提交号，再决定开放时间。

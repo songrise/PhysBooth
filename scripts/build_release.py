@@ -19,7 +19,7 @@ from physbooth.catalog import _collision_rules, _manifest
 LICENSE_EXPRESSION = "Apache-2.0 AND GPL-3.0-or-later"
 LICENSE_FILES = ("LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt", "LICENSES/GPL-3.0-or-later.txt")
 KIT = """
-README.md pyproject.toml MANIFEST.in tools/link_assets.py
+README.md PYPI.md pyproject.toml MANIFEST.in tools/link_assets.py
 docs/action-feedback.md docs/scene-catalog.md docs/scene-inventory.csv
 docs/staging.md docs/tasks.zh.md services/lifting/README.md
 assets/scenes/manifests/example.json
@@ -83,7 +83,7 @@ def archive(target, paths, *, prefix="", strip=None):
 
 def build(out):
     metadata = scene_files(ROOT)
-    runtime = tracked("src/physbooth/*.py", "src/physbooth/profiles/*.json",
+    runtime = tracked("src/physbooth/*.py", "src/physbooth/_asset_lock.json", "src/physbooth/profiles/*.json",
                       "src/physbooth/icons/*.png", "src/physbooth/viewer.html")
     guides = tracked("docs/reference/*.md", "docs/reference/*.json", "docs/examples/*.py",
                      "examples/*.py", "examples/*.yaml")

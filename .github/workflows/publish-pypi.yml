@@ -1,0 +1,70 @@
+name: Prepare or publish the PhysBooth wheel
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact SDK version from pyproject.toml
+        required: true
+        type: string
+      publish:
+        description: Publish this wheel to public PyPI
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.repository == 'songrise/PhysBooth' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build and verify the public wheel
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          python -m pip install "setuptools>=77.0.3" wheel "twine>=6" Pillow PyYAML
+          python scripts/build_release.py --output-dir build/release
+          mkdir wheelhouse
+          python - <<'PY'
+          import os, pathlib, shutil, tomllib
+          project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
+          wheel, = pathlib.Path("build/release").glob("*.whl")
+          version = project["version"]
+          if version != os.environ["VERSION"] or wheel.name != f"physbooth-{version}-py3-none-any.whl":
+              raise SystemExit("Requested version, project metadata and wheel must agree")
+          shutil.copy2(wheel, "wheelhouse")
+          PY
+          python -m twine check --strict wheelhouse/*.whl
+          python -m pip install wheelhouse/*.whl
+          python -I -c 'import os, physbooth; from physbooth import PhysBooth; assert physbooth.__version__ == os.environ["VERSION"]'
+          sha256sum wheelhouse/*.whl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: physbooth-wheel
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: physbooth-wheel
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

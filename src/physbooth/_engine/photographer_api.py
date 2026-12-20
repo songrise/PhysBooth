@@ -419,10 +419,14 @@ class PhotographerAPI:
         return self._post_move()
 
     def _post_zoom(self, cfg):
-        from physbooth.optics import linked_aperture
+        from physbooth.optics import RX_LENS, aperture_at, linked_aperture
         from .camera_exposure import resolve_scene
         camera = self.composed_manager.camera_wrapper
+        self.composed_manager.enforce_zoom_focus_limit()
         aperture = linked_aperture(cfg["lens"], camera.camera_data.lens)
+        if cfg["lens"]["profile"] == RX_LENS:
+            data = camera.camera_data
+            aperture = max(data.dof.aperture_fstop, aperture_at(cfg["lens"], data.lens)[0])
         if aperture is not None:
             # Update DOF and the wrapper before autofocus or a batched meter can run.
             camera.camera_data.dof.aperture_fstop = aperture
@@ -736,7 +740,7 @@ class PhotographerAPI:
         if cfg['enabled'] and not capabilities(cfg)['adjustable_aperture']:
             raise ValueError('This lens has no independent aperture control')
         if physical_enabled(scene) and read_state(scene)['mode']=='S':raise ValueError('Aperture is automatic in S mode')
-        f_stop = validate_aperture(f_stop, scene_capture_settings(scene))
+        f_stop = validate_aperture(f_stop, cfg, focal_mm=scene.camera.data.lens)
         self.composed_manager.camera_wrapper.set_aperture(f_stop, apply=True)
         from physbooth._engine.camera_exposure import physical_enabled, resolve_scene
         scene = self.composed_manager.scene_manager.scene

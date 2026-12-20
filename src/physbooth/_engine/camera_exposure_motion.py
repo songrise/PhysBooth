@@ -63,13 +63,18 @@ def effective(state):
     return state['enabled'] and any(state[k] != 0 for k in DELTA_KEYS)
 
 
-def validate_path(state, focal, settings):
+def validate_path(state, focal, settings, *, f_stop=None):
     from physbooth._engine.camera_controls import validate_focal
-    from physbooth.optics import PHONE_LENS
+    from physbooth.optics import PHONE_LENS, RX_LENS, aperture_at
     if settings['lens']['profile'] == PHONE_LENS and state['zoom_delta_mm'] != 0:
         raise ValueError('Zoom-linked aperture only supports zoom between exposures')
     validate_focal(focal, settings)
     validate_focal(focal-state['zoom_delta_mm'], settings)
+    if settings['lens']['profile'] == RX_LENS and f_stop is not None and state['zoom_delta_mm']:
+        slowest = max(focal, focal-state['zoom_delta_mm'])
+        minimum = aperture_at(settings['lens'], slowest)[0]
+        if f_stop < minimum - 1e-6:
+            raise ValueError(f"Exposure zoom to {slowest:g} mm requires f/{minimum:g} or narrower")
     if settings['lens']['focal_length_mm'][0] == settings['lens']['focal_length_mm'][1] and state['zoom_delta_mm'] != 0:
         raise ValueError('Exposure zoom requires adjustable optics; fixed lenses allow rotation only')
 
@@ -87,7 +92,7 @@ def set_exposure_motion(scene, *, enabled=None, zoom_delta_mm=None, pan_delta_de
     state.update({k:v for k,v in values.items() if v is not None})
     state = validate_state(state)
     if state['enabled'] or zoom_delta_mm is not None:
-        validate_path(state, scene.camera.data.lens, settings)
+        validate_path(state, scene.camera.data.lens, settings, f_stop=scene.camera.data.dof.aperture_fstop)
     write_state(scene, state)
     return describe(scene)
 
@@ -106,7 +111,7 @@ def resolve(scene, settings, capture_state, *, backend=None):
     from physbooth._engine.camera_motion import scene_time
     state = read_state(scene)
     focal = float(scene.camera.data.lens)
-    validate_path(state, focal, settings)
+    validate_path(state, focal, settings, f_stop=capture_state.get("f_stop"))
     if getattr(scene.camera.data, 'type', 'PERSP') != 'PERSP':
         raise ValueError('Exposure motion requires a perspective camera')
     selected = backend or _BACKEND

@@ -1,11 +1,11 @@
 {
   "enabled": true,
-  "profile": "full_frame",
+  "profile": "apple_iphone_11",
   "noise": true,
   "handheld_blur": true,
   "seed": 0,
   "exposure_model": "physical",
-  "auto_exposure_metering": "matrix",
+  "auto_exposure_metering": "center",
   "isp": {
     "enabled": true,
     "luma_denoise": 0.25,

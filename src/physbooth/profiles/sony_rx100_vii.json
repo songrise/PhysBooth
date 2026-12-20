@@ -1,11 +1,11 @@
 {
   "enabled": true,
-  "profile": "smartphone",
+  "profile": "sony_rx100_vii",
   "noise": true,
   "handheld_blur": true,
   "seed": 0,
   "exposure_model": "physical",
-  "auto_exposure_metering": "center",
+  "auto_exposure_metering": "matrix",
   "isp": {
     "enabled": true,
     "luma_denoise": 0.25,

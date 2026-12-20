@@ -5,23 +5,25 @@ optics to the configured lens, so zoom-linked phone optics also govern DOF and p
 """
 import math
 
-from physbooth.optics import PHONE_LENS, linked_aperture
+from physbooth.optics import PHONE_LENS, RX_LENS, aperture_at, linked_aperture, minimum_focus_m
 
 from physbooth._engine.camera_sensor import PROFILES, capture_settings, scene_capture_settings
 
 
-def aperture_limits(settings=None):
+def aperture_limits(settings=None, *, focal_mm=None):
     config = capture_settings(settings)
     if not config["enabled"]:
         return None
+    if focal_mm is not None:
+        return aperture_at(config["lens"], focal_mm)
     return tuple(config["lens"]["aperture_range"])
 
 
-def validate_aperture(value, settings=None):
+def validate_aperture(value, settings=None, *, focal_mm=None):
     """Validate explicit input, allowing only RNA floating-point roundoff."""
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
         raise ValueError("f_stop must be a positive finite number")
-    limits = aperture_limits(settings)
+    limits = aperture_limits(settings, focal_mm=focal_mm)
     if limits is None:
         return float(value)
     low, high = limits
@@ -44,7 +46,7 @@ def initial_aperture(value, settings=None, *, focal_mm=None):
         if focal_mm is None:
             focal_mm = lens["focal_length_mm"][1]
         return linked_aperture(lens, focal_mm)
-    low, high = lens["aperture_range"]
+    low, high = aperture_at(lens, focal_mm if focal_mm is not None else lens["focal_length_mm"][0])
     return min(high, max(low, float(value)))
 
 
@@ -67,7 +69,7 @@ def apply_camera_optics(data, settings=None):
     value = initial_aperture(dof.aperture_fstop, config, focal_mm=data.lens)
     dof.aperture_blades = config["lens"]["aperture_blades"]
     # Also constrain inherited focus when starting without a subject.
-    minimum = config["lens"]["min_focus_m"]
+    minimum = minimum_focus_m(config["lens"], data.lens)
     if dof.focus_distance < minimum and not math.isclose(dof.focus_distance, minimum, rel_tol=1e-6):
         dof.focus_distance = minimum
         data["pb_focus_limited"] = True
@@ -99,6 +101,8 @@ def aperture_guidance(settings=None):
     low, high = limits
     profile = PROFILES[config["profile"]]
     sensor = f"Sensor {profile.sensor_width_mm:g} × {profile.sensor_height_mm:g} mm. Focal lengths are actual lens millimetres, not full-frame equivalents."
+    if config["lens"]["profile"] == RX_LENS:
+        return f"RX100 VII: f/{low:g}–f/{high:g}. Zooming in may raise the minimum f-number to f/4.5. {sensor}"
     if config["lens"]["profile"] == PHONE_LENS:
         return f"Camera/lens: phone zoom. Aperture follows focal length automatically (2.125 mm at f/2.4 to 4.25 mm at f/1.8). {sensor}"
     if low == high:

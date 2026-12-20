@@ -9,12 +9,13 @@ import re
 from .tasks import config
 from . import white_balance
 from .protocol import number
-from .optics import PHONE_LENS, lens_profile, linked_limits, filter_names, filter_options
+from .optics import (BODY_MOUNTS, PHONE_LENS, RX_LENS, aperture_at, lens_profile,
+                     linked_limits, normalize_rx_limits, filter_names, filter_options)
 from ._engine.camera_controls import (
     MANUAL_ISO_VALUES, capabilities, flash_settings, shutter_settings,
 )
 
-PROFILES = ("full_frame", "aps_c", "smartphone")
+PROFILES = tuple(BODY_MOUNTS)
 EMITTERS = ("area", "point", "spot")
 
 
@@ -84,7 +85,7 @@ def _device(data):
 
 
 KITS = {
-    "smartphone": dict(camera="smartphone", lights=[]),
+    "smartphone": dict(camera="apple_iphone_11", lights=[]),
     "street": dict(lens=dict(focal_length_mm=35), flash=False, lights=[]),
     "tourist": dict(lens=dict(focal_length_mm=[24, 70]), lights=[]),
     "portrait": dict(
@@ -169,6 +170,9 @@ class Equipment:
             if "aperture" in lens:
                 raise ValueError("Phone aperture follows focal length. Restrict focal_length_mm instead.")
             props["lens"]["aperture_range"] = linked_limits(props["lens"])
+        compact = props["lens"]["profile"] == RX_LENS
+        if compact:
+            normalize_rx_limits(props["lens"])
         levels = list(MANUAL_ISO_VALUES)
         if "iso" in c:
             limits = c["iso"]
@@ -229,6 +233,10 @@ class Equipment:
             init["white_balance"] = white_balance.setting(initial["white_balance"])
         if coupled:
             init.setdefault("focal_length_mm", cap["focal_length_mm"][1])
+        if compact:
+            focal = init.setdefault("focal_length_mm", cap["focal_length_mm"][0])
+            if "aperture" in init:
+                _range(init["aperture"], aperture_at(props["lens"], focal))
         if "shutter" in initial:
             init["shutter"] = _choices([initial["shutter"]], props["shutter_speeds"])[0]
         props["mode"] = init["mode"]

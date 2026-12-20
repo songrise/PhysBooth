@@ -59,7 +59,6 @@ VIEWFINDER_KEY = "camera/viewfinder"
 def session_options(key):
     if key == VIEWFINDER_KEY:
         return dict(LANE, actor="ariel_floral_pixie", width=1920, seed=42, device="gpu",
-                    preview_preset="draft", final_preset="high", final_samples=160,
                     simulation={"noise": False, "handheld_blur": False})
     if key == PRESETS_KEY:
         return PRESET_OPTIONS
@@ -71,8 +70,7 @@ def session_options(key):
     width = 1440 if close_up else 720
     if key.startswith("camera/"):
         width = 1600
-    return dict(**scene, width=width, seed=42, device="gpu", preview_preset="draft",
-                final_preset="high", final_samples=128 if width > 1000 else 96,
+    return dict(**scene, width=width, seed=42, device="gpu",
                 simulation={"noise": key == "camera/set_iso", "handheld_blur": False})
 
 
@@ -100,8 +98,7 @@ def runnable(key, snippet):
 
 PRESETS_KEY = "lighting/apply_lighting_preset"
 PRESET_OPTIONS = dict(scene="amusement_park", lighting_condition="night", actor=G9["actor"],
-                      width=1440, device="gpu", seed=42, preview_preset="draft",
-                      final_preset="high", final_samples=128,
+                      width=1440, device="gpu", seed=42,
                       simulation={"noise": False, "handheld_blur": False})
 
 

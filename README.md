@@ -8,14 +8,27 @@ The wheel contains the SDK, Blender worker, device profiles and viewer. Use the 
 
 ## Quick start
 
-Use Linux, Python 3.10 or later, Pillow, PyYAML and a separate Blender 4.5.8 LTS installation with Cycles. The default device is CPU. Run these commands from the checkout.
+Use Linux and Python 3.10 or later. From a checkout, install the SDK with Hugging Face support. For a release wheel, use `python -m pip install '/path/to/physbooth-0.3.0-py3-none-any.whl[hf]'`. Rendering defaults to CPU.
 
 ```sh
-export PHYSBOOTH_BLENDER=/path/to/blender
-# Optionally choose a large writable scratch volume for private working copies.
-export PHYSBOOTH_WORK_ROOT=/path/to/scratch
-python -m pip install .
+python -m pip install '.[hf]'
+# For private dataset access, sign in with an authorized account first.
+hf auth login
+python -m physbooth setup
 ```
+
+Setup downloads the starter assets for the website's Subway Platform example, checks Blender and Cycles, then guides you through installing XBot and YBot. You can also use an existing Hub login or `HF_TOKEN`. No Hub account is needed for the built-in studio below. For that example, install with `python -m pip install .` and run `python -m physbooth setup blender`.
+
+On Linux x86_64, setup reuses a compatible Blender 4.5 LTS or downloads the [official 4.5.8 build](https://download.blender.org/release/Blender4.5/) (378 MB, allow 2.5 GB of free space). It checks the pinned SHA-256, extracts into a temporary directory and verifies Cycles in background mode before publishing the installation. Use a patched Python with `tarfile.data_filter` for automatic installation. No administrator access or shell changes are needed.
+
+```sh
+python -m physbooth setup blender          # Blender only
+python -m physbooth setup bots             # Both bots using an existing Blender
+python -m physbooth setup --check          # Offline check of the default installation
+python -m physbooth setup blender --check  # Offline check of Blender only
+```
+
+Only full setup and Blender setup can download Blender. The SDK and setup look for an explicit Blender path, `PHYSBOOTH_BLENDER`, the managed runtime, then `blender` on PATH. An invalid explicit path stops setup. For a custom installation outside PATH, pass the same executable to setup (`--blender`) and the SDK (`blender=`), or set `PHYSBOOTH_BLENDER`. The managed runtime lives under `~/.local/share/physbooth/runtimes/blender-4.5.8/`. An absolute `XDG_DATA_HOME` replaces `~/.local/share` for both runtimes and the user asset library. Use `PHYSBOOTH_WORK_ROOT` to select a separate scratch volume for private working copies.
 
 ```python
 from physbooth import PhysBooth
@@ -38,6 +51,8 @@ with PhysBooth(width=384, preview_preset="draft", final_preset="draft") as env:
     env.release_state(checkpoint)
 ```
 
+For long renders, enable `logging.basicConfig(level=logging.INFO)` in your Python application before calling `reset()`. The `physbooth.blender` logger reports elapsed time every 10 seconds during long requests, with the latest recognized Cycles stage when available. Loading GPU kernels on first use may take several minutes. These messages do not change timeouts or add steps to recordings.
+
 ### Initial actor placement
 
 By default, `initial_placement="deferred"` loads the selected rig and starts with an empty view. An initial pose or the first successful `set_pose`, `actor.preset` or `stage` places the actor. Until then AF-C has no subject to track. Query `planner.action_schemas()` again after placement or restore to discover subject-dependent tools such as orbit, subject metering and portrait lighting.
@@ -46,9 +61,57 @@ By default, `initial_placement="deferred"` loads the selected rig and starts wit
 - For a portrait with fixed placement, use `PhysBooth(initial_placement="standing", task="composition_only")` or provide a `set_pose` action in `initial_state` before the task starts. The same choice applies to pose-only and lighting tasks.
 - With `actor=None` the session has no rig and cannot stage a subject.
 
+### Install scenes
+
+```sh
+python -m physbooth setup scenes                       # Starter assets only
+python -m physbooth setup scenes hong_kong record_shop # Selected scenes
+python -m physbooth setup scenes --all                 # Complete library
+python -m physbooth setup presets                      # All poses, props and anchors
+python -m physbooth setup scenes --check               # Verify starter assets offline
+```
+
+Scene downloads include matching manifests, collision rules and any preset dependencies. The SDK pins a dataset revision and checks SHA-256 before installation. Rerun the command to resume interrupted downloads. Existing files with different contents are preserved and reported. For a separate installation, pass `--assets /path/to/library` and use the same root in the SDK. Only setup downloads data. Normal SDK calls and `--check` work offline.
+
+After setup, try the website's starting pose.
+
+```python
+from physbooth import PhysBooth, SceneCatalog
+
+shot = SceneCatalog().shot_presets("subway_platform")["farewell"]
+with PhysBooth.from_preset(shot, preview_preset="draft") as env:
+    env.reset().image.save("subway.jpg")
+```
+
+### Install XBot and YBot
+
+```sh
+python -m physbooth setup bots
+```
+
+The setup command uses the `physbooth.setup` logger. By default it prints download instructions, import progress and verification results to stdout, and warnings and errors to stderr. It leaves your application’s logging configuration unchanged.
+
+To install just one missing character, run `python -m physbooth setup xbot` or `python -m physbooth setup ybot`. If your session passes an explicit asset directory, pass the same directory to setup with `--assets /path/to/library`.
+
+The default command installs both characters locally. If a file is missing, the command opens [Adobe Mixamo](https://www.mixamo.com/) and waits up to ten minutes per character. Sign in, select **X Bot** and **Y Bot** under **Characters** and download each as **FBX Binary with skin**, without animation. Use the default filenames. Login and downloads stay in your browser.
+
+The command looks for the named FBX files in the asset library's `human/` folder, the current directory and `~/Downloads`, in that order. Blender converts them, verifies all 52 controllable joints and checks an arm and a finger pose. Existing `.blend` files are checked and never overwritten. The default library is `~/.local/share/physbooth/assets`. An existing `assets-local/` in the working directory takes precedence. To use the same library across projects, set `PHYSBOOTH_ASSETS` or pass matching `--assets` and `assets=` paths.
+
+```sh
+# Server or offline installation from a directory containing both FBX files
+python -m physbooth setup bots --source /path/to/downloads
+# One character only
+python -m physbooth setup xbot --source "/path/to/X Bot.fbx"
+python -m physbooth setup ybot
+```
+
+Use `--no-browser` to print the link and wait, or `--timeout 0` to check local files immediately. Use only trusted files you are authorized to use. The SDK and dataset do not include the character models.
+
+**Genesis 9 loader coming soon.** Existing compatible Genesis 9 `.blend` files still work.
+
 ### Shot presets
 
-The optional preset overlay is distributed separately from the SDK through [PhysBooth on Hugging Face](https://huggingface.co/datasets/Ruixiang/PhysBooth) when available. Place `poses/`, `props/` and `anchors/` next to `scenes/` in `$PHYSBOOTH_ASSETS`. The gallery recipes require a local XBot installation.
+The optional preset overlay is distributed through [PhysBooth on Hugging Face](https://huggingface.co/datasets/Ruixiang/PhysBooth). For manual installation, place `poses/`, `props/` and `anchors/` next to `scenes/` in `$PHYSBOOTH_ASSETS`. The gallery recipes require a local XBot installation.
 
 A `ShotPreset` groups a scene, actor, existing starting viewport, pose and optional props.
 The host resolves these choices before the task starts. A pose contains only placement and
@@ -155,7 +218,7 @@ The host selects two independent Cycles presets. `reset()`, `observe()` and `ste
 | Preset | Default SPP limit | Internal width and height | Max bounces | Cycles time limit |
 | --- | ---: | --- | ---: | --- |
 | `draft` | 8 preview, 32 final | 100% | Scene settings | 10 s |
-| `standard` | 64 | 80%, then bilinear upscale | 12 | 20 s |
+| `standard` | 64 | 80%, then bilinear upscale | 12 | 30 s |
 | `high` | 256 | 100% | 18 | 60 s |
 
 All presets return the requested output dimensions and honor the host device. The Cycles limits apply to rendering, so early termination can reduce actual samples and a full capture can take longer. The `draft` preset changes only the sample budget and the Cycles time limit.
@@ -252,25 +315,68 @@ when space permits.
 
 ### Camera bodies, lenses and filters
 
-Choose `full_frame` (default), `aps_c` or `smartphone`. Each body supports
-MULTI and SPOT metering. Full frame starts with MULTI and the other bodies
-start with SPOT. Pass a `metering` list to choose the initial method first
+Choose `sony_a7` (default), `sony_a6000`, `canon_r5`, `canon_r7`, `fuji_gfx100s_ii`, `sony_rx100_vii`, `apple_iphone_11` or `oracle`.
+All support MULTI and SPOT. The two Canon bodies, GFX, RX100 VII, Oracle and `sony_a7` start with
+MULTI. The other two start with SPOT. Pass a `metering` list to choose the initial method first
 and limit the available methods. After reset, inspect
 `env.capabilities["camera"]["body"]` for the active body.
 
-Select a lens independently of the camera body. The default `generic_zoom` retains
-10–200 mm and f/1.4–22 on both larger sensor formats. Other simulated lenses include
+For controlled comparisons, select the ideal body and lens independently.
+
+```python
+Equipment(camera="oracle")                          # Both ideal
+Equipment(camera="sony_a7", lens="oracle")          # Realistic sensor, ideal lens
+Equipment(camera="oracle", lens="prime_50_f14")     # Ideal sensor, modeled lens
+```
+
+The 36 × 24 mm Oracle body preserves linear exposure and ISO gain without
+shot noise, read noise, charge saturation or ADC quantization. The default
+ISP still samples Bayer data and maps it for display. The Oracle lens
+supports continuous 1–2000 mm and f/0.1–128 with a circular pupil. It
+retains perspective and geometric depth of field while omitting lens
+blur, diffraction, falloff and scatter. Filters and camera motion remain
+independent. Integrated phone and compact lenses stay paired to their bodies.
+
+Choose a compatible lens at session creation. The Sony-inspired interchangeable-lens bodies
+(`sony_a7` and `sony_a6000`) default to the virtual `generic_zoom` (10–200 mm,
+f/1.4–22) and support these E-mount profiles
 
 - Zooms — `ultrawide_16_35_f28`, `standard_24_70_f28`, `telephoto_70_200_f28`
 - Primes — `prime_24_f14`, `prime_35_f18`, `prime_50_f14`, `prime_85_f14`, `prime_135_f18`
-- Close focus — `macro_100_f28` approximates a close-focusing prime without modelling focus breathing or calibrated reproduction ratios.
 
-The phone requires its
+The EOS R5 and R7 profiles default to `rf_24_70_f28`. Both accept all six RF
+profiles. For example, `Equipment(camera="canon_r5", lens="rf_50_f12")`
+selects a full-frame camera with a 50 mm f/1.2 prime. Changing the body to
+`canon_r7` crops the field of view while retaining the physical focal length.
+
+| RF zooms | RF primes |
+|---|---|
+| `rf_15_35_f28`, `rf_24_70_f28`, `rf_70_200_f28`, `rf_28_70_f2` | `rf_50_f12`, `rf_85_f12` |
+
+For the Sony RX100 VII compact use `Equipment(camera="sony_rx100_vii")`.
+Its integrated `rx100_9_72` zoom starts at 9 mm. Use `env.camera.zoom(72)`
+for the telephoto end. The nominal 24–200 mm equivalent range is read-only.
+The fastest available aperture changes from f/2.8 to f/4.5. Stop down
+to f/4.5 or narrower for a sweep across the full zoom range.
+
+For medium format use `Equipment(camera="fuji_gfx100s_ii", lens="gf_80_f17")`.
+The GFX100S II profile accepts four GF primes, `gf_23_f4`, `gf_55_f17`
+(default), `gf_80_f17` and `gf_110_f2`. It uses a 43.8 × 32.9 mm sensor,
+16-bit readout and the same ISO controls as the other bodies. The selected
+scene keeps its output aspect ratio. Focal lengths remain physical millimetres.
+
+Real lens mounts must match. The virtual `generic_zoom` and
+`macro_100_f28` support E, RF and Oracle bodies. Oracle accepts all
+interchangeable lenses and its lens fits every interchangeable body. All bodies use the shared simulation
+ISP. Canon sensor profiles use [ISO 100 noise and capacity estimates](https://www.photonstophotos.net/Charts/RN_e.htm#Canon%20EOS%20R5_14,Canon%20EOS%20R7_14).
+The simulator approximates gain at higher ISO settings and omits brand-specific color processing.
+
+The `smartphone` equipment kit selects the `apple_iphone_11` body and its
 integrated `phone_dual_zoom` lens. A mapping such as
 `lens={"profile": "standard_24_70_f28", "focal_length_mm": [35, 50]}`
 restricts a lens further. Focal lengths are actual millimetres.
 
-For `Equipment(camera="smartphone")`, use `env.camera.zoom(2.125)` for 0.5×,
+For `Equipment(camera="apple_iphone_11")`, use `env.camera.zoom(2.125)` for 0.5×,
 `env.camera.zoom(3.1875)` for 0.75× or `env.camera.zoom(4.25)` for 1× (default).
 The phone approximates both cameras with one sensor and a continuous zoom.
 The aperture follows the focal length from f/2.4 to f/1.8. The 13–26 mm
@@ -279,7 +385,7 @@ equivalent range is read-only.
 ```python
 from physbooth import Equipment, PhysBooth
 
-kit = Equipment(camera={"body": "full_frame", "metering": ["multi", "spot"]},
+kit = Equipment(camera={"body": "sony_a7", "metering": ["multi", "spot"]},
                 lens="standard_24_70_f28",
                 filters=["nd", "black_mist", "white_mist"])
 with PhysBooth(equipment=kit, task="lighting_exposure") as env:
@@ -302,8 +408,8 @@ and `diffusion_filter`. Clean photos contain no overlays.
 
 Lens shading reduces incident light before the PSF, filters and sensor.
 The [lens manifest and sources](src/physbooth/_lens_shading.py) give corner
-losses in EV for each lens at its native focal lengths and apertures. Nine
-profiles use published full-frame tests as proxies. The generic zoom and
+losses in EV for each lens at its native focal lengths and apertures. Nineteen
+profiles use published measurements or derived corner losses as proxies. The generic zoom and
 phone use estimates. The model interpolates in log aperture and linear
 focal length, holds the nearest endpoint outside the sampled range, and
 uses the nominal lens settings throughout each exposure. APS-C samples
@@ -319,9 +425,10 @@ EV before tone mapping. For example, 2.89 EV at 50 mm f/1.4 becomes
 0.578 EV at the full-frame design corner. The gain cannot recover sensor
 SNR. Disabling the ISP leaves the full optical loss in place.
 
-Eight Sony FE lens profiles use a spatially varying point spread function
+The RX100 VII, eight Sony FE, six Canon RF and four Fujinon GF profiles use a spatially varying point spread function
 (SV-PSF). The [calibration tables and sources](src/physbooth/_lens_psf.py)
-give published MTF50 measurements for the center and outer field. We fit
+give published MTF50 measurements for the center and outer field. The RX100 VII and GF 55 mm
+use Imatest charts as sharpness proxies. The GF chart uses reduced resolution. We fit
 an isotropic Gaussian core after approximately removing the test camera's
 pixel aperture. We interpolate residual variance over log f-number, focal
 length and image radius, then include diffraction at 550 nm once. Missing
@@ -331,7 +438,7 @@ central part of the full-frame image circle.
 
 MTF50 constrains sharpness but cannot recover a full 2D kernel, coma or
 color fringing. The generic zoom, 100 mm macro and phone retain the
-spatially invariant estimate. All profiles use illustrative scattering
+spatially invariant estimate. All lenses except Oracle use illustrative scattering
 wings. Mist adds a normalized scatter kernel at 1/8, 1/4, 1/2 or 1 strength.
 White mist spreads more light into distant shadows than black mist.
 
@@ -413,7 +520,7 @@ print(choices.initial_viewports, choices.lighting_conditions)
 start = "near_windows" if "near_windows" in choices.initial_viewports else "default"
 with PhysBooth("american_classroom", initial_viewport=start,
                lighting_condition=choices.lighting_condition,
-               camera="full_frame") as env:
+               camera="sony_a7") as env:
     first = env.reset()
     print(first.scene_options)  # also available as env.planner.scene_options
 ```
@@ -436,7 +543,7 @@ The [Afterhours Bar example](examples/afterhours.py) uses a compatible GPU and t
 
 - To place the initial subject behind foreground furniture or on a narrow walkway, set the camera object's `pb_default_support_xyz` custom property to three world coordinates in metres at foot level. The simulator traces down from 1.9 m above that mark and requires an upward surface within 5 cm of the marked height. A blocked or missing support fails initialization. Cameras without a mark retain the viewfinder search. Explicit `target_uv` actions remain independent.
 - Choose `actor=None` for an empty scene or keep the default `"mannequin"` for dependency-free debugging. For local character assets use `"XBot"`, `"YBot"` (case-sensitive Mixamo file stems), a supported Genesis 9 file stem such as `"ariel_floral_pixie"`, or `"smplx"`.
-- Obtain **X Bot** directly from [Adobe Mixamo](https://www.mixamo.com/) for permitted uses. Import your own skinned FBX into an empty Blender file at default scale with animation disabled. Keep the original bone names, pack resources and save as `$PHYSBOOTH_ASSETS/human/XBot.blend`. Keep the character on your machine. Check [Mixamo's AI/ML restrictions](https://wwwimages2.adobe.com/content/dam/cc/en/legal/servicetou/Mixamo-Addl-Terms-en_US-20210623.pdf) before use.
+- Run [local character setup](#install-xbot-and-ybot) to install both Mixamo rigs. Check [Mixamo's AI/ML restrictions](https://wwwimages2.adobe.com/content/dam/cc/en/legal/servicetou/Mixamo-Addl-Terms-en_US-20210623.pdf) before use.
 - Place the licensed Bot files in `$PHYSBOOTH_ASSETS/human/`. Direct placement and rig-local joint control work without Rokoko. For example, call `env.actor.set_pose({"yaw_deg": 15, "joints": {"left_elbow": [0, 20, 0]}})` after resetting `PhysBooth(actor="XBot")`. Both Bots report `mixamo` and 52 joint names. Use `retargeter=Rokoko()` with the SMPL-X data for [canonical poses and language staging](docs/staging.md).
 - `env.actor.set_pose({"joints": {"right_elbow": [-40, 0, 0]}})` assigns rig-local XYZ Euler angles in degrees. A pose may also specify camera-relative `yaw_deg` or a `target_uv` for placement on a visible upward surface. The lowest evaluated mesh point sets ground height. This does not guarantee balance or seated support. G9 also supports `env.actor.look_at_camera()` on compatible eye rigs.
 - For SMPL-X set `PHYSBOOTH_SMPLX_DATA` to a licensed add-on data directory containing `smplx_model_20230302.blend`. Supply `body_pose` as 21 axis-angle vectors in radians in SMPL-X body order. The optional `anatomical` and `collision` corrections are specific to this adapter.
@@ -452,7 +559,7 @@ The [optional lifting service](services/lifting/README.md) supports SDK-managed 
 
 ## Host logging and recording
 
-Enable standard Python logging in your application. The SDK configures no global handlers. You can select `physbooth.session`, `.blender`, `.camera`, `.lighting`, `.actor`, `.state` or `.capture` independently under the `physbooth` namespace.
+Enable standard Python logging in your application. The SDK configures no global handlers. You can select `physbooth.session`, `.setup`, `.blender`, `.camera`, `.lighting`, `.actor`, `.state` or `.capture` independently under the `physbooth` namespace.
 
 ```python
 import logging

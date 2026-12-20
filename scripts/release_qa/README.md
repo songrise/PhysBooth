@@ -42,10 +42,10 @@ The default is one GPU worker. Use two only if memory permits. Each case opens a
 | Group | Coverage |
 |---|---|
 | `baseline` | The 50 release scenes with full-frame generic zoom. Reset and shoot without moving. |
-| `matrix` | 23 real sessions covering all 21 supported body/lens pairs, including two extra phone scenes. The Brutalist Hall full-frame control is shared with baseline. This samples scenes per pair. |
+| `matrix` | 70 Blender sessions covering all 68 supported body/lens pairs, including two extra phone scenes. The Brutalist Hall full-frame control is shared with baseline. This samples scenes per pair. |
 | `actions` | Six scenes on three bodies. Each uses a distinct deterministic seed, four validated action batches and a final capture after restoring and releasing the first checkpoint. |
 
-The render set has 78 unique sessions in addition to the 50 scene audits. The host also checks acceptance or rejection of all 33 profile combinations, including unsupported pairs. When adding lenses, update the matrix in `cases.py` and run the coverage test. Keep the 50-scene list explicit so missing assets cannot silently reduce coverage.
+The render set has 125 unique sessions in addition to the 50 scene audits. The host also checks acceptance or rejection of all 184 profile combinations, including unsupported pairs. When adding lenses, update the matrix in `cases.py` and run the coverage test. Keep the 50-scene list explicit so missing assets cannot silently reduce coverage.
 
 ## Rerun and inspect
 

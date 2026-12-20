@@ -1,4 +1,4 @@
-"""Measurement-informed, spatially varying core PSF for eight Sony FE proxies.
+"""Measurement-informed, spatially varying core PSF for Sony FE, RX100 VII, Canon RF and Fujinon GF proxies.
 
 Sources (MTF50 vs aperture, same generation as the lens shading manifest)
 -----------------------------------------------------------------------
@@ -19,6 +19,40 @@ Sources (MTF50 vs aperture, same generation as the lens shading manifest)
 * prime_135_f18 — Sony FE 135 mm f/1.8 GM, LensTip.
   https://www.lenstip.com/635.4-Lens_review-Sony_FE_135_mm_f_1.8_GM_Image_resolution.html
 
+Sony RX100 VII, Photo Review Imatest resolution vs aperture and focal
+length. Approximate readings in LW/PH (rounded to 10), used as MTF50
+proxies on the 3648-row grid. Assume edge at 0.8 of the half-diagonal.
+Processing may include sharpening. None also marks unavailable apertures.
+https://www.photoreview.com.au/reviews/compact-fixed-lens-cameras/sony-cyber-shot-rx100-vii-dscrx100m7/
+https://www.photoreview.com.au/wp-content/uploads/2019/10/RX100VII_Res-vs-FL_graph.jpg
+
+Fujinon GF measurements, referenced to 32.9 mm picture height.
+* gf_23_f4, gf_80_f17 and gf_110_f2 use Jim Kasson's GFX 100S
+  white-balanced raw MTF50 charts (cycles per picture height), rounded
+  to about 5 cy/PH. Approximate the right-side measurement at 0.8 of
+  half-diagonal. Hold its value to the corner. Average the two edge
+  orientations in frequency for the common isotropic core.
+  https://blog.kasson.com/the-last-word/off-axis-testing-of-the-fuji-23-4-gf-on-the-gfx-100s/
+  https://blog.kasson.com/gfx-50s/off-axis-testing-of-the-fuji-80-gf-on-the-gfx-100s-2/
+  https://blog.kasson.com/gfx-50s/off-axis-testing-of-the-fuji-110-2-gf-on-the-gfx-100s/
+* gf_55_f17 uses Photo Review's GFX 100 II Imatest resolution graph
+  (LW/PH, approximate MTF50 proxy, rounded to 10 LW/PH). Use its reduced
+  6192-row grid, exclude points above sampling limits, and assume field
+  radii 0, 0.5, 0.8. Downsampling and sharpening remain confounders.
+  https://www.photoreview.com.au/reviews/medium_format/fujinon-gf-55mm-f-1-7-r-wr-lens/
+  https://www.photoreview.com.au/tips/buying/understanding-our-camera-test-procedures/
+
+Canon RF, OpticalLimits full-frame MTF50 charts (LW/PH). Assume a 24 mm
+image height with EOS R sampling (4480 rows) for the 30 MP charts and
+EOS R5 sampling (5464 rows) for the 45 MP 28–70 chart. Test sampling
+is independent of the body and render resolution used by the SDK.
+* rf_15_35_f28 — https://opticallimits.com/canon/canon-rf-15-35mm-f-2-8-usm-l-is-review-30mp/
+* rf_24_70_f28 — https://opticallimits.com/canon/canon-rf-24-70mm-f-2-8-usm-l-is-review-30mp/
+* rf_70_200_f28 — https://opticallimits.com/canon/canon-rf/canon-rf-70-200mm-f-2-8-usm-l-is-review-30mp/
+* rf_50_f12 — https://opticallimits.com/canon/canon-rf/canon-rf-50mm-f-1-2-usm-l-review/
+* rf_85_f12 — https://opticallimits.com/canon/canon-rf-85mm-f-1-2-usm-l-review-30mp/
+* rf_28_70_f2 — https://opticallimits.com/canon/canon-rf/canon-rf-28-70mm-f-2-usm-l/
+
 LensTip points are digitized from plotted markers (~0.2 lp/mm per pixel).
 Use stated numbers where reported. None denotes a fully obscured marker.
 Rows are center, APS-C edge, full-frame edge. OpticalLimits rows are center,
@@ -27,7 +61,7 @@ The respective field radii are assumptions. Do not enforce monotonic falloff.
 
 LensTip uses Sony A7R II/III RAW. OpticalLimits documents 42 MP for the 24 mm.
 Assume the same 42 MP format for its 24–70 mm chart (body unconfirmed).
-Approximate the pixel aperture by a full-pitch box of height 24 mm / 5304.
+Approximate the pixel aperture by a full-pitch box of height 24 mm / 5304 for Sony.
 Sensor dimensions https://www.sony.com/electronics/support/e-mount-body/ilce-7rm2/specifications
 This removes only the modeled sampling aperture. Processing, focus, test
 distance and sensor-stack effects may remain. The data do not identify phase,
@@ -39,6 +73,7 @@ from math import log, log2, pi, sin
 from typing import NamedTuple
 
 
+IDEAL_MODEL = "ideal_projection_v1"
 MODEL = "field_mtf50_v1"
 HEIGHT_MM = 24.
 PITCH_MM = HEIGHT_MM / 5304
@@ -51,8 +86,18 @@ class Calibration(NamedTuple):
     apertures: tuple
     # (focal length, rows of MTF50 measurements ordered by radius)
     samples: tuple
-    # Reserved for measurements that separate radial and tangential response.
+    # Optional original edge observations (radial, tangential) in cy/PH.
     directional_samples: tuple = ()
+    test_height_px: int = 5304
+    test_height_mm: float = HEIGHT_MM
+
+    @property
+    def pitch_mm(self):
+        return self.test_height_mm / self.test_height_px
+
+    def fit(self, aperture, value):
+        return fit_sample(self.unit, aperture, value, pitch_mm=self.pitch_mm,
+                          height_mm=self.test_height_mm)
 
 
 LT = ("lp/mm", (0., .65, 1.))
@@ -62,7 +107,157 @@ FAST = (1.4, 2, 2.8, 4, 5.6, 8, 11, 16)
 F18 = (1.8, 2, 2.8, 4, 5.6, 8, 11, 16, 22)
 
 
+def _gf_raw(focal, apertures, center, radial, tangential):
+    # Two line widths per cycle. The edge mean in LW/PH is the sum in cy/PH.
+    center_lw = tuple(2 * c for c in center)
+    edge_lw = tuple(r + t for r, t in zip(radial, tangential, strict=True))
+    return Calibration("LW/PH", (0., .8), apertures, ((focal, (center_lw, edge_lw)),),
+                       directional_samples=(radial, tangential),
+                       test_height_px=8736, test_height_mm=32.9)
+
+
 CALIBRATIONS = {
+    "rx100_9_72": Calibration("LW/PH", (0., .8), (2.8, 3.2, 3.5, 4, 4.5, 5, 5.6, 8, 11), (
+        (9, ((2780, 2820, 2760, 2680, 2530, 2490, 2360, 2310, 1960),
+             (2570, 2610, 2460, 2410, 2360, 2340, 2320, 2240, 1910))),
+        (13, ((None, None, 2660, 2650, 2610, 2580, 2530, 2450, 2010),
+              (None, None, 2470, 2500, 2470, 2400, 2390, 2370, 1970))),
+        (18.6, ((None, None, None, 2630, 2640, 2610, 2600, 2560, 2020),
+                (None, None, None, 2300, 2460, 2490, 2570, 2510, 2000))),
+        (37.4, ((None, None, None, 2580, 2610, 2580, 2560, 2490, 2040),
+                (None, None, None, 2350, 2400, 2440, 2450, 2360, 1980))),
+        (72, ((None, None, None, None, 2500, 2520, 2560, 2440, 2010),
+              (None, None, None, None, 2240, 2300, 2360, 2370, 1950))),
+    ), test_height_px=3648, test_height_mm=8.8),
+    "gf_23_f4": _gf_raw(23, (4, 5.6, 8, 11),
+                         (1955, 2340, 2185, 1830),
+                         (1685, 2110, 2025, 1720),
+                         (1290, 1435, 1365, 1250)),
+    "gf_55_f17": Calibration("LW/PH", (0., .5, .8),
+        (1.7, 2, 2.2, 2.5, 2.8, 3.2, 3.6, 4, 4.5, 5, 5.6, 8, 11, 16, 22), (
+        (55, (
+            (6150, 6370, 6650, 6560, 6520, 6280, 6250, 6240, 6150, 6120, 6000, 5900, 5720, 5470, 4900),
+            (4450, 4770, 4810, 4800, 4790, 4780, 4740, 4660, 4610, 4530, 4500, 4410, 4340, 4130, 3860),
+            (3730, 3900, 4270, 4270, 4320, 4330, 4360, 4390, 4380, 4370, 4290, 4230, 4200, 4010, 3720),
+        )),
+    ), test_height_px=6192, test_height_mm=32.9),
+    "gf_80_f17": _gf_raw(80, (1.7, 2, 2.8, 4, 5.6, 8, 11),
+                          (1515, 1780, 2170, 2320, 2265, 2010, 1660),
+                          (895, 1090, 1815, 2095, 2120, 1925, 1615),
+                          (1125, 1195, 1495, 1650, 1605, 1485, 1295)),
+    "gf_110_f2": _gf_raw(110, (2, 2.8, 4, 5.6, 8, 11),
+                          (2210, 2695, 2800, 2540, 2140, 1760),
+                          (1075, 1260, 1545, 1755, 1785, 1600),
+                          (1185, 1465, 1775, 1940, 1890, 1640)),
+
+    "rf_15_35_f28": Calibration(*OL, ZOOM[:5], (
+        (15, (
+            (4268, 4249, 4041, 3853, 3587),
+            (3619, 3827, 3905, 3780, 3536),
+            (3133, 3455, 3647, 3419, 3188),
+            (2905, 2973, 3104, 3075, 2939),
+        )),
+        (18, (
+            (4185, 4235, 4215, 3840, 3589),
+            (3463, 3668, 3857, 3769, 3546),
+            (2852, 3114, 3335, 3392, 3227),
+            (2710, 3023, 3317, 3317, 3086),
+        )),
+        (24, (
+            (4019, 4133, 4156, 3853, 3539),
+            (3582, 3627, 3764, 3739, 3538),
+            (3143, 3295, 3469, 3476, 3310),
+            (2814, 2955, 3140, 3301, 3179),
+        )),
+        (35, (
+            (3805, 4125, 4048, 3872, 3550),
+            (3123, 3446, 3739, 3641, 3462),
+            (2966, 3327, 3596, 3570, 3299),
+            (2909, 3242, 3459, 3519, 3276),
+        )),
+    ), test_height_px=4480),
+    "rf_24_70_f28": Calibration(*OL, ZOOM[:5], (
+        (24, (
+            (4151, 4021, 3882, 3755, 3451),
+            (3776, 3840, 3782, 3644, 3409),
+            (3190, 3363, 3390, 3354, 3107),
+            (2700, 3030, 3283, 3258, 2963),
+        )),
+        (35, (
+            (4077, 4130, 3967, 3768, 3490),
+            (3715, 3939, 3901, 3724, 3473),
+            (3310, 3453, 3519, 3452, 3192),
+            (2499, 2770, 3054, 3152, 3066),
+        )),
+        (50, (
+            (3836, 4083, 3994, 3810, 3511),
+            (3614, 3956, 3909, 3737, 3464),
+            (3104, 3337, 3487, 3449, 3219),
+            (3018, 3194, 3358, 3260, 3097),
+        )),
+        (70, (
+            (3746, 4078, 3963, 3816, 3550),
+            (3400, 3913, 3891, 3738, 3479),
+            (2864, 3174, 3278, 3246, 3093),
+            (2505, 2872, 3070, 3065, 2996),
+        )),
+    ), test_height_px=4480),
+    "rf_70_200_f28": Calibration(*OL, ZOOM[:5], (
+        (70, (
+            (3741, 3994, 3918, 3709, 3526),
+            (3612, 3889, 3788, 3654, 3412),
+            (3255, 3588, 3637, 3462, 3272),
+            (3066, 3349, 3470, 3364, 3188),
+        )),
+        (135, (
+            (3744, 4066, 3964, 3764, 3516),
+            (3554, 3847, 3825, 3696, 3465),
+            (3417, 3674, 3700, 3616, 3429),
+            (3181, 3330, 3439, 3402, 3319),
+        )),
+        (200, (
+            (3764, 4060, 3977, 3760, 3482),
+            (3587, 3952, 3927, 3698, 3467),
+            (3447, 3735, 3856, 3645, 3419),
+            (3278, 3489, 3592, 3491, 3325),
+        )),
+    ), test_height_px=4480),
+    "rf_50_f12": Calibration(*OL, (1.2, 1.6, 2, 2.8, 4, 5.6, 8), (
+        (50, (
+            (3877, 3979, 4064, 4019, 3965, 3823, 3635),
+            (3756, 3855, 3908, 3858, 3814, 3775, 3592),
+            (3215, 3271, 3617, 3689, 3717, 3710, 3557),
+            (3074, 3112, 3232, 3510, 3571, 3599, 3502),
+        )),
+    ), test_height_px=4480),
+    "rf_85_f12": Calibration(*OL, (1.2, 1.6, 2, 2.8, 4, 5.6, 8, 11), (
+        (85, (
+            (3940, 4107, 4271, 4162, 4080, 3930, 3677, 3415),
+            (3901, 4068, 4199, 4105, 4019, 3847, 3640, 3353),
+            (3460, 3794, 3999, 4036, 3954, 3829, 3635, 3342),
+            (3382, 3537, 3688, 3958, 3913, 3815, 3583, 3297),
+        )),
+    ), test_height_px=4480),
+    "rf_28_70_f2": Calibration(*OL, (2, 2.8, 4, 5.6, 8, 11), (
+        (28, (
+            (4912, 5167, 5119, 4956, 4707, 4367),
+            (4637, 4937, 4992, 4909, 4683, 4360),
+            (4262, 4529, 4536, 4453, 4350, 4154),
+            (3751, 4197, 4253, 4249, 4245, 3975),
+        )),
+        (40, (
+            (5119, 5350, 5192, 4956, 4665, 4349),
+            (4599, 5208, 5135, 4930, 4592, 4347),
+            (4277, 4590, 4754, 4724, 4517, 4248),
+            (3503, 4018, 4216, 4324, 4360, 4169),
+        )),
+        (70, (
+            (4914, 5130, 5109, 4941, 4676, 4378),
+            (4548, 4954, 4870, 4773, 4532, 4279),
+            (3620, 3922, 4042, 4036, 3954, 3768),
+            (3220, 3567, 3673, 3717, 3616, 3547),
+        )),
+    ), test_height_px=5464),
     "ultrawide_16_35_f28": Calibration(*LT, ZOOM, (
         (16, (
             (64.4, 68.6, 69.3, 62.2, 52.1, 39, 29.2),
@@ -157,12 +352,17 @@ CALIBRATIONS = {
 
 
 def calibration_signature(profile):
+    if profile == "oracle":
+        return (IDEAL_MODEL,)
     if profile not in CALIBRATIONS:
         return "gaussian_mixture_v1", DIFFRACTION_UM
-    return MODEL, HEIGHT_MM, PITCH_MM, DIFFRACTION_UM, CALIBRATIONS[profile]
+    table = CALIBRATIONS[profile]
+    # Keep prior signatures for 24 mm chart heights.
+    data = (table.unit, table.radii, table.apertures, table.samples, table.directional_samples)
+    return MODEL, table.test_height_mm, table.pitch_mm, DIFFRACTION_UM, data
 
 
-def fit_sample(unit, aperture, value):
+def fit_sample(unit, aperture, value, *, pitch_mm=PITCH_MM, height_mm=HEIGHT_MM):
     """Return residual variance in µm² and a reproducible exclusion reason.
 
     H_system(nu) = sinc(pitch * nu) * exp(-2 pi² sigma² nu²).
@@ -172,10 +372,10 @@ def fit_sample(unit, aperture, value):
     """
     if value is None:
         return None, "occluded_marker"
-    nu = value if unit == "lp/mm" else value / (2 * HEIGHT_MM)
-    if not 0 < nu < .5 / PITCH_MM:
+    nu = value if unit == "lp/mm" else value / (2 * height_mm)
+    if not 0 < nu < .5 / pitch_mm:
         return None, "sampling_limit"
-    x = pi * PITCH_MM * nu
+    x = pi * pitch_mm * nu
     total = log(2 * sin(x) / x) / (2 * (pi * nu / 1000)**2)
     residual = total - (DIFFRACTION_UM * aperture)**2
     if residual < 0:
@@ -189,7 +389,7 @@ def _curves(table):
     def curve(row):
         points = []
         for n, value in zip(table.apertures, row, strict=True):
-            variance, _ = fit_sample(table.unit, n, value)
+            variance, _ = table.fit(n, value)
             if variance is not None:
                 points.append((log2(n), variance))
         if not points:

@@ -81,6 +81,8 @@ def _log(event):
         LOG.info("Starting %s · %s", event["session_id"], event["config"]["scene"])
     elif name == "session.closed":
         LOG.info("Closed %s · %s", event["session_id"], event["usage"])
+    elif name == "session.failed" and event.get("diagnostic"):
+        LOG.error("%s #%s · %s · %s", name, event["seq"], event["code"], event["diagnostic"])
     elif name.endswith((".failed", ".rejected", ".unknown")):
         LOG.log(
             logging.ERROR if event.get("fatal") else logging.WARNING,

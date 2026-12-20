@@ -39,8 +39,16 @@ class Schedule(unittest.TestCase):
         self.assertEqual(len({j.scene for j in cases("baseline")}), 50)
         legal = {pair for pair, valid in expected_profiles().items() if valid}
         self.assertEqual({(j.body, j.lens) for j in cases("matrix")}, legal)
-        self.assertEqual(len({j.name for j in cases()}), 78)
+        self.assertEqual(len({j.name for j in cases()}), 125)
         self.assertEqual(len(cases("actions")), 6)
+
+    def test_profile_matrix(self):
+        from scripts.release_qa.cases import profiles
+        grid = profiles()
+        self.assertEqual(len(grid), 184)
+        for row in grid:
+            self.assertTrue(row["valid"], row)
+            self.assertEqual(row["expected"], row["accepted"], row)
 
     def test_seeded_and_fixed_lens(self):
         def sequence(seed):
@@ -48,7 +56,7 @@ class Schedule(unittest.TestCase):
                 batches(
                     dict(
                         seed=seed,
-                        body="aps_c",
+                        body="sony_a6000",
                         cap=dict(
                             adjustable_aperture=True, adjustable_focal_length=False
                         ),

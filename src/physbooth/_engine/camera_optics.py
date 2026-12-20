@@ -9,7 +9,7 @@ import numpy as np
 
 from physbooth import _lens_psf
 from physbooth._lens_shading import CALIBRATIONS, MODEL
-from physbooth.optics import LENSES, PHONE_LENS, check_filters
+from physbooth.optics import LENSES, check_filters
 from physbooth.profiling import span
 
 
@@ -26,11 +26,21 @@ def parameters(settings, state, width):
     psf = lens["psf"]
     # Use image height in millimetres relative to the lens's design format.
     # APS-C samples the middle of the same image circle as full frame.
-    design = sensor if lens["profile"] == PHONE_LENS else PROFILES["full_frame"]
+    design = sensor
+    mount = LENSES[lens["profile"]].mount
+    if mount == "RF":
+        design = PROFILES["canon_r5"]
+    elif mount in ("E", None):
+        design = PROFILES["sony_a7"]
+    elif mount == "G":
+        design = PROFILES["fuji_gfx100s_ii"]
+    # Integrated and ideal lenses cover the selected sensor.
     radius_mm = .5 * math.hypot(design.sensor_width_mm, design.sensor_height_mm)
     focal = float(state.get("focal_length_mm") or lens["focal_length_mm"][0])
     name = lens["profile"]
-    if name in _lens_psf.CALIBRATIONS:
+    if psf["model"] == _lens_psf.IDEAL_MODEL:
+        radii, sigmas, source = (0.,), [0.], "ideal"
+    elif name in _lens_psf.CALIBRATIONS:
         radii = _lens_psf.CALIBRATIONS[name].radii
         variances = _lens_psf.field_variances(name, focal, aperture)
         sigmas = [math.sqrt(v) * px_mm / 1000 for v in variances]
@@ -59,6 +69,8 @@ FAR = .025
 
 
 def support_radius(optics):
+    if optics["model"] == _lens_psf.IDEAL_MODEL and not optics["diffusion_filter"]:
+        return 0
     # Three finite box passes per Gaussian, plus a subpixel guard.
     count = 2 if optics["diffusion_filter"] else 1
     core = (_diffusion_steps(optics) if optics["model"] == _lens_psf.MODEL
@@ -203,11 +215,15 @@ def apply(rgb, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
                                        frame_height=frame_height, bottom_up=bottom_up):
             np.multiply(rgb[rows], np.exp2(-ev)[..., None], out=shaded[rows])
         rgb = shaded
-    if optics["model"] == _lens_psf.MODEL:
-        out = _field_core(rgb, optics, origin, frame_height, bottom_up)
+    if optics["model"] == _lens_psf.IDEAL_MODEL:
+        # Never let in-place filter transmission change the input radiance.
+        out = rgb.copy()
     else:
-        out = _blur(rgb, optics["core_sigma_px"])
-    out = _scatter(out, optics["frame_width"], 0., optics["scatter_fraction"])
+        if optics["model"] == _lens_psf.MODEL:
+            out = _field_core(rgb, optics, origin, frame_height, bottom_up)
+        else:
+            out = _blur(rgb, optics["core_sigma_px"])
+        out = _scatter(out, optics["frame_width"], 0., optics["scatter_fraction"])
     mist = optics["diffusion_filter"]
     if mist:
         # Artistic strengths, not measured transfer curves of commercial filters.

@@ -12,7 +12,7 @@ from .lighting_devices import DEVICE_ID, DEVICE_KIND, ENABLED, enumerate_devices
 from ..errors import RequestError
 from ..permissions import schemas, prepare_action, preset_ids, joint_field
 from ..tasks import Task, ObservationPolicy
-from ..optics import linked_aperture
+from ..optics import RX_LENS, aperture_at, linked_aperture
 from ..white_balance import neutral
 
 
@@ -117,6 +117,7 @@ class TaskRuntime:
             state["f_stop"] = linked
         exposure.write_state(scene, state)
         self.manager.camera_wrapper.sync()
+        self.manager.enforce_zoom_focus_limit()
         self.session.run_actions(self.session.config["initial_state"], setup=True)
         self.activate(Task.parse(self.session.config["task"]), initial=True)
 
@@ -189,7 +190,7 @@ class TaskRuntime:
         pulse = flash.read_state(sc)
         sweep = motion.read_state(sc)
         if sweep["enabled"]:
-            motion.validate_path(sweep, c.lens, self.kit["settings"])
+            motion.validate_path(sweep, c.lens, self.kit["settings"], f_stop=ae["f_stop"])
         else:
             # A stored sweep only constrains the lens when motion is active.
             validate_focal(c.lens, self.kit["settings"])
@@ -294,6 +295,10 @@ class TaskRuntime:
             if key == "exposure.aperture" and self.kit["camera"].get("aperture_coupled_to_zoom"):
                 # A framing task can zoom, but cannot change the aperture independently.
                 value = linked_aperture(self.kit["settings"]["lens"], after["camera.focal_length"])
+            if (key == "exposure.aperture" and self.kit["camera"]["lens_profile"] == RX_LENS
+                    and before["camera.focal_length"] != after["camera.focal_length"]):
+                # Permit only the mechanical stop imposed by a tighter zoom.
+                value = max(value, aperture_at(self.kit["settings"]["lens"], after["camera.focal_length"])[0])
             if key.startswith("lighting.") and self.task.allows("lighting.deployment"):
                 # Existing equipment keeps its fixed settings. New equipment is
                 # initialized by the inventory, never by undeclared arguments.

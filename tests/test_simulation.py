@@ -58,7 +58,7 @@ class SimulationTests(unittest.TestCase):
                     "test.png",
                 )
             self.assertEqual(cycles.time_limit, 37.0)
-        self.assertEqual(PRESETS["standard"].cycles_time_limit, 20.0)
+        self.assertEqual(PRESETS["standard"].cycles_time_limit, 30.0)
         self.assertEqual(PRESETS["high"].cycles_time_limit, 60.0)
 
     def test_host_settings(self):
@@ -98,7 +98,7 @@ class SimulationTests(unittest.TestCase):
         from physbooth._engine import camera_sensor as sensor
         from physbooth._engine import camera_optics as optics
 
-        profile = Equipment.parse(None).resolve("full_frame")["settings"]
+        profile = Equipment.parse(None).resolve("sony_a7")["settings"]
         rgb = np.full((20, 22, 3), 4, dtype=np.float32)
 
         def capture(sim, **kwargs):

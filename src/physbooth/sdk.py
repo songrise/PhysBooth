@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -16,6 +17,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from ._progress import blender_progress
+from ._runtime import blender_executable
 from .catalog import SceneCatalog, SceneError, SceneInfo, SceneOptions, ShotPreset, conflicting_props
 from .controls import Actor, Camera, Lighting
 from .errors import RequestError, SimulationError
@@ -44,11 +47,23 @@ class Observation:
         return viewfinder(self.image, self.camera)
 
 
+class _MissingBot(FileNotFoundError):
+    code = "ACTOR_NOT_INSTALLED"
+
+    def __init__(self, name, path):
+        command = f"python -m physbooth setup {name.lower()}"
+        self.diagnostic = f"{name} is not installed. Run {command} with the same asset root."
+        root = shlex.quote(str(path.parent.parent))
+        super().__init__(f"{name} is missing at {path}. Run {command} --assets {root}")
+
+
 def _asset(root, group, name, extension=".blend"):
     if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", name):
         raise ValueError("An asset identifier is required")
     path = root / group / (name + extension)
     if not path.is_file():
+        if group == "human" and name in ("XBot", "YBot"):
+            raise _MissingBot(name, path)
         raise FileNotFoundError(path)
     return path.resolve(strict=True)
 
@@ -79,7 +94,7 @@ class PhysBooth:
         initial_placement="deferred",
         initial_pose=None,
         props=(),
-        camera="full_frame",
+        camera="sony_a7",
         equipment=None,
         simulation=None,
         task="joint",
@@ -131,6 +146,9 @@ class PhysBooth:
         self.equipment = Equipment.parse(equipment)
         kit = self.equipment.resolve(camera)
         kit["settings"] = self._simulation.capture_settings(kit["settings"])
+        if kit["settings"]["noise"] != self._simulation.noise:
+            # Record the effective hardware behavior for inspection and replay.
+            self._simulation = replace(self._simulation, noise=kit["settings"]["noise"])
         if not self._simulation.isp:
             if "white_balance" in kit["initial"]:
                 raise ValueError("Initial white balance requires simulation.isp=True")
@@ -202,7 +220,7 @@ class PhysBooth:
         self._requested_lighting = lighting_condition
         self._selection = None
         self._scene, self._actor = scene, actor
-        self._blender = blender or os.environ.get("PHYSBOOTH_BLENDER", "blender")
+        self._blender = blender or os.environ.get("PHYSBOOTH_BLENDER")
         self._root = Path(
             work_root or os.getenv("PHYSBOOTH_WORK_ROOT") or tempfile.gettempdir()
         ).resolve()
@@ -406,6 +424,10 @@ class PhysBooth:
         hashes = (
             {} if self._events.listeners or self._expected_hashes is not None else None
         )
+        # Fail before copying a potentially large scene into the session.
+        actor = None
+        if self._actor not in (None, "mannequin", "smplx"):
+            actor = _asset(self._assets, "human", self._actor)
         if selected.path is not None:
             config["scene_file"] = _snapshot_asset(
                 selected.path, folder, "input.blend", hashes
@@ -430,8 +452,7 @@ class PhysBooth:
             }
         config["actor"] = self._actor
         config["allow_staging_views"] = self._staging is not None
-        if self._actor not in (None, "mannequin", "smplx"):
-            actor = _asset(self._assets, "human", self._actor)
+        if actor is not None:
             config["actor_file"] = _snapshot_asset(
                 actor, folder, "subject.blend", hashes
             )
@@ -468,9 +489,7 @@ class PhysBooth:
         (folder / "session.json").write_text(json.dumps(config, allow_nan=False))
 
     def _start(self):
-        binary = shutil.which(str(self._blender))
-        if not binary:
-            raise FileNotFoundError("Set PHYSBOOTH_BLENDER to Blender 4.5")
+        binary = blender_executable(self._blender)
         self._root.mkdir(parents=True, exist_ok=True)
         self._temp = tempfile.TemporaryDirectory(dir=self._root, prefix="physbooth-")
         folder = Path(self._temp.name)
@@ -644,8 +663,11 @@ class PhysBooth:
                 )
             try:
                 sending = time.monotonic()
-                self._socket.sendall(packet)
-                message = receive(self._stream)
+                with blender_progress(
+                    Path(self._temp.name), self._scene, self._config["device"], op, seq
+                ):
+                    self._socket.sendall(packet)
+                    message = receive(self._stream)
                 exchange = (time.monotonic() - sending) * 1000
                 worker_stats = message.pop("profile", {})
                 if (
@@ -756,6 +778,7 @@ class PhysBooth:
                         seq=self._seq,
                         code=getattr(exc, "code", "STARTUP_FAILED"),
                         fatal=True,
+                        **({"diagnostic": exc.diagnostic} if isinstance(exc, _MissingBot) else {}),
                     )
                 self.close()
                 raise

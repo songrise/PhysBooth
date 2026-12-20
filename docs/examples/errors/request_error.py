@@ -1,6 +1,6 @@
 from physbooth import PhysBooth, RequestError
 
-with PhysBooth(actor=None, preview_preset="draft") as env:
+with PhysBooth(actor=None) as env:
     env.reset()
     try:
         env.planner.apply([

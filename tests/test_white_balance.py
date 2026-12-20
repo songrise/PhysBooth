@@ -17,7 +17,7 @@ except ImportError:
 class WhiteBalanceTests(unittest.TestCase):
     def test_contract(self):
         name = "set_white_balance"
-        kit = Equipment().resolve("full_frame")
+        kit = Equipment().resolve("sony_a7")
         def context(task):
             return Task.parse(task), ObservationPolicy.PHOTOGRAPHIC, kit, None, [], {}
         for task in ("joint", "lighting_exposure", "camera_only", "available_light",
@@ -67,7 +67,7 @@ class WhiteBalanceTests(unittest.TestCase):
     def test_studio(self):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "run"
-            kit = Equipment(camera={"body":"full_frame", "initial":{"white_balance":{"kelvin":4500}}})
+            kit = Equipment(camera={"body":"sony_a7", "initial":{"white_balance":{"kelvin":4500}}})
             with PhysBooth(width=192, threads=4, samples=2, final_samples=2,
                     preview_preset="draft", final_preset="draft", task="lighting_exposure",
                     simulation={"noise":False, "handheld_blur":False}, equipment=kit) as env:

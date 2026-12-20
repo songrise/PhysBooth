@@ -4,7 +4,34 @@ Exposure is applied before charge saturation. The output uses a fixed global
 curve with a smooth, SNR10-anchored shadow toe; the default single-frame Bayer ISP
 adds demosaicing and noise-aware filtering. The older RGB approximation is opt-in.
 No HDR merge or shadow recovery.
-These are reference-ISO profiles, not complete emulators of either camera.
+These are reference-ISO profiles, not complete emulators of individual cameras.
+
+Oracle is a synthetic linear full-frame detector. Only its ISP borrows the
+default display curve and middle-gray normalization. It has no charge limit,
+noise, or ADC. Physical exposure and optical image formation still apply.
+
+Sony DSC-RX100M7, 14-bit RN_e data at ISO 100. Read noise is
+2**1.64 electrons. Use the estimated full well and a nominal Sony
+512 DN black pedestal. The common ISP does not reproduce a Sony JPEG.
+https://www.photonstophotos.net/Charts/RN_e.htm#Sony%20DSC-RX100M7_14
+https://helpguide.sony.net/dsc/1920/v1/en/contents/TP0002392811.html
+
+Fujifilm GFX100S II, Photons to Photos 16-bit RN_e series. ISO 100
+corresponds to x=5, y=1.79 log2 electrons (3.46 e-). Adopt the series'
+estimated full well and a nominal 4096 DN pedestal. Like other bodies,
+use a single reference ISO, the common gain model and the render grid.
+https://www.photonstophotos.net/Charts/RN_e.htm#FujiFilm%20GFX%20100S%20II_16
+https://www.fujifilm-x.com/global/products/cameras/gfx100s-ii/specifications/
+
+Canon EOS profiles use the 14-bit ISO 100 series, normal stills. The
+Photons to Photos RN_e chart stores y = log2(input-referred electrons).
+R5/R7 use 2**2.05 and 2**1.99 with the corresponding series' estimated
+full-well capacities. The 2048 DN pedestal is a nominal model assumption.
+https://www.photonstophotos.net/Charts/RN_e.htm#Canon%20EOS%20R5_14,Canon%20EOS%20R7_14
+https://clarkvision.com/reviews/evaluation-canon-r5/
+https://clarkvision.com/reviews/evaluation-canon-r7/
+https://downloads.canon.com/nw/camera/products/eos/product-1/pdfs/EOSR5_specifications_FINAL_10.20.2020.pdf
+https://cam.start.canon/en/C005/manual/html/UG-10_Reference_0100.html
 """
 from physbooth.profiling import span as _timed
 from dataclasses import asdict, dataclass
@@ -58,25 +85,59 @@ class SensorProfile:
         return math.log2(self.full_well_e / math.hypot(self.read_noise_e, step / math.sqrt(12)))
 
 
+@dataclass(frozen=True)
+class OracleSensorProfile:
+    name: str = "oracle"
+    description: str = "Ideal linear full-frame detector"
+    sensor_width_mm: float = 36.
+    sensor_height_mm: float = 24.
+    full_well_e: None = None
+    read_noise_e: float = 0.
+    adc_bits: None = None
+
+
 PROFILES = {
+    "oracle": OracleSensorProfile(),
     # Rounded estimate from original ILCE-7 ISO100 PTC: 1.308 DN read noise,
     # 3.593 e-/DN, 14 bits. Full well assumes a usable full ADC code range.
     # RAW black offset 512 DN: rawspeed cameras.xml, Sony ILCE-7. Retain the
     # existing charge-capacity estimate and ideal 14-bit ADC upper endpoint.
-    "full_frame": SensorProfile("full_frame", "Original Sony A7-inspired, ISO100", 58864., 4.70, 14,
+    "sony_a7": SensorProfile("sony_a7", "Original Sony A7-inspired, ISO100", 58864., 4.70, 14,
                             adc_black_level_dn=512),
     # Original ILCE-6000 ISO100 PTC: 2.698 DN read noise, 2.686 e-/DN,
     # 14 bits. Rounded read noise is 7.25 e-; capacity is an ADC-range
-    # estimate, 2.686 * (2**14 - 1), using the same assumption as full_frame.
+    # estimate, 2.686 * (2**14 - 1), using the same assumption as sony_a7.
     # Source: https://www.photonstophotos.net/Charts/PTC.htm#Sony%20ILCE-6000
-    "aps_c": SensorProfile("aps_c", "Sony A6000-inspired APS-C, ISO100 (estimated)", 44005., 7.25, 14,
+    "sony_a6000": SensorProfile("sony_a6000", "Sony A6000-inspired APS-C, ISO100 (estimated)", 44005., 7.25, 14,
                                 sensor_width_mm=23.5, sensor_height_mm=15.6, adc_black_level_dn=512),
+    "sony_rx100_vii": SensorProfile(
+        "sony_rx100_vii", "Sony RX100 VII-inspired compact, ISO100",
+        12338., 3.12, 14, sensor_width_mm=13.2, sensor_height_mm=8.8,
+        adc_black_level_dn=512,
+        source="https://www.photonstophotos.net/Charts/RN_e.htm#Sony%20DSC-RX100M7_14",
+        capacity_basis="Photons to Photos estimated full well"),
+    "fuji_gfx100s_ii": SensorProfile(
+        "fuji_gfx100s_ii", "Fujifilm GFX100S II-inspired medium format, ISO100",
+        41871., 3.46, 16, sensor_width_mm=43.8, sensor_height_mm=32.9,
+        adc_black_level_dn=4096,
+        source="https://www.photonstophotos.net/Charts/RN_e.htm#FujiFilm%20GFX%20100S%20II_16",
+        capacity_basis="Photons to Photos estimated full well"),
+    "canon_r5": SensorProfile("canon_r5", "Canon EOS R5-inspired full frame, ISO100",
+                              49605., 4.14, 14, sensor_width_mm=36., sensor_height_mm=24.,
+                              adc_black_level_dn=2048,
+                              source="https://www.photonstophotos.net/Charts/RN_e.htm#Canon%20EOS%20R5_14",
+                              capacity_basis="Photons to Photos estimated full well"),
+    "canon_r7": SensorProfile("canon_r7", "Canon EOS R7-inspired APS-C, ISO100",
+                              25499., 3.97, 14, sensor_width_mm=22.3, sensor_height_mm=14.8,
+                              adc_black_level_dn=2048,
+                              source="https://www.photonstophotos.net/Charts/RN_e.htm#Canon%20EOS%20R7_14",
+                              capacity_basis="Photons to Photos estimated full well"),
     # Ruiz et al., JBO 28(8), 086003 (2023), section 2.2 / figure 6:
     # ISO400 RAW, 0.52 DN/e-, read noise 3.4 DN, black 527, clip 4095.
     # This is an effective RAW clipping capacity at the measured gain, not
     # an independently measured physical full well. We adopt these values at
     # model gain 1 (ISO100); extrapolation across ISO is explicitly approximate.
-    "smartphone": SensorProfile("smartphone", "iPhone 11 wide RAW-inspired, Ruiz et al. 2023 (ISO400 measurements; ISO gain approximated)",
+    "apple_iphone_11": SensorProfile("apple_iphone_11", "iPhone 11 wide RAW-inspired, Ruiz et al. 2023 (ISO400 measurements; ISO gain approximated)",
                                 (4095 - 527) / .52, 3.4 / .52, 12,
                                 sensor_width_mm=5.64, sensor_height_mm=4.23,
                                 adc_black_level_dn=527, measurement_iso=400,
@@ -95,16 +156,16 @@ def capture_settings(value=None):
     if extra:
         raise ValueError("Unknown camera_capture options: " + ", ".join(sorted(extra)))
     sensor = value.get("sensor", True)
-    body = value.get("profile", "full_frame")
+    body = value.get("profile", "sony_a7")
     result = dict(enabled=value.get("enabled", True), sensor=sensor, profile=body,
                   noise=value.get("noise", sensor), seed=value.get("seed", 0),
                   exposure_model=value.get("exposure_model", "physical"),
-                  auto_exposure_metering=value.get("auto_exposure_metering", "matrix" if body == "full_frame" else "center"),
+                  auto_exposure_metering=value.get("auto_exposure_metering", "center" if body in ("sony_a6000", "apple_iphone_11") else "matrix"),
                   motion_blur=value.get("motion_blur", False))
     if not isinstance(result["profile"], str):
         raise ValueError("camera_capture.profile must be a profile name")
     if result["profile"] not in PROFILES:
-        raise ValueError("camera_capture.profile must be full_frame, aps_c or smartphone")
+        raise ValueError(f"camera_capture.profile must be one of {tuple(PROFILES)}")
     for key in ("enabled", "sensor", "noise", "motion_blur"):
         if not isinstance(result[key], bool):
             raise ValueError("camera_capture." + key + " must be boolean")
@@ -117,6 +178,8 @@ def capture_settings(value=None):
     # explicit old-path choice; an explicit incompatible ISP request still fails.
     result['isp'] = isp_settings(value.get('isp'),
         default_enabled=sensor and result['enabled'] and result['exposure_model'] == 'physical')
+    if body == "oracle":
+        result["noise"] = False
     if not sensor and (result['noise'] or result['isp']['enabled']):
         raise ValueError("Sensor noise and ISP require an enabled sensor")
     result['handheld_blur'] = value.get('handheld_blur', result['enabled'] and result['exposure_model'] == 'physical')
@@ -164,6 +227,10 @@ def scene_capture_settings(scene):
 def profile_metadata(settings=None):
     settings = capture_settings(settings)
     profile = PROFILES[settings["profile"]]
+    if profile.name == "oracle":
+        return dict(model_version=MODEL_VERSION, **settings, parameters=asdict(profile),
+                    gain_normalization_iso=100, calibration="synthetic ideal detector",
+                    readout="ideal_linear" if settings["sensor"] else "exposure_only")
     return dict(model_version=MODEL_VERSION, **settings, parameters=asdict(profile),
                 engineering_dr_ev=profile.engineering_dr_ev,
                 minimum_usable_snr=profile.minimum_usable_snr,
@@ -213,7 +280,6 @@ def _sensor_readout(linear_rgb, *, exposure_ev=0., settings=None, capture_state=
     if not math.isfinite(exposure_ev) or abs(exposure_ev) > 64:
         raise ValueError("Sensor exposure must be finite and within +/-64 EV")
     profile = PROFILES[config["profile"]]
-    white = .18 * 2**profile.highlight_headroom_ev
     from physbooth._engine.camera_exposure import default_state, exposure_ev as physical_ev, positive, validate_iso, SENSOR_INPUT_SCALE
     state = {**default_state(), "f_stop": 4., **(capture_state or {})}
     physical = config["exposure_model"] == "physical"
@@ -227,6 +293,17 @@ def _sensor_readout(linear_rgb, *, exposure_ev=0., settings=None, capture_state=
     gain = iso / 100
     if abs(exposure_ev) > 64:
         raise ValueError("Physical exposure must be within +/-64 EV")
+    if profile.name == "oracle":
+        # No virtual full well or ADC white point. Preserve HDR for the ISP.
+        linear = np.maximum(rgb, 0.) * (2**exposure_ev * gain)
+        return linear, dict(
+            **profile_metadata(config), exposure_ev=float(exposure_ev),
+            input_radiance_scale=input_scale, iso=iso, gain_ev=math.log2(gain),
+            shutter_seconds=state["shutter_seconds"] if physical else .001,
+            f_stop=positive(state["f_stop"], "f_stop"),
+            saturated_channel_fraction=0., low_snr_channel_fraction=0.,
+            expected_photoelectrons_mean=None)
+    white = .18 * 2**profile.highlight_headroom_ev
     # Clip before multiplication to avoid overflow for extremely bright lights.
     exposed = np.minimum(np.maximum(rgb, 0.), white * 100 / 2**exposure_ev) * 2**exposure_ev
     expected = exposed * (profile.full_well_e / white)
@@ -359,6 +436,12 @@ def _develop(rgb, config, capture_state, exposure_ev, handheld, _rng, optics):
             return rgb.copy(),dict(enabled=False)
         if not config["sensor"]:
             return _exposure_only(rgb, config, capture_state, exposure_ev, handheld)
+        if config["profile"] == "oracle":
+            # Only the final Standard display is bounded in this path.
+            linear, metadata = _sensor_readout(rgb, exposure_ev=exposure_ev, settings=config,
+                                               capture_state=capture_state)
+            metadata["handheld_blur"] = handheld
+            return np.clip(linear, 0., 1., out=linear).astype(np.float32), metadata
         # Retain bounded readout memory for full spatial RGB frames as well.
         if rgb.ndim == 3:
             rng = _rng if _rng is not None else np.random.default_rng(config['seed'])
@@ -381,10 +464,18 @@ def _develop(rgb, config, capture_state, exposure_ev, handheld, _rng, optics):
         return _smooth_shadow_response(np.maximum(fraction,0),PROFILES[config['profile']]).astype(np.float32),metadata
     from physbooth._engine.camera_isp import capture_isp
     rng = _rng if _rng is not None else np.random.default_rng(config['seed'])
+    ideal = config["profile"] == "oracle"
+    display = PROFILES["sony_a7" if ideal else config["profile"]]
+
     def readout(samples, stream):
-        return _sensor_readout(samples,exposure_ev=exposure_ev,settings=config,
-                               capture_state=capture_state,_rng=stream)
-    tone = lambda image: _smooth_shadow_response(image,PROFILES[config['profile']])
+        raw, meta = _sensor_readout(samples, exposure_ev=exposure_ev, settings=config,
+                                    capture_state=capture_state, _rng=stream)
+        if ideal:
+            # Match common ISP units without imposing its reference body's clip.
+            raw /= .18 * 2**display.highlight_headroom_ev
+        return raw, meta
+
+    tone = lambda image: _smooth_shadow_response(image, display)
     output, metadata = capture_isp(rgb,config,readout,tone,rng=rng,optics=optics,
                                    wb=(capture_state or {}).get("white_balance"))
     metadata['handheld_blur'] = handheld

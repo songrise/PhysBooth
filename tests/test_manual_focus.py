@@ -12,7 +12,7 @@ from physbooth.protocol import validate
 class FocusTests(unittest.TestCase):
     def test_schema(self):
         def tools(task):
-            kit = Equipment().resolve("full_frame")
+            kit = Equipment().resolve("sony_a7")
             return schemas(Task.parse(task), ObservationPolicy.PHOTOGRAPHIC, kit, None, [], {})
         names = {"set_auto_focus", "set_focus_distance", "focus_uv"}
         for task in ("joint", "camera_only", Task(controllable=["camera.focus"])):

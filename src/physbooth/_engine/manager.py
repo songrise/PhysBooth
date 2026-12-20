@@ -1,5 +1,6 @@
 """Bind the optics, subject anchors and portable lighting to one active scene."""
 
+from physbooth.optics import RX_LENS, minimum_focus_m
 from physbooth.catalog import SceneError, _check_scene_identity
 from physbooth.profiling import span as _timed
 from pathlib import Path
@@ -103,8 +104,12 @@ class Manager:
         self._current_collection_name = scene["pb_owner"]
         self.scene_manager = SceneManager(scene)
         self.camera_wrapper = self.scene_manager.camera
-        self._min_focus_m = scene_capture_settings(scene)["lens"]["min_focus_m"]
+        self._lens = scene_capture_settings(scene)["lens"]
         if fresh:
+            # Cast initial standing rays through the compact's actual zoom.
+            if self._lens["profile"] == RX_LENS:
+                scene.camera.data.lens = config["equipment"]["initial"]["focal_length_mm"]
+                self.camera_wrapper.sync()
             self.scene_manager.load_standard_camera_config()
             if scene.cycles.device != config["device"].upper():
                 raise SceneError(
@@ -160,8 +165,9 @@ class Manager:
 
     def focus_at_depth(self, depth, *, apply=True):
         """All focus modes share one physical near stop in camera-axis metres."""
-        limited = depth < self._min_focus_m
-        self.camera_wrapper.set_focus_distance(max(self._min_focus_m, depth), apply=apply)
+        minimum = minimum_focus_m(self._lens, self.camera_wrapper.focal_length)
+        limited = depth < minimum
+        self.camera_wrapper.set_focus_distance(max(minimum, depth), apply=apply)
         if apply:
             data = self.camera_wrapper.camera_data
             data["pb_focus_limited"] = limited
@@ -169,6 +175,12 @@ class Manager:
             if data.dof.focus_object is not None:
                 data.dof.focus_object = None
         return limited
+
+    def enforce_zoom_focus_limit(self):
+        if "tele_focus_m" in self._lens:
+            camera = self.camera_wrapper
+            if camera.focus_distance < minimum_focus_m(self._lens, camera.focal_length):
+                self.focus_at_depth(camera.focus_distance)
 
     def camera_focus_on_human(self, apply=True):
         cam = self.camera_wrapper.camera_obj

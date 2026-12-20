@@ -99,12 +99,12 @@ def needs_meter(state):
 
 
 def resolve(state, f_stop, *, meter_ev100=None, shutter_min_seconds=1/8000,
-            shutter_max_seconds=.25, aperture_range=(1.4,22.)):
+            shutter_max_seconds=.25, aperture_range=(1.4,22.), variable_stop=False):
     state=validate_state(state);state['f_stop']=positive(f_stop,'f_stop')
     low,high=positive(shutter_min_seconds,'shutter_min_seconds'),positive(shutter_max_seconds,'shutter_max_seconds')
     amin,amax=aperture_range
     if low>high or amin>amax:raise ValueError('Reversed exposure bounds')
-    if state['mode']=='S' and amin==amax:raise ValueError('S mode requires adjustable aperture')
+    if state['mode']=='S' and amin==amax and not variable_stop:raise ValueError('S mode requires adjustable aperture')
     if state['mode']!='A' and not low-1e-10<=state['shutter_seconds']<=high+1e-10:
         raise ValueError('Selected shutter is outside configured bounds')
     if meter_ev100 is not None:
@@ -156,10 +156,19 @@ def resolve_scene(scene, *, meter_ev100=None):
     from physbooth._engine.camera_sensor import scene_capture_settings
     from physbooth._engine.camera_controls import validate_mode
     cfg=scene_capture_settings(scene);state=read_state(scene)
+    from physbooth.optics import RX_LENS, aperture_at
     validate_mode(state['mode'],cfg)
+    focal = scene.camera.data.lens
+    variable = cfg['lens']['profile'] == RX_LENS
+    if variable and state['mode'] == 'S':
+        # Use a constant achievable stop throughout a zoom exposure.
+        from .camera_exposure_motion import read_state as read_motion
+        sweep = read_motion(scene)
+        if sweep['enabled']:
+            focal = max(focal, focal - sweep['zoom_delta_mm'])
     state=resolve(state,scene.camera.data.dof.aperture_fstop,meter_ev100=meter_ev100,
                   shutter_min_seconds=cfg['shutter_min_seconds'],shutter_max_seconds=cfg['shutter_max_seconds'],
-                  aperture_range=cfg['lens']['aperture_range'])
+                  aperture_range=aperture_at(cfg['lens'], focal), variable_stop=variable)
     return write_state(scene,state)
 
 

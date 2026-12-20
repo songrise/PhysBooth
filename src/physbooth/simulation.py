@@ -50,5 +50,6 @@ class SimulationConfig:
         return {
             **profile,
             **asdict(self),
+            "noise": self.noise and profile.get("profile") != "oracle",
             "isp": {**profile.get("isp", {}), "enabled": self.isp},
         }

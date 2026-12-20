@@ -63,6 +63,8 @@ class TestDistribution(unittest.TestCase):
             self.assertIn(b"License-Expression: Apache-2.0 AND GPL-3.0-or-later",
                           wheel.read(metadata).splitlines())
             self.assertIn("physbooth/viewer.html", wheel.namelist())
+            self.assertIn("physbooth/_asset_lock.json", wheel.namelist())
+            self.assertIn("physbooth/_setup_assets.py", wheel.namelist())
             self.assertIn("physbooth/_engine/camera_tools.py", wheel.namelist())
             self.assertTrue(all(p.startswith("physbooth/") or ".dist-info/" in p
                                 for p in wheel.namelist()))
@@ -87,7 +89,7 @@ class TestDistribution(unittest.TestCase):
 import sys
 sys.path.insert(0, sys.argv[1])
 from physbooth import PhysBooth, Recorder, replay, visualize
-for camera in ("full_frame", "aps_c", "smartphone"):
+for camera in ("sony_a7", "sony_a6000", "apple_iphone_11", "canon_r5", "canon_r7", "fuji_gfx100s_ii", "sony_rx100_vii", "oracle"):
     env = PhysBooth(camera=camera)
     env.close()
 """, str(host)], check=True, cwd=host,

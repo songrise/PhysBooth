@@ -4,7 +4,7 @@ initial_placement: standing
 observation: photographic
 equipment:
   camera:
-    body: full_frame
+    body: sony_a7
     metering: [multi, spot]
     modes: [A, M]
     iso: [100, 200, 400, 800]

@@ -72,9 +72,13 @@ task = Task(
 
 ## 器材
 
-机身名为 `full_frame`（默认）、`aps_c` 和 `smartphone`。全画幅默认使用 MULTI，另外两种机身默认使用 SPOT。若希望全画幅从点测光开始且允许切换到 MULTI，可用 `Equipment(camera={"body": "full_frame", "metering": ["spot", "multi"]})`。
+实机参考配置为 `sony_a7`（默认）、`sony_a6000`、`canon_r5`、`canon_r7`、`fuji_gfx100s_ii`、`sony_rx100_vii` 和 `apple_iphone_11`。索尼黑卡、富士中画幅、两款佳能机身及 `sony_a7` 默认使用 MULTI，其他机身默认使用 SPOT。佳能默认配 RF 24–70 mm，可通过 `Equipment(camera="canon_r5", lens="rf_50_f12")` 选用 RF 定焦镜头。富士默认配 `gf_55_f17`，也可选 `gf_23_f4`、`gf_80_f17` 或 `gf_110_f2`。四支均为定焦。黑卡使用内置镜头 `rx100_9_72`，物理焦距 9–72 mm，最大光圈随变焦从 f/2.8 逐档收至 f/4.5。G、E 与 RF 卡口的镜头不能互换。若希望全画幅从点测光开始且允许切换到 MULTI，可用 `Equipment(camera={"body": "sony_a7", "metering": ["spot", "multi"]})`。
 
-可选预设为 `smartphone`、`street`、`tourist`、`portrait`、`studio` 和 `a3pose_original`。显式配置器材且省略便携设备时，便携设备清单为空。机顶闪光灯独立于便携灯组，可用 `flash: false` 禁用。
+`Equipment(camera="oracle")` 默认同时选择理想机身与镜头，使用 MULTI。也可用 `Equipment(camera="oracle", lens="prime_50_f14")` 单独替换机身，或用 `Equipment(camera="sony_a7", lens="oracle")` 单独替换镜头。手机和黑卡仍使用各自的内置镜头。
+
+Oracle 机身采用 36 × 24 mm 的线性传感器，保留曝光和 ISO 增益，省去传感器噪声、满阱饱和及 ADC 量化。默认 ISP 保留 Bayer 采样、白平衡和色调映射，显示输出仍可能截断。Oracle 镜头支持 1–2000 mm、f/0.1–128，保留透视和几何景深，省去像差、衍射、暗角和散射。滤镜、手持抖动与运动模糊仍由各自的配置控制。
+
+可选预设为 `smartphone`、`street`、`tourist`、`portrait`、`studio` 和 `a3pose_original`。`smartphone` 是使用 `apple_iphone_11` 机身的器材套装。显式配置器材且省略便携设备时，便携设备清单为空。机顶闪光灯独立于便携灯组，可用 `flash: false` 禁用。
 
 - 相机支持 `body`、`modes`、`iso`、`shutter_speeds`、`metering` 和 `initial`。ISO 可列举具体值，或设置 `min`、`max` 和 `step_ev`。快门使用字符串列表，顺序从快到慢。自动曝光允许在该列表的端点之间连续选择。测光可列出 `spot` 和 `multi`，首项决定自动测光方式。
 - 镜头用 `focal_length_mm` 和 `aperture` 指定单值或上下限。固定焦距时禁止变焦、滑动变焦和曝光变焦。限制只能在当前模拟器支持的范围内收窄。

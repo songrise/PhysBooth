@@ -56,7 +56,7 @@ class ExposureTests(unittest.TestCase):
 
     def test_zoom_both_endpoints_and_rotation_bounds(self):
         state = dict(motion.default_state(), enabled=True, zoom_delta_mm=-5)
-        settings = {"lens": lens_profile("standard_24_70_f28", "full_frame")}
+        settings = {"lens": lens_profile("standard_24_70_f28", "sony_a7")}
         motion.validate_path(state, 65, settings)
         with self.assertRaises(ValueError):
             motion.validate_path(state, 66, settings)

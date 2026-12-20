@@ -22,7 +22,7 @@ def context(task, kit="portrait", obs="photographic", deployed=None):
     return (
         Task.parse(task),
         ObservationPolicy(obs),
-        Equipment.parse(kit).resolve("full_frame"),
+        Equipment.parse(kit).resolve("sony_a7"),
         "genesis9",
         ["right_elbow", "right_thumb1", "pelvis"],
         deployed or {},
@@ -127,7 +127,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_action_feedback(self):
         kit = Equipment(
-            camera="full_frame", lens="standard_24_70_f28", flash=False,
+            camera="sony_a7", lens="standard_24_70_f28", flash=False,
             lights=[dict(id="key", type="area", power_w=[1, 60]), dict(id="fill", type="area")],
         )
         ctx = context("joint", kit)

@@ -171,7 +171,7 @@ class PoseLibraryTests(unittest.TestCase):
         with self.assertRaises(RequestError) as denied:
             prepare_action(dict(action="set_props", params=dict(props=both)),
                            Task.parse("staging_only"), ObservationPolicy.PHOTOGRAPHIC,
-                           Equipment.parse("portrait").resolve("full_frame"), "mixamo", [], {},
+                           Equipment.parse("portrait").resolve("sony_a7"), "mixamo", [], {},
                            props=env._resolve_scene().props)
         self.assertEqual(denied.exception.code, "PROP_CONFLICT")
         data["bindings"]["XBot"]["offset_m"] = [0, 0, float("nan")]
@@ -247,7 +247,7 @@ class PoseLibraryTests(unittest.TestCase):
 
         def context(task):
             return (Task.parse(task), ObservationPolicy.PHOTOGRAPHIC,
-                    Equipment.parse("portrait").resolve("full_frame"), "mixamo", ["pelvis"], {})
+                    Equipment.parse("portrait").resolve("sony_a7"), "mixamo", ["pelvis"], {})
         ctx = context("staging_only")
         self.assertNotIn(ACTION, schemas(*ctx))
         live = schemas(*ctx, presets=available, props=PROPS, placed=False)

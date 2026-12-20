@@ -23,7 +23,6 @@ Install the SDK wheel in your Python environment. Set the asset root to the dire
 ```bash
 python -m pip install /path/to/physbooth-@SDK@-py3-none-any.whl huggingface_hub
 export PHYSBOOTH_ASSETS="$HOME/PhysBooth-assets"
-export PHYSBOOTH_BLENDER=/path/to/blender
 python - <<'PYTHON'
 import os
 from huggingface_hub import snapshot_download
@@ -39,13 +38,18 @@ PYTHON
 
 Pin the dataset commit with `revision="<commit SHA>"` in `snapshot_download()` for reproducible installations.
 
-## Install XBot locally
+## Install XBot and YBot locally
 
-All listed shots use XBot. You can inspect shot metadata without the character. To render the shots, obtain your own authorized copy from [Adobe Mixamo](https://www.mixamo.com/).
+All listed shots use XBot. You can inspect the presets without a character. To install XBot and YBot locally, run:
 
-1. Sign in, open **Characters**, search for **X Bot** and download the character as FBX with skin. No animation is needed.
-2. Start an empty Blender file. Import the FBX at its default scale with animation disabled. Keep the original bone names, transforms and rig. The SDK expects one unparented Mixamo armature.
-3. Pack any external resources and save the file locally as `$PHYSBOOTH_ASSETS/human/XBot.blend`. Create the `human` directory if needed. Renaming an FBX file will not convert it. Never upload that character file with the dataset.
+```bash
+python -m physbooth setup blender
+python -m physbooth setup bots
+```
+
+On Linux x86_64, setup can download and verify Blender 4.5.8 LTS automatically. When prompted, sign in to [Adobe Mixamo](https://www.mixamo.com/) and download **X Bot** and **Y Bot** as FBX Binary with skin and no animation. Setup converts and verifies both files locally. For a server, use `python -m physbooth setup bots --source /path/to/downloads`. For just the gallery character, run `python -m physbooth setup xbot`.
+
+**Genesis 9 loader coming soon.** No character models are distributed with this dataset.
 
 Adobe's terms apply independently. In particular, the [Mixamo Additional Terms](https://wwwimages2.adobe.com/content/dam/cc/en/legal/servicetou/Mixamo-Addl-Terms-en_US-20210623.pdf) and [Adobe General Terms §17](https://www.adobe.com/legal/terms.html) restrict AI/ML uses, including testing. A personal download does not grant permission for those uses. Use an independently authorized character and compatible presets for any use outside those permissions.
 

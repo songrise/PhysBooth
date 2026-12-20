@@ -16,7 +16,7 @@ except ImportError:
     np = None
 
 
-def kit(filters="all", lens="standard_24_70_f28", body="full_frame"):
+def kit(filters="all", lens="standard_24_70_f28", body="sony_a7"):
     return Equipment(lens=lens, filters=filters).resolve(body)
 
 
@@ -24,39 +24,42 @@ class EquipmentTests(unittest.TestCase):
     def test_camera_body_and_metering(self):
         from physbooth.equipment import PROFILES
         from physbooth._engine.camera_sensor import PROFILES as sensors, capture_settings
-        self.assertEqual(set(PROFILES), {"full_frame", "aps_c", "smartphone"})
+        self.assertEqual(set(PROFILES), {"sony_a7", "sony_a6000", "apple_iphone_11", "canon_r5", "canon_r7", "fuji_gfx100s_ii", "sony_rx100_vii", "oracle"})
         self.assertEqual(set(PROFILES), set(sensors))
-        self.assertEqual(PhysBooth()._description()["camera"], "full_frame")
+        self.assertEqual(PhysBooth()._description()["camera"], "sony_a7")
+        phone = Equipment.parse("smartphone").resolve("sony_a7")
+        self.assertEqual(phone["camera"]["body"], "apple_iphone_11")
+        self.assertEqual(phone["settings"]["profile"], "apple_iphone_11")
         for body in PROFILES:
-            expected = "multi" if body == "full_frame" else "spot"
+            expected = "spot" if body in ("sony_a6000", "apple_iphone_11") else "multi"
             defaults = Equipment().resolve(body)
             self.assertEqual(defaults["camera"]["metering"][0], expected)
             self.assertEqual(capture_settings({"profile": body})["auto_exposure_metering"],
                              defaults["settings"]["auto_exposure_metering"])
             for method, internal in [("multi", "matrix"), ("spot", "center")]:
                 with self.subTest(body=body, method=method):
-                    c = Equipment(camera={"body": body, "metering": [method]}).resolve("full_frame")
+                    c = Equipment(camera={"body": body, "metering": [method]}).resolve("sony_a7")
                     self.assertEqual(c["camera"]["body"], body)
                     self.assertEqual(c["camera"]["metering"], [method])
                     self.assertEqual(c["settings"]["auto_exposure_metering"], internal)
                     self.assertEqual(capture_settings(c["settings"])["profile"], body)
-        for old in ("sony_a7_matrix", "sony_a7", "sony_a6000", "iphone_11", "dslr", "apsc", "aps-c", "phone"):
+        for old in ("full_frame", "aps_c", "smartphone", "sony_a7_matrix", "iphone_11", "dslr", "apsc", "aps-c", "phone"):
             with self.subTest(rejected=old):
                 with self.assertRaises(ValueError):
                     PhysBooth(camera=old)
                 with self.assertRaises(ValueError):
-                    Equipment(camera=old).resolve("full_frame")
+                    Equipment(camera=old).resolve("sony_a7")
                 with self.assertRaises(ValueError):
                     capture_settings({"profile": old})
 
     def test_body_and_lens_are_independent(self):
-        for body in ("aps_c", "full_frame"):
+        for body in ("sony_a6000", "sony_a7"):
             c = kit(body=body)["camera"]
             self.assertEqual(c["aperture_range"], [2.8, 22.])
             self.assertEqual(c["focal_length_mm"], [24., 70.])
         self.assertFalse(kit(lens="prime_50_f14")["camera"]["adjustable_focal_length"])
-        self.assertEqual(kit(lens=None, body="smartphone")["camera"]["lens_profile"], "phone_dual_zoom")
-        for kwargs in (dict(body="smartphone"), dict(lens="unknown"),
+        self.assertEqual(kit(lens=None, body="apple_iphone_11")["camera"]["lens_profile"], "phone_dual_zoom")
+        for kwargs in (dict(body="apple_iphone_11"), dict(lens="unknown"),
                        dict(lens={"profile": "standard_24_70_f28", "aperture": 2.0}),
                        dict(filters=["nd", "nd"]), dict(filters=["cpl"])):
             with self.assertRaises(ValueError):
@@ -69,7 +72,7 @@ class EquipmentTests(unittest.TestCase):
             "prime_85_f14": [85, 85], "prime_135_f18": [135, 135],
             "macro_100_f28": [100, 100], "telephoto_70_200_f28": [70, 200],
         }.items():
-            for body in ("full_frame", "aps_c"):
+            for body in ("sony_a7", "sony_a6000"):
                 with self.subTest(name=name, body=body):
                     k = kit(lens=name, body=body)
                     self.assertEqual(k["camera"]["focal_length_mm"], limits)
@@ -101,12 +104,87 @@ class EquipmentTests(unittest.TestCase):
         self.assertAlmostEqual(zoom.loss_ev(32, math.sqrt(2.8 * 4)),
                                (2.39 + 1.53 + 1.68 + 1.00) / 4)
 
+    def test_rf_equipment(self):
+        from physbooth._engine.camera_sensor import capture_settings, profile_metadata
+        from physbooth.optics import minimum_focus_m
+        for body, width, height, capacity, noise in (
+            ("canon_r5", 36., 24., 49605, 4.14), ("canon_r7", 22.3, 14.8, 25499, 3.97)
+        ):
+            cfg = kit(lens=None, body=body)["settings"]
+            self.assertEqual(cfg["lens"]["profile"], "rf_24_70_f28")
+            p = profile_metadata(cfg)["parameters"]
+            self.assertEqual((p["sensor_width_mm"], p["sensor_height_mm"]), (width, height))
+            self.assertEqual((p["full_well_e"], p["read_noise_e"]), (capacity, noise))
+            self.assertEqual(p["adc_bits"], 14)
+            lens = kit(lens=dict(profile="rf_24_70_f28", focal_length_mm=[35, 60]),
+                       body=body)["settings"]["lens"]
+            self.assertAlmostEqual(minimum_focus_m(lens, 47), .295)
+            with self.assertRaisesRegex(ValueError, "mount"):
+                kit(lens="standard_24_70_f28", body=body)
+            with self.assertRaisesRegex(ValueError, "mount"):
+                capture_settings(dict(cfg, profile="sony_a6000"))
+            with self.assertRaises(ValueError):
+                kit(lens=dict(profile="rf_50_f12", aperture=1.1), body=body)
+
+    def test_rx100_equipment(self):
+        from physbooth.optics import minimum_focus_m, aperture_at
+        from physbooth._engine.camera_aperture import initial_aperture, validate_aperture
+        from physbooth._engine.camera_exposure_motion import validate_path
+        body = "sony_rx100_vii"
+        kit = Equipment(camera=body).resolve("sony_a7")
+        cfg, cap = kit["settings"], kit["camera"]
+        self.assertEqual(cap["lens_profile"], "rx100_9_72")
+        self.assertEqual(kit["initial"]["focal_length_mm"], 9.)
+        self.assertEqual(cap["equivalent_focal_length_mm"], [24, 200])
+        self.assertEqual(cap["modes"], ["A", "S", "M"])
+        for mm, stop in [(9, 2.8), (10, 3.2), (13, 3.5), (18.6, 4), (37.4, 4), (72, 4.5)]:
+            self.assertEqual(aperture_at(cfg["lens"], mm), (stop, 11))
+            self.assertEqual(initial_aperture(2.8, cfg, focal_mm=mm), stop)
+            self.assertEqual(validate_aperture(stop, cfg, focal_mm=mm), stop)
+        self.assertAlmostEqual(minimum_focus_m(cfg["lens"], 9), .08)
+        self.assertAlmostEqual(minimum_focus_m(cfg["lens"], 72), 1.)
+        narrow = Equipment(camera=body, lens=dict(focal_length_mm=[50, 70])).resolve(body)
+        self.assertEqual(narrow["camera"]["aperture_range"], [4.5, 11])
+        with self.assertRaises(ValueError):
+            Equipment(camera=dict(body=body, initial=dict(focal_length_mm=72, aperture=2.8))).resolve(body)
+        with self.assertRaises(ValueError):
+            Equipment(camera=body, lens=dict(aperture=2.8)).resolve(body)
+        with self.assertRaises(ValueError):
+            validate_path(dict(zoom_delta_mm=-63), 9, cfg, f_stop=2.8)
+        validate_path(dict(zoom_delta_mm=-63), 9, cfg, f_stop=4.5)
+
+    def test_gfx_equipment(self):
+        from physbooth._engine.camera_sensor import capture_settings, profile_metadata
+        body = "fuji_gfx100s_ii"
+        defaults = kit(lens=None, body=body)
+        self.assertEqual(defaults["camera"]["lens_profile"], "gf_55_f17")
+        p = profile_metadata(defaults["settings"])["parameters"]
+        self.assertEqual((p["sensor_width_mm"], p["sensor_height_mm"]), (43.8, 32.9))
+        self.assertEqual((p["full_well_e"], p["read_noise_e"], p["adc_bits"]), (41871., 3.46, 16))
+        for name, mm, aperture, blades, near in (
+            ("gf_23_f4", 23, [4, 32], 9, .38), ("gf_55_f17", 55, [1.7, 22], 11, .5),
+            ("gf_80_f17", 80, [1.7, 22], 9, .7), ("gf_110_f2", 110, [2, 22], 9, .9)
+        ):
+            cfg = kit(lens=name, body=body)
+            cap = cfg["camera"]
+            self.assertFalse(cap["adjustable_focal_length"])
+            self.assertEqual(cap["focal_length_mm"], [mm, mm])
+            self.assertEqual(cap["aperture_range"], aperture)
+            settings = capture_settings(cfg["settings"])
+            self.assertEqual(settings["lens"]["aperture_blades"], blades)
+            self.assertEqual(settings["lens"]["min_focus_m"], near)
+            with self.assertRaisesRegex(ValueError, "mount"):
+                capture_settings(dict(settings, profile="canon_r5"))
+        for foreign in ("rf_50_f12", "prime_50_f14", "generic_zoom", "macro_100_f28"):
+            with self.assertRaisesRegex(ValueError, "mount"):
+                kit(lens=foreign, body=body)
+
     def test_phone_zoom(self):
         from physbooth.optics import linked_aperture
         from physbooth._engine.camera_sensor import capture_settings
         from physbooth._engine.camera_exposure_motion import default_state, validate_path
         from physbooth.viewfinder import readout_labels
-        resolved = kit(lens=None, body="smartphone")
+        resolved = kit(lens=None, body="apple_iphone_11")
         cap = resolved["camera"]
         self.assertEqual(cap["modes"], ["A", "M"])
         self.assertFalse(cap["adjustable_aperture"])
@@ -119,19 +197,19 @@ class EquipmentTests(unittest.TestCase):
             self.assertAlmostEqual(linked_aperture(cfg["lens"], f), aperture)
             label = readout_labels(dict(lens_profile=cap["lens_profile"], focal_length_mm=f))
             self.assertEqual(label["lens"], f"{ratio}× ({f:g} mm)")
-        narrow = kit(lens=dict(focal_length_mm=[2.55, 3.4]), body="smartphone")
+        narrow = kit(lens=dict(focal_length_mm=[2.55, 3.4]), body="apple_iphone_11")
         self.assertAlmostEqual(narrow["camera"]["aperture_range"][0], 2.04)
         self.assertAlmostEqual(narrow["camera"]["aperture_range"][1], 2.28)
         self.assertEqual(narrow["initial"]["focal_length_mm"], 3.4)
-        fixed = kit(lens=dict(focal_length_mm=3.4), body="smartphone")
+        fixed = kit(lens=dict(focal_length_mm=3.4), body="apple_iphone_11")
         self.assertFalse(fixed["camera"]["adjustable_focal_length"])
         self.assertEqual(capture_settings(fixed["settings"])["lens"]["aperture_range"], [2.04, 2.04])
         for c in (dict(modes=["S"]), dict(initial=dict(aperture=2)),
                   dict(initial=dict(focal_length_mm=13))):
             with self.assertRaises(ValueError):
-                Equipment(camera=dict(body="smartphone", **c)).resolve("smartphone")
+                Equipment(camera=dict(body="apple_iphone_11", **c)).resolve("apple_iphone_11")
         with self.assertRaises(ValueError):
-            kit(lens=dict(aperture=1.8), body="smartphone")
+            kit(lens=dict(aperture=1.8), body="apple_iphone_11")
         with self.assertRaises(ValueError):
             validate_path(dict(default_state(), zoom_delta_mm=1), 4.25, cfg)
 
@@ -159,6 +237,22 @@ class EquipmentTests(unittest.TestCase):
 
 @unittest.skipIf(np is None, "host NumPy unavailable")
 class OpticsTests(unittest.TestCase):
+    def test_rf_crop(self):
+        from physbooth._engine import camera_optics
+        state = dict(focal_length_mm=15., f_stop=2.8)
+        full, crop = [
+            camera_optics.parameters(kit(lens="rf_15_35_f28", body=b)["settings"], state, 900)
+            for b in ("canon_r5", "canon_r7")
+        ]
+        self.assertEqual(full["corner_loss_ev"], 4.57)
+        self.assertAlmostEqual(full["image_radius_px"], math.hypot(450, 300))
+        self.assertAlmostEqual(crop["image_radius_px"]/full["image_radius_px"], 36/22.3)
+        for cfg in (full, crop):
+            self.assertEqual(cfg["psf_source"], "measured_mtf50_fit")
+        image = np.ones((600, 900, 3))
+        self.assertGreater(camera_optics.apply(image, crop)[0, 0, 1],
+                           camera_optics.apply(image, full)[0, 0, 1])
+
     def test_psf(self):
         from physbooth._engine.camera_optics import apply, parameters, support_radius
         cfg = kit()["settings"]
@@ -200,14 +294,14 @@ class OpticsTests(unittest.TestCase):
             cfg = kit(lens="ultrawide_16_35_f28", body=body)["settings"]
             opt = parameters(cfg, dict(f_stop=aperture, focal_length_mm=focal), 601)
             return apply(src, opt)
-        wide = flat("full_frame", 2.8, 16)
+        wide = flat("sony_a7", 2.8, 16)
         self.assertAlmostEqual(wide[200, 300, 0], 1., places=4)
         # The outer pixel center is inside the design corner, and PSF mixes
         # neighboring pixels. Check optical amplitude separately below.
         self.assertAlmostEqual(-np.log2(wide[0, 0, 0]), 3.47, delta=.04)
-        self.assertGreater(flat("full_frame", 8., 16)[0, 0, 0], wide[0, 0, 0])
-        self.assertGreater(flat("full_frame", 2.8, 35)[0, 0, 0], wide[0, 0, 0])
-        self.assertGreater(flat("aps_c", 2.8, 16)[0, 0, 0], wide[0, 0, 0])
+        self.assertGreater(flat("sony_a7", 8., 16)[0, 0, 0], wide[0, 0, 0])
+        self.assertGreater(flat("sony_a7", 2.8, 35)[0, 0, 0], wide[0, 0, 0])
+        self.assertGreater(flat("sony_a6000", 2.8, 16)[0, 0, 0], wide[0, 0, 0])
         np.testing.assert_allclose(wide, wide[::-1, ::-1])
         np.testing.assert_array_equal(src, 1.)
 
@@ -310,6 +404,100 @@ class OpticsTests(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("PHYSBOOTH_TEST_BLENDER") == "1", "requires Blender")
 class CaptureTests(unittest.TestCase):
+    def test_rx100_studio(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "compact"
+            with PhysBooth(equipment=Equipment(camera="sony_rx100_vii"),
+                           width=192, threads=4, samples=2, final_samples=2,
+                           preview_preset="draft", final_preset="draft") as env:
+                env.attach(Recorder(src, images="all"))
+                wide = env.reset().camera
+                self.assertEqual(wide["focal_length_mm"], 9.)
+                self.assertEqual(wide["equivalent_focal_length_mm"], 24.)
+                env.camera.set_mode("M")
+                env.camera.set_aperture(2.8)
+                env.camera.zoom(72.)
+                tele = env.observe().camera
+                self.assertEqual(tele["f_stop"], 4.5)
+                self.assertEqual(tele["equivalent_focal_length_mm"], 200.)
+                from physbooth.errors import SimulationError
+                with self.assertRaises(SimulationError) as bad:
+                    env.camera.set_aperture(2.8)
+                self.assertEqual(bad.exception.code, "OUT_OF_RANGE")
+                self.assertEqual(bad.exception.details["minimum"], 4.5)
+                self.assertTrue(env.camera.set_focus_distance(.2)["focus_limited"])
+                checkpoint = env.save_state()
+                env.camera.zoom(9.)
+                env.camera.set_aperture(2.8)
+                env.restore_state(checkpoint)
+                shot = env.shoot()
+                self.assertEqual(shot.camera["focal_length_mm"], 72.)
+                self.assertEqual(shot.camera["f_stop"], 4.5)
+            report = replay(src, Path(d) / "replay")
+            self.assertTrue(report["metadata_match"], report["differences"])
+
+    def test_rx100_composition(self):
+        kit = Equipment(camera=dict(body="sony_rx100_vii", initial=dict(aperture=2.8)))
+        with PhysBooth(equipment=kit, task="composition_only", width=192, samples=2,
+                       threads=4, preview_preset="draft") as env:
+            env.reset()
+            env.camera.zoom(13.)
+            self.assertAlmostEqual(env.observe().camera["f_stop"], 3.5)
+            env.camera.zoom(72.)
+            self.assertAlmostEqual(env.observe().camera["f_stop"], 4.5)
+            env.camera.zoom(9.)
+            self.assertAlmostEqual(env.observe().camera["f_stop"], 4.5)
+
+    def test_gfx_studio(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "gfx"
+            with PhysBooth(equipment=Equipment(camera="fuji_gfx100s_ii", lens="gf_80_f17"),
+                           width=192, threads=4, samples=2, final_samples=2,
+                           preview_preset="draft", final_preset="draft") as env:
+                env.attach(Recorder(src, images="all"))
+                obs = env.reset()
+                self.assertEqual(obs.camera["profile"], "fuji_gfx100s_ii")
+                self.assertEqual(obs.camera["focal_length_mm"], 80.)
+                self.assertTrue(env.camera.set_focus_distance(.5)["focus_limited"])
+                env.camera.set_focus_distance(2.)
+                env.camera.set_aperture(1.7)
+                checkpoint = env.save_state()
+                env.camera.set_aperture(8.)
+                env.restore_state(checkpoint)
+                shot = env.shoot()
+                self.assertAlmostEqual(shot.camera["f_stop"], 1.7, places=5)
+                self.assertEqual(shot.camera["lens_profile"], "gf_80_f17")
+                self.assertIsNotNone(shot.image.getbbox())
+            report = replay(src, Path(d) / "replay")
+            self.assertTrue(report["metadata_match"], report["differences"])
+
+    def test_rf_studio(self):
+        for body, lens, aperture in (("canon_r5", "rf_50_f12", 1.2),
+                                     ("canon_r7", "rf_24_70_f28", 2.8)):
+            with self.subTest(body=body), tempfile.TemporaryDirectory() as d:
+                src = Path(d) / "run"
+                with PhysBooth(equipment=Equipment(camera=body, lens=lens), width=192,
+                               samples=2, final_samples=2, threads=4,
+                               preview_preset="draft", final_preset="draft") as env:
+                    env.attach(Recorder(src, images="all"))
+                    obs = env.reset()
+                    self.assertEqual(obs.camera["profile"], body)
+                    cam = env.camera
+                    cam.set_aperture(aperture)
+                    if body == "canon_r7":
+                        cam.zoom(24)
+                        cam.set_focus_distance(.25)
+                        self.assertAlmostEqual(env.observe().camera["focus_distance"], .25)
+                        cam.zoom(70)
+                        self.assertTrue(env.observe().camera["focus_limited"])
+                        cam.set_focus_distance(2.)
+                    photo = env.shoot()
+                    self.assertEqual(photo.camera["lens_profile"], lens)
+                    self.assertAlmostEqual(photo.camera["f_stop"], aperture, places=5)
+                    self.assertIsNotNone(photo.image.getbbox())
+                report = replay(src, Path(d) / "replay")
+                self.assertTrue(report["metadata_match"], report["differences"])
+
     def test_private_focus_stop(self):
         with PhysBooth(equipment=Equipment(lens="prime_85_f14"), width=160, samples=1,
                        preview_preset="draft", simulation={"noise":False, "handheld_blur":False}) as env:
@@ -330,7 +518,7 @@ class CaptureTests(unittest.TestCase):
 
     def test_phone_composition(self):
         from physbooth.viewfinder import readout_labels
-        kit = Equipment(camera=dict(body="smartphone", initial=dict(focal_length_mm=3.4)))
+        kit = Equipment(camera=dict(body="apple_iphone_11", initial=dict(focal_length_mm=3.4)))
         with PhysBooth(equipment=kit, task="composition_only", width=256, samples=2,
                        preview_preset="draft", simulation={"noise":False, "handheld_blur":False}) as env:
             first = env.reset()

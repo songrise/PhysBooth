@@ -1,6 +1,6 @@
 from physbooth import PhysBooth
 
-with PhysBooth(actor="XBot", preview_preset="draft") as env:
+with PhysBooth(actor="XBot") as env:
     empty = env.reset()
     planner = env.planner
     print("orbit" in planner.action_schemas())  # False

@@ -3,10 +3,10 @@
 
 from dataclasses import dataclass, field
 import json
-import os
 from pathlib import Path
 import re
 
+from ._runtime import asset_root
 from .protocol import number
 
 
@@ -325,30 +325,43 @@ def conflicting_props(names, bindings):
     return False
 
 
+_INTERNAL_SCENES = frozenset({"imaging_lab"})
+
+
 class SceneCatalog:
     """Read the installed library. The built-in studio needs no asset root."""
 
     def __init__(self, assets=None):
-        self.assets = Path(
-            assets or os.environ.get("PHYSBOOTH_ASSETS", "assets-local")
-        ).absolute()
+        self.assets = asset_root(assets)
         self._scenes = self.assets / "scenes"
 
     def list(self, *, include_studio=False):
-        """List modeled scenes in ID order. The studio is available separately."""
-        names = sorted(
+        """List installed scenes by ID, including auxiliary SDK scenes."""
+        installed = {
             p.stem
             for p in self._scenes.glob("*.blend")
             if p.is_file()
             and p.stem != "studio"
             and re.fullmatch(r"[a-zA-Z0-9_-]+", p.stem)
+        }
+        installed.update(
+            name for name in _INTERNAL_SCENES
+            if (self.assets / "internal" / "scenes" / f"{name}.blend").is_file()
         )
+        names = sorted(installed)
         if include_studio:
             names.insert(0, "studio")
         return [self.get(name) for name in names]
 
     def get(self, scene):
         return self._metadata(scene)[0]
+
+    def _scene_folder(self, scene):
+        if scene in _INTERNAL_SCENES:
+            internal = self.assets / "internal" / "scenes"
+            if (internal / f"{scene}.blend").is_file():
+                return internal
+        return self._scenes
 
     def _metadata(self, scene):
         if not isinstance(scene, str) or not re.fullmatch(r"[a-zA-Z0-9_-]+", scene):
@@ -357,11 +370,12 @@ class SceneCatalog:
             )
         if scene == "studio":
             return SceneInfo(scene, cameras_indexed=True), {}, {"default": "MainCamera"}
-        if not (self._scenes / f"{scene}.blend").is_file():
+        folder = self._scene_folder(scene)
+        if not (folder / f"{scene}.blend").is_file():
             raise SceneError(
-                "SCENE_NOT_FOUND", f"{scene}: no installed scene in {self._scenes}"
+                "SCENE_NOT_FOUND", f"{scene}: no installed scene in {folder}"
             )
-        return _manifest(scene, self._scenes / "manifests" / f"{scene}.json")
+        return _manifest(scene, folder / "manifests" / f"{scene}.json")
 
     def options(self, scene, *, actor=None) -> SceneOptions:
         """Return semantic choices. Omit actor to discover all supported rigs."""
@@ -475,14 +489,15 @@ class SceneCatalog:
         poses, props = self._staging(info, actor)
         if scene == "studio":
             return _Selection(info, None, camera, lighting, None, initial_viewport, poses=poses, props=props)
-        path = self._scenes / f"{scene}.blend"
+        folder = self._scene_folder(scene)
+        path = folder / f"{scene}.blend"
         try:
             with path.open("rb") as f:
                 if not f.read(1):
                     raise SceneError("SCENE_UNREADABLE", f"{scene}: empty blend file")
         except OSError as exc:
             raise SceneError("SCENE_UNREADABLE", f"{scene}: {exc}") from exc
-        rules = _collision_rules(scene, self._scenes / "collision" / f"{scene}.json")
+        rules = _collision_rules(scene, folder / "collision" / f"{scene}.json")
         mark = tuple(map(float, marks[camera])) if camera in marks else None
         return _Selection(
             info, path.resolve(strict=True), camera, lighting, rules, initial_viewport,

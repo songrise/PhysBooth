@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from itertools import product
 
 from physbooth import Equipment
-from physbooth.optics import LENSES, PHONE_LENS
+from physbooth.optics import LENSES, PHONE_LENS, RX_LENS
 from physbooth.protocol import validate
 
 SCENES = """afterhours_bar american_classroom amusement_park attic_art_studio bakery_cafe
@@ -19,7 +19,7 @@ alpine_village aquarium_gallery clay_tennis_club cloud_gate
 dover_white_cliffs dumbo_bridge_view eiffel_tower mediterranean_beach
 mirror_gallery moroccan_riad neon_convenience_store orsay_clock
 stained_glass_cathedral subway_platform vintage_natatorium vintage_theatre""".split()
-F, A, S = "full_frame", "aps_c", "smartphone"
+F, A, S = "sony_a7", "sony_a6000", "apple_iphone_11"
 # Keep a representative indoor/outdoor mix, including the two prior 24 mm regressions.
 MATRIX = {
     "generic_zoom": ("brutalist_hall", "brutalist_hall"),
@@ -32,6 +32,31 @@ MATRIX = {
     "macro_100_f28": ("renaissance_gallery", "brutalist_hall"),
     "prime_135_f18": ("curved_staircase", "renaissance_gallery"),
     "telephoto_70_200_f28": ("modern_gym", "afterhours_bar"),
+}
+RF_MATRIX = {
+    "rf_15_35_f28": ("moroccan_riad", "orsay_clock"),
+    "rf_24_70_f28": ("brutalist_hall", "american_classroom"),
+    "rf_70_200_f28": ("eiffel_tower", "dumbo_bridge_view"),
+    "rf_50_f12": ("afterhours_bar", "yearbook_studio"),
+    "rf_85_f12": ("yearbook_studio", "brutalist_hall"),
+    "rf_28_70_f2": ("subway_platform", "neon_convenience_store"),
+    "generic_zoom": MATRIX["generic_zoom"],
+    "macro_100_f28": MATRIX["macro_100_f28"],
+}
+GF_MATRIX = {
+    "gf_23_f4": "orsay_clock",
+    "gf_55_f17": "moroccan_riad",
+    "gf_80_f17": "yearbook_studio",
+    "gf_110_f2": "brutalist_hall",
+}
+RX_BODY = "sony_rx100_vii"
+GF_BODY = "fuji_gfx100s_ii"
+RF_BODIES = ("canon_r5", "canon_r7")
+INTERCHANGEABLE = (F, A, *RF_BODIES, GF_BODY)
+ORACLE_MATRIX = {
+    **{lens: scenes[0] for lens, scenes in {**MATRIX, **RF_MATRIX}.items()},
+    **GF_MATRIX,
+    "oracle": "brutalist_hall",
 }
 SEQUENCES = [
     ("american_classroom", F, "standard_24_70_f28"),
@@ -84,6 +109,12 @@ def cases(group="all", seed=617):
             (s, S, PHONE_LENS)
             for s in ("yearbook_studio", "record_shop", "american_classroom")
         )
+        pairs.extend((s, b, lens) for lens, scenes in RF_MATRIX.items()
+                     for b, s in zip(RF_BODIES, scenes, strict=True))
+        pairs.extend((scene, GF_BODY, lens) for lens, scene in GF_MATRIX.items())
+        pairs.append(("dumbo_bridge_view", RX_BODY, RX_LENS))
+        pairs.extend(("brutalist_hall", body, "oracle") for body in INTERCHANGEABLE)
+        pairs.extend((scene, "oracle", lens) for lens, scene in ORACLE_MATRIX.items())
         for i, (s, b, lens) in enumerate(pairs, 1):
             n = f"mix_{i:02}_{s}"
             out[n] = Case(n, s, b, lens, seed, "matrix")
@@ -95,10 +126,12 @@ def cases(group="all", seed=617):
 
 
 def expected_profiles():
-    return {
-        (body, lens): (body == S) == (lens == PHONE_LENS)
-        for body, lens in product((F, A, S), LENSES)
-    }
+    from physbooth.equipment import PROFILES
+    choices = {F: MATRIX, A: MATRIX, S: (PHONE_LENS,), GF_BODY: GF_MATRIX, RX_BODY: (RX_LENS,),
+               **dict.fromkeys(RF_BODIES, RF_MATRIX), "oracle": ORACLE_MATRIX}
+    for body in INTERCHANGEABLE:
+        choices[body] = (*choices[body], "oracle")
+    return {(body, lens): lens in choices[body] for body, lens in product(PROFILES, LENSES)}
 
 
 def profiles():

@@ -1,7 +1,7 @@
 from physbooth import Equipment, PhysBooth, SimulationError
 
 kit = Equipment(lens="standard_24_70_f28")
-with PhysBooth(actor=None, equipment=kit, preview_preset="draft") as env:
+with PhysBooth(actor=None, equipment=kit) as env:
     env.reset()
     try:
         env.planner.camera.zoom(200)

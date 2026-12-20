@@ -1,6 +1,6 @@
 """Capture-time camera readout; pure Python, with no rendering or scene writes."""
 from copy import deepcopy
-from physbooth.optics import PHONE_LENS, phone_equivalent_mm
+from physbooth.optics import PHONE_LENS, RX_LENS, phone_equivalent_mm, rx_equivalent_mm
 import math
 
 
@@ -127,6 +127,8 @@ def capture_camera_readout(scene, metadata):
     result['focal_length_mm'] = _number(getattr(data, 'lens', None), positive=True)
     if result.get('lens_profile') == PHONE_LENS and result['focal_length_mm']:
         result['equivalent_focal_length_mm'] = round(phone_equivalent_mm(result['focal_length_mm']), 5)
+    if result.get('lens_profile') == RX_LENS and result['focal_length_mm']:
+        result['equivalent_focal_length_mm'] = round(rx_equivalent_mm(result['focal_length_mm']), 5)
     result['focal_length_exposure_mm'] = _focal_length_exposure(data, metadata)
     result['sensor_width_mm'] = _number(getattr(data, 'sensor_width', None), positive=True)
     result['sensor_height_mm'] = _number(getattr(data, 'sensor_height', None), positive=True)

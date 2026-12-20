@@ -4,7 +4,8 @@ from copy import deepcopy
 import math
 import re
 
-from physbooth.optics import PHONE_LENS, linked_limits, phone_equivalent_mm
+from physbooth.optics import (PHONE_LENS, RX_LENS, RX_STOPS, aperture_at, linked_limits,
+                              normalize_rx_limits, phone_equivalent_mm, rx_equivalent_mm)
 
 # Nominal one-third-stop selections for the manual camera action.
 MANUAL_ISO_VALUES = (100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800)
@@ -81,7 +82,7 @@ def lens_settings(value, profile):
     result = lens_profile(value.get("profile"), profile)
     if value.keys() - result.keys():
         raise ValueError("Unexpected lens fields")
-    for key in ("psf", "aperture_blades", "min_focus_m", "corner_ev"):
+    for key in ("psf", "aperture_blades", "min_focus_m", "tele_focus_m", "corner_ev"):
         if key in value and value[key] != result[key]:
             raise ValueError("Inconsistent lens profile " + key)
     for key in ("focal_length_mm", "aperture_range"):
@@ -95,6 +96,8 @@ def lens_settings(value, profile):
         if "aperture_range" in value and result["aperture_range"] != derived:
             raise ValueError("Phone aperture range must follow focal limits")
         result["aperture_range"] = derived
+    if result["profile"] == RX_LENS:
+        normalize_rx_limits(result)
     return result
 
 
@@ -126,6 +129,13 @@ def capabilities(settings):
     if coupled:
         cap.update(aperture_coupled_to_zoom=True,
                    equivalent_focal_length_mm=[phone_equivalent_mm(f) for f in lens["focal_length_mm"]])
+    if lens["profile"] == RX_LENS:
+        start, end = lens["focal_length_mm"]
+        cap["equivalent_focal_length_mm"] = [rx_equivalent_mm(f) for f in (start, end)]
+        cap["min_f_stop_by_focal_mm"] = [
+            [f, aperture_at(lens, f)[0]]
+            for f in [start, *(mm for mm, _ in RX_STOPS if start < mm <= end)]
+        ]
     return cap
 
 
