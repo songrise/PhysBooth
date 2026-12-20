@@ -8,16 +8,16 @@ The wheel contains the SDK, Blender worker, device profiles and viewer. Use the 
 
 ## Quick start
 
-Use Linux and Python 3.10 or later. From a checkout, install the SDK with Hugging Face support. For a release wheel, use `python -m pip install '/path/to/physbooth-0.3.0-py3-none-any.whl[hf]'`. Rendering defaults to CPU.
+Use Linux and Python 3.10 or later. The SDK includes the Hugging Face client. From a checkout, use `python -m pip install .`. For a local wheel, use `python -m pip install ./physbooth-0.3.0-py3-none-any.whl`. Rendering defaults to CPU.
 
 ```sh
-python -m pip install '.[hf]'
-# For private dataset access, sign in with an authorized account first.
-hf auth login
+python -m pip install physbooth
+# For restricted dataset access, sign in with an authorized account first.
+# hf auth login
 python -m physbooth setup
 ```
 
-Setup downloads the starter assets for the website's Subway Platform example, checks Blender and Cycles, then guides you through installing XBot and YBot. You can also use an existing Hub login or `HF_TOKEN`. No Hub account is needed for the built-in studio below. For that example, install with `python -m pip install .` and run `python -m physbooth setup blender`.
+Setup downloads the starter assets for the website's Subway Platform example, checks Blender and Cycles, then guides you through installing XBot and YBot. You can also use an existing Hub login or `HF_TOKEN`. No Hub account is needed for the built-in studio below. For that example, run `python -m physbooth setup blender` after installation.
 
 On Linux x86_64, setup reuses a compatible Blender 4.5 LTS or downloads the [official 4.5.8 build](https://download.blender.org/release/Blender4.5/) (378 MB, allow 2.5 GB of free space). It checks the pinned SHA-256, extracts into a temporary directory and verifies Cycles in background mode before publishing the installation. Use a patched Python with `tarfile.data_filter` for automatic installation. No administrator access or shell changes are needed.
 

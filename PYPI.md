@@ -26,10 +26,9 @@ with PhysBooth() as studio:
 
 ## Install starter scenes and characters
 
-For the Subway Platform example, install the Hugging Face extra. You need access to the [scene library](https://huggingface.co/datasets/Ruixiang/PhysBooth). For restricted access, sign in with an authorized account before running setup.
+The Hugging Face client is included in the base installation. The Subway Platform example requires access to the [scene library](https://huggingface.co/datasets/Ruixiang/PhysBooth). For restricted access, sign in with an authorized account before running setup.
 
 ```sh
-python -m pip install 'physbooth[hf]'
 python -m physbooth setup
 ```
 

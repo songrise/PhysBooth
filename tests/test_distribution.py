@@ -1,6 +1,7 @@
 """Offline release checks. No Blender, model weights, or external calls."""
 
 import csv
+from email.parser import BytesParser
 from pathlib import Path
 import shutil
 import subprocess
@@ -62,6 +63,14 @@ class TestDistribution(unittest.TestCase):
             metadata, = [p for p in wheel.namelist() if p.endswith(".dist-info/METADATA")]
             self.assertIn(b"License-Expression: Apache-2.0 AND GPL-3.0-or-later",
                           wheel.read(metadata).splitlines())
+            headers = BytesParser().parsebytes(wheel.read(metadata), headersonly=True)
+            requirements = headers.get_all("Requires-Dist", [])
+            for package in ("huggingface_hub", "httpx[socks]"):
+                self.assertTrue(any(req.startswith(package) and ";" not in req
+                                    for req in requirements), requirements)
+            extras = headers.get_all("Provides-Extra", [])
+            self.assertNotIn("hf", extras)
+            self.assertIn("staging", extras)
             self.assertIn("physbooth/viewer.html", wheel.namelist())
             self.assertIn("physbooth/_asset_lock.json", wheel.namelist())
             self.assertIn("physbooth/_setup_assets.py", wheel.namelist())

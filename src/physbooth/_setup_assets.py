@@ -57,8 +57,8 @@ def _download(stage, revision, paths):
         from huggingface_hub import snapshot_download
     except ImportError as exc:
         raise RuntimeError(
-            "Install HF support with python -m pip install 'physbooth[hf]' "
-            "or python -m pip install huggingface_hub."
+            "Could not load huggingface_hub. To repair the installation, run "
+            "python -m pip install 'huggingface_hub>=0.32,<2'."
         ) from exc
     LOG.info("Fetching %d files from %s at %s…", len(paths), _REPO, revision[:12])
     try:

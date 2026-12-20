@@ -21,7 +21,7 @@ Use [PhysBooth SDK](https://github.com/songrise/PhysBooth) **@SDK@**, Blender **
 Install the SDK wheel in your Python environment. Set the asset root to the directory **containing** your existing `scenes/` folder. The command below installs the three preset directories alongside it. Use a clean copy if you have edited local presets. For a private repository, run `hf auth login` after installing the CLI and before downloading.
 
 ```bash
-python -m pip install /path/to/physbooth-@SDK@-py3-none-any.whl huggingface_hub
+python -m pip install /path/to/physbooth-@SDK@-py3-none-any.whl
 export PHYSBOOTH_ASSETS="$HOME/PhysBooth-assets"
 python - <<'PYTHON'
 import os
