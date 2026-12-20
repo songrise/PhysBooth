@@ -1,0 +1,137 @@
+{
+  "setup": {
+    "equipment": {
+      "lights": [
+        {
+          "id": "key",
+          "type": "area"
+        },
+        {
+          "id": "rim",
+          "type": "area"
+        }
+      ]
+    },
+    "width": 1296,
+    "seed": 42,
+    "timeout": 600,
+    "simulation": {
+      "handheld_blur": false,
+      "motion_blur": true,
+      "noise": true
+    },
+    "threads": 10,
+    "initial_state": [
+      {
+        "action": "set_white_balance",
+        "params": {
+          "kelvin": 5000
+        }
+      },
+      {
+        "action": "place_spherical",
+        "params": {
+          "pivot_point": "head",
+          "radius": 1.51,
+          "azimuth": 3,
+          "elevation": -5
+        }
+      },
+      {
+        "action": "zoom",
+        "params": {
+          "focal_length": 32
+        }
+      },
+      {
+        "action": "look_at_body_part",
+        "params": {
+          "subject": "head",
+          "screen_pos_2d": [
+            0.5,
+            0.65
+          ]
+        }
+      },
+      {
+        "action": "set_camera_mode",
+        "params": {
+          "mode": "A"
+        }
+      },
+      {
+        "action": "set_iso",
+        "params": {
+          "iso": 3200
+        }
+      },
+      {
+        "action": "set_aperture",
+        "params": {
+          "f_stop": 1.6
+        }
+      }
+    ]
+  },
+  "frame": [
+    {
+      "action": "place_spherical",
+      "params": {
+        "pivot_point": "head",
+        "radius": 2.76,
+        "azimuth": 115,
+        "elevation": -15
+      }
+    },
+    {
+      "action": "zoom",
+      "params": {
+        "focal_length": 21
+      }
+    },
+    {
+      "action": "look_at_body_part",
+      "params": {
+        "subject": "head",
+        "screen_pos_2d": [
+          0.39,
+          0.706
+        ]
+      }
+    },
+    {
+      "action": "adjust_exposure_compensation",
+      "params": {
+        "ev_compensation": -1.15
+      }
+    }
+  ],
+  "light": [
+    {
+      "action": "set_light",
+      "params": {
+        "device_id": "key",
+        "distance": 1.35,
+        "azimuth": 171,
+        "elevation": 10,
+        "energy": 7.0,
+        "size": 0.92,
+        "color_temperature": 2900,
+        "enabled": true
+      }
+    },
+    {
+      "action": "set_light",
+      "params": {
+        "device_id": "rim",
+        "distance": 1.48,
+        "azimuth": -40,
+        "elevation": 15,
+        "energy": 3,
+        "size": 0.83,
+        "color_temperature": 12500,
+        "enabled": true
+      }
+    }
+  ]
+}

@@ -22,6 +22,8 @@ KIT = """
 README.md PYPI.md pyproject.toml MANIFEST.in tools/link_assets.py
 docs/action-feedback.md docs/scene-catalog.md docs/scene-inventory.csv
 docs/staging.md docs/tasks.zh.md services/lifting/README.md
+docs/installation.md docs/characters.md docs/camera-simulation.md
+docs/task-control.md docs/recording-replay.md examples/subway.json
 assets/scenes/manifests/example.json
 """.split()
 LIFTING = """
@@ -85,7 +87,7 @@ def build(out):
     metadata = scene_files(ROOT)
     runtime = tracked("src/physbooth/*.py", "src/physbooth/_asset_lock.json", "src/physbooth/profiles/*.json",
                       "src/physbooth/icons/*.png", "src/physbooth/viewer.html")
-    guides = tracked("docs/reference/*.md", "docs/reference/*.json", "docs/examples/*.py",
+    guides = tracked("docs/media/*.jpg", "docs/reference/*.md", "docs/reference/*.json", "docs/examples/*.py",
                      "examples/*.py", "examples/*.yaml")
     base = f"physbooth-{__version__}"
     out = out.absolute()
