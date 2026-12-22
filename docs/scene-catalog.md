@@ -10,7 +10,15 @@ $PHYSBOOTH_ASSETS/
     <id>.blend
     collision/<id>.json      optional collision rules
     manifests/<id>.json      optional v1 scene metadata
+  internal/scenes/           Imaging Lab and its sidecars
+  poses/<id>.json            scene poses and shot presets
+  props/<prop>.json          prop binding
+  props/<prop>.json.gz       compressed mesh for the binding
+  anchors/<id>.json          scene attachment points for anchored props
+  human/XBot.blend           local character imported from Mixamo
 ```
+
+The Hugging Face release also includes a top-level `catalog.json` with scene IDs, sizes and file lists. The SDK installs each selected scene with its sidecars and any required poses, anchors and props. Characters are installed separately.
 
 Use the [example manifest](../assets/scenes/manifests/example.json) as a template. Its names are illustrative. A library remains usable without these files. The SDK reads manifests only from the selected asset root. It never creates or updates them.
 
