@@ -114,7 +114,7 @@ class SceneGeometry:
         self.rules = rules
 
     def _owned(self, obj):
-        return self.owner.objects.get(obj.name) == obj
+        return self.owner is not None and self.owner.objects.get(obj.name) == obj
 
     def _visible_hit(self, obj, matrix, graph):
         # Blender's scene ray gives the original object and the hit transform,
@@ -129,12 +129,6 @@ class SceneGeometry:
             item.show_self and item.object.original == obj
             and item.matrix_world == matrix and visibility.allows(item)
             for item in graph.object_instances
-        )
-
-    def camera_obstacle(self, obj, matrix, graph):
-        kind = role(obj, () if self._owned(obj) else self.rules)
-        return kind == "collision_only" or (
-            kind == "solid" and self._visible_hit(obj, matrix, graph)
         )
 
     def _blocks_support(self, obj):
@@ -198,17 +192,28 @@ class SceneGeometry:
             if "a3pose_room_boundary_v1" in obj and role(obj, self.rules) == "collision_only"
         )
 
-    def _placements(self, graph, bounds, *, support, blockers=False):
+    def _placements(self, graph, bounds, *, support, blockers=False, camera=False):
         visibility = _Visibility(self.scene, self.rules)
         kinds = {}
         for index, item in enumerate(graph.object_instances):
             obj = item.object
             if not item.show_self or obj.type != "MESH":
                 continue
+            world = item.matrix_world.copy()
+            if world.to_3x3().determinant() == 0:
+                continue
+            corners = tuple(world @ Vector(c) for c in obj.bound_box)
+            if bounds and any(
+                max(values) < lo or min(values) > hi
+                for values, (lo, hi) in zip(zip(*corners), bounds)
+            ):
+                continue
             source = obj.original
             if source not in kinds:
                 if self._owned(source):
-                    kinds[source] = "nonphysical"
+                    # Scene name exclusions must never hide the session actor
+                    # from the camera. Other queries handle the actor separately.
+                    kinds[source] = role(source, ()) if camera else "nonphysical"
                 elif blockers and self._blocks_support(source):
                     kinds[source] = "blocker"
                 else:
@@ -221,15 +226,6 @@ class SceneGeometry:
                     continue
             elif not visibility.allows(item):
                 continue
-            world = item.matrix_world.copy()
-            if world.to_3x3().determinant() == 0:
-                continue
-            corners = tuple(world @ Vector(c) for c in obj.bound_box)
-            if bounds and any(
-                max(values) < lo or min(values) > hi
-                for values, (lo, hi) in zip(zip(*corners), bounds)
-            ):
-                continue
             name = source.name_full
             if item.is_instance:
                 name = f"{name}#{index}"
@@ -237,6 +233,9 @@ class SceneGeometry:
 
     def support_surfaces(self, graph, bounds):
         return self._placements(graph, bounds, support=True)
+
+    def camera_obstacles(self, graph, bounds):
+        return self._placements(graph, bounds, support=False, camera=True)
 
     def lighting_obstacles(self, graph, bounds):
         return self._placements(graph, bounds, support=False)

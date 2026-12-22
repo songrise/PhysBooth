@@ -499,8 +499,8 @@ class PhotographerAPI:
         right/left move along camera Right; up/down move along camera Up (which
         follows roll, not world vertical). Unlike pan/tilt, orbit moves the camera.
         The camera rotates around the subject pivot while preserving its image
-        position in unobstructed motion; it does not automatically centre it.
-        Collisions can limit or deflect the achieved movement.
+        position without automatically centring it. At an obstacle, the camera
+        stops on the arc and turns only through the angle actually travelled.
         When physical mode is active, collision detection is applied to the
         camera movement.
 

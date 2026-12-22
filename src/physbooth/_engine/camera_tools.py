@@ -3,108 +3,7 @@ import math
 from mathutils import Vector, Matrix, Euler
 
 from physbooth._engine.camera_naming import canonical_main_camera_base_name, collection_main_camera_name
-from physbooth._engine.utils.blender_context import get_depsgraph, get_scene
-
-
-def _move_with_collision(
-    start_pos,
-    end_pos,
-    radius=0.1,
-    max_iterations=4,
-    *,
-    scene=None,
-    depsgraph=None,
-    collision_filter=None,
-    room_boundaries=(),
-):
-    """
-    Move from start_pos to end_pos with collision detection and sliding.
-    Uses scene ray casting for collision detection.
-    
-    Phase 2 implementation: iterative sliding with max iteration cap.
-    
-    :param start_pos: Starting position (Vector)
-    :param end_pos: Desired end position (Vector)  
-    :param radius: Buffer distance from surfaces (camera collision radius)
-    :param max_iterations: Maximum slide iterations to prevent infinite loops
-    :return: Final position after collision resolution
-    """
-    resolved_scene = get_scene(scene)
-    resolved_depsgraph = depsgraph or get_depsgraph()
-    
-    current_pos = Vector(start_pos)
-    target_pos = Vector(end_pos)
-    remaining_movement = target_pos - current_pos
-    
-    for _ in range(max_iterations):
-        move_length = remaining_movement.length
-        
-        # Stop if movement is negligible
-        if move_length < 0.0001:
-            break
-        
-        direction = remaining_movement.normalized()
-        
-        # Ray cast to detect collision
-        ray_origin = current_pos.copy()
-        ray_distance = move_length + radius
-        for _excluded in range(64):
-            hit, location, normal, index, obj, matrix = resolved_scene.ray_cast(
-                resolved_depsgraph, ray_origin, direction, distance=ray_distance
-            )
-            if not hit or collision_filter is None or collision_filter(obj, matrix, resolved_depsgraph):
-                break
-            travel = (location-ray_origin).length + 1e-5
-            ray_distance -= travel
-            if ray_distance <= 0:
-                hit = False
-                break
-            ray_origin = location + direction * 1e-5
-        else:
-            raise RuntimeError("Too many excluded surfaces along camera movement")
-        
-        # A hidden room envelope is absent from scene.ray_cast. Resolve the
-        # nearest real obstacle and envelope together on every slide segment.
-        for room in room_boundaries:
-            limit = (location - current_pos).length if hit else move_length + radius
-            boundary = room.exit_hit(current_pos, direction, limit)
-            if boundary is not None:
-                hit = True
-                location, normal = boundary
-
-        if not hit:
-            # No collision - complete the movement
-            current_pos += remaining_movement
-            break
-        
-        # Calculate distance to surface
-        hit_distance = (location - current_pos).length
-        safe_distance = hit_distance - radius
-        
-        if safe_distance > move_length:
-            # Collision is beyond our movement - complete the movement
-            current_pos += remaining_movement
-            break
-        
-        # Move to safe distance from surface
-        if safe_distance > 0.001:
-            current_pos += direction * safe_distance
-        
-        # Calculate remaining movement to redirect
-        traveled = max(safe_distance, 0)
-        remaining_distance = move_length - traveled
-        
-        if remaining_distance < 0.001:
-            break
-        
-        # Slide: project remaining movement onto surface tangent plane
-        remaining_vec = direction * remaining_distance
-        # Remove component along normal: slide = v - (v·n)n
-        slide_movement = remaining_vec - (remaining_vec.dot(normal) * normal)
-        
-        remaining_movement = slide_movement
-    
-    return current_pos
+from physbooth._engine.camera_collision import move_with_collision, orbit_angle
 
 
 def _translate_local(camera_wrapper, local_axis, distance, *, apply=False, physical=False):
@@ -439,7 +338,7 @@ class CameraOperators:
         :param pivot_point_3d: Vector or tuple (x,y,z) to rotate around
         :param degrees: Angle in degrees
         :param axis: 'horizontal' (left/right orbit) or 'vertical' (up/down orbit/crane)
-        :param physical: If True, use collision detection with sliding
+        :param physical: If True, stop on the arc at the first obstacle.
         """
         if not math.isfinite(degrees):
             raise ValueError(f"orbit: degrees must be a finite number, got {degrees!r}")
@@ -465,25 +364,22 @@ class CameraOperators:
                 f"Invalid axis '{axis}'. Must be 'horizontal' or 'vertical'."
             )
 
-        # Create Rotation Matrix
-        rot_mat = Matrix.Rotation(angle, 4, rotation_axis)
-
-        # Rotate the Position
-        new_arm_vector = rot_mat @ arm_vector
-        start_pos = camera_wrapper._location.copy()
-        desired_pos = pivot + new_arm_vector
-        
+        # Apply the same achieved rotation to the arm and viewing frame.
+        # This also preserves the framing of an off-centre subject.
+        rotation_axis.normalize()
+        achieved = angle
         if physical:
-            camera_wrapper._location = camera_wrapper._resolve_movement(
-                start_pos, desired_pos, collision_filter
+            achieved = orbit_angle(
+                camera_wrapper, pivot, rotation_axis, angle, collision_filter
             )
-        else:
-            camera_wrapper._location = desired_pos
-
-        # Rotate the Camera Orientation
-        current_world_matrix = camera_wrapper._get_matrix_from_state()
-        new_matrix = rot_mat @ current_world_matrix
-        camera_wrapper._set_rotation_from_matrix(new_matrix)
+        rotation = Matrix.Rotation(achieved, 4, rotation_axis)
+        end = pivot + rotation @ arm_vector if achieved else cam_loc.copy()
+        if physical:
+            limited = achieved != angle
+            desired = pivot + Matrix.Rotation(angle, 4, rotation_axis) @ arm_vector if limited else end
+            camera_wrapper._record_movement(cam_loc, desired, end, limited=limited)
+        camera_wrapper._location = end
+        camera_wrapper._set_rotation_from_matrix(rotation @ current_matrix)
 
         if apply:
             camera_wrapper.apply()
@@ -511,7 +407,7 @@ class CameraWrapper:
         4. collection_name only (find first camera in collection)
         """
         self.camera_obj = None
-        self.collision_filter = None
+        self.collision_geometry = None
         self.room_boundaries = ()
         self.last_movement = None
 
@@ -636,24 +532,20 @@ class CameraWrapper:
         self.camera_data.dof.focus_distance = self._focus_distance
         return self
 
-    def _resolve_movement(self, start, target, extra_filter=None):
-        def blocks(obj, matrix, graph):
-            if self.collision_filter and not self.collision_filter(obj, matrix, graph):
-                return False
-            return extra_filter is None or extra_filter(obj)
+    def _resolve_movement(self, start, target):
+        end = move_with_collision(self, start, target)
+        self._record_movement(start, target, end)
+        return end
 
-        end = _move_with_collision(
-            start, target, collision_filter=blocks, room_boundaries=self.room_boundaries
-        )
+    def _record_movement(self, start, target, end, *, limited=False):
         # Measure endpoint error too: a slide may preserve most of the distance.
         error = math.dist(target, end)
         self.last_movement = {
             "requested_distance_m": math.dist(start, target),
             "actual_distance_m": math.dist(start, end),
             "target_error_m": error,
-            "movement_limited": error >= 0.0001,
+            "movement_limited": limited or error >= 0.0001,
         }
-        return end
 
     def _get_matrix_from_state(self):
         """Construct world matrix from current internal state."""
@@ -887,7 +779,7 @@ class CameraWrapper:
         :param pivot_point_3d: 3D point to orbit around
         :param degrees: Rotation angle in degrees
         :param axis: 'horizontal' for left/right, 'vertical' for up/down (crane)
-        :param physical: If True, use collision detection with sliding
+        :param physical: If True, stop on the arc at the first obstacle.
         """
         return CameraOperators.orbit(self, pivot_point_3d, degrees, axis, apply, physical, collision_filter)
 

@@ -115,7 +115,7 @@
       "constraints": "Use left, right, up or down."
     },
     "degree": {
-      "description": "Set the size of the orbit in degrees. Collisions can shorten or deflect the move.",
+      "description": "Set the orbit angle in degrees. The camera stops at the first obstacle along the arc and turns only through the angle travelled.",
       "constraints": "Use a nonnegative angle. Set the direction separately."
     },
     "subject": {

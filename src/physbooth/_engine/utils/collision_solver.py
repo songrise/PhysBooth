@@ -192,7 +192,7 @@ class _RoomBoundary:
             raise ValueError("Invalid room boundary bounds")
         return cls(obj, bounds[1], bounds[2], bounds[0], bounds[3])
 
-    def exit_hit(self, origin, direction, distance):
+    def exit_hit(self, origin, direction, distance, radius=0.0):
         """First exit from the interior, even when the proxy is hidden from rays."""
         if any(p < lo or p > hi for p, lo, hi in zip(origin, self.lower, self.upper)):
             return None
@@ -200,8 +200,9 @@ class _RoomBoundary:
         for axis, d in enumerate(direction):
             if abs(d) < 1e-8:
                 continue
-            wall = self.upper[axis] if d > 0 else self.lower[axis]
-            travel = (wall - origin[axis]) / d
+            wall = self.upper[axis] - radius if d > 0 else self.lower[axis] + radius
+            # Already inside the margin: allow escape, block further approach.
+            travel = max(0.0, (wall - origin[axis]) / d)
             if travel <= distance:
                 distance = travel
                 normal = Vector((0, 0, 0))

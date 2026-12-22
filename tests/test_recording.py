@@ -67,7 +67,7 @@ class RecordingTests(unittest.TestCase):
             self.assertAlmostEqual(wall["requested_distance_m"], 10, places=5)
             # Studio camera looks slightly down. The wall stops Y, but Z slides.
             angle = math.atan2(1.3 - 0.94, 4.4)
-            forward = 2.65 + 4.4 - 0.1 * math.cos(angle)
+            forward = 2.65 + 4.4 - 0.1
             displacement = math.hypot(forward, 10 * math.sin(angle))
             self.assertAlmostEqual(wall["actual_distance_m"], displacement, places=5)
             self.assertAlmostEqual(wall["target_error_m"], 10 * math.cos(angle) - forward, places=5)
