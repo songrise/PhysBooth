@@ -18,9 +18,9 @@ from ._runtime import BLENDER_VERSION, blender_executable, managed_blender
 LOG = logging.getLogger("physbooth.setup")
 _FOLDER = f"blender-{BLENDER_VERSION}-linux-x64"
 _URL = f"https://download.blender.org/release/Blender4.5/{_FOLDER}.tar.xz"
-# https://download.blender.org/release/Blender4.5/blender-4.5.8.sha256
-_SHA256 = "8cc3997ca2148a43187ca625f150b41bd3ef7c2991988725a34b46cbf25ba82f"
-_BYTES = 377902300
+# https://download.blender.org/release/Blender4.5/blender-4.5.18.sha256
+_SHA256 = "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad"
+_BYTES = 377791068
 
 
 def _probe(binary):
@@ -157,7 +157,7 @@ def _unpack(target):
 def prepare_blender(blender=None, *, install=False):
     LOG.info("Checking Blender and Cycles…")
     try:
-        binary = blender_executable(blender)
+        binary = blender_executable(blender, allow_previous=not install)
         _probe(binary)
     except (OSError, RuntimeError) as exc:
         if (

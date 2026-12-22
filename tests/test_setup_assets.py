@@ -17,8 +17,16 @@ class DatasetTests(unittest.TestCase):
         self.addCleanup(td.cleanup)
         self.root = Path(td.name) / "library"
         self.lock = json.loads(
-            Path(assets.__file__).with_name("_asset_lock.json").read_text()
+            (Path(__file__).parent / "fixtures/assets-0.3.0.json").read_text()
         )
+
+        self.lock["versions"] = {
+            Path(k).stem: "1.0.0" for k in self.lock["files"] if k.endswith(".blend")
+        }
+        self.lock["sizes"] = dict.fromkeys(self.lock["files"], 5)
+        resolver = patch.object(assets, "resolve", return_value=self.lock)
+        self.resolve = resolver.start()
+        self.addCleanup(resolver.stop)
 
     def test_installed_catalog_and_public_boundary(self):
         selected = assets._select(self.lock, ())
@@ -96,7 +104,10 @@ class DatasetTests(unittest.TestCase):
         path.write_bytes(data)
 
     def test_resume_check_reuse_and_conflict(self):
-        files = {"scenes/a.blend": b"model", "scenes/manifests/a.json": b"{}"}
+        files = {
+            "scenes/a.blend": b"model",
+            "scenes/manifests/a.json": b'{"id":"a","scene_version":"1.0.0"}',
+        }
         expected = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
 
         def interrupt(stage, revision, keys):
@@ -108,7 +119,15 @@ class DatasetTests(unittest.TestCase):
             self.write(stage, keys[0], files[keys[0]])
 
         with (
-            patch.object(assets, "_select", return_value=expected),
+            patch.dict(
+                self.lock,
+                {
+                    "files": expected,
+                    "versions": {"a": "1.0.0"},
+                    "sizes": dict.fromkeys(files, 5),
+                },
+            ),
+            patch.object(assets, "_DEFAULT", ("a",)),
             patch.object(assets, "_download", side_effect=interrupt) as fetch,
         ):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):

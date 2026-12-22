@@ -3,6 +3,7 @@
 import json
 import math
 import re
+import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -13,7 +14,14 @@ from mathutils import Vector
 # ruff: noqa: E402
 sys.dont_write_bytecode = True
 root = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(root / "src"), str(root)]
+sys.path.insert(0, str(root))
+sdk_root = Path(os.environ["PHYSBOOTH_QA_SDK"])
+sys.path.append(str(sdk_root))
+import physbooth
+
+if Path(physbooth.__file__).resolve().parent != sdk_root / "physbooth":
+    raise RuntimeError("Blender loaded a different SDK from the QA host")
+print("QA_SDK", physbooth.__file__, flush=True)
 from physbooth import SceneCatalog, SceneError
 from physbooth.catalog import _check_scene_identity
 from physbooth._engine.environment_lighting import bind_lighting

@@ -1,12 +1,19 @@
 """Read evaluated geometry after each actual capture, outside the planner protocol."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
 # ruff: noqa: E402
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+sdk_root = Path(os.environ["PHYSBOOTH_QA_SDK"])
+sys.path.append(str(sdk_root))
+import physbooth
+
+if Path(physbooth.__file__).resolve().parent != sdk_root / "physbooth":
+    raise RuntimeError("Blender loaded a different SDK from the QA host")
+print("QA_SDK", physbooth.__file__, flush=True)
 import bpy
 from physbooth import worker
 from physbooth._engine import camera_exposure, camera_flash

@@ -50,7 +50,7 @@ def read_recording(source):
     manifest = _read(root / "manifest.json")
     require(
         manifest.get("schema") == SCHEMA
-        and manifest.get("sdk") == __version__
+        and manifest.get("sdk") in (__version__, "0.3.0")  # 0.3.1 adds optional provenance only
         and manifest.get("protocol") == VERSION
         and manifest.get("support_version") == SUPPORT_VERSION,
         "Unsupported recording format. Record a new session with the current SDK.",

@@ -402,6 +402,14 @@ class PhysBooth:
         )
 
     def _prepare(self, folder):
+        from ._asset_state import library_lock
+
+        with library_lock(self._assets):
+            if self._selection.info.id != "studio" and self._selection != self._resolve_scene():
+                raise ValueError("Scene metadata changed during setup. Reset the session.")
+            return self._prepare_locked(folder)
+
+    def _prepare_locked(self, folder):
         selected = self._selection
         config = dict(
             self._config,
@@ -483,8 +491,11 @@ class PhysBooth:
                 raise ValueError(
                     "Asset, scene selection, collision rules or equipment checksum mismatch"
                 )
+            from ._asset_state import provenance
+
             self._events.emit(
-                "session.prepared", seq=0, hashes=hashes, scene_version=selected.info.version
+                "session.prepared", seq=0, hashes=hashes, scene_version=selected.info.version,
+                asset_source=provenance(self._assets, selected.info.id, hashes),
             )
         (folder / "session.json").write_text(json.dumps(config, allow_nan=False))
 

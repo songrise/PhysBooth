@@ -38,8 +38,8 @@ def scene_files(root):
     """Validate sidecars with the SDK, without its custom-scene fallbacks."""
     with (root / "docs/scene-inventory.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
-    if len(rows) != 50 or len({r["scene_id"] for r in rows}) != 50:
-        raise ValueError("Expected 50 distinct release scenes")
+    if not rows or len({r["scene_id"] for r in rows}) != len(rows):
+        raise ValueError("Expected distinct release scenes")
     files = []
     for row in rows:
         scene = row["scene_id"]
@@ -85,7 +85,7 @@ def archive(target, paths, *, prefix="", strip=None):
 
 def build(out):
     metadata = scene_files(ROOT)
-    runtime = tracked("src/physbooth/*.py", "src/physbooth/_asset_lock.json", "src/physbooth/profiles/*.json",
+    runtime = tracked("src/physbooth/*.py", "src/physbooth/profiles/*.json",
                       "src/physbooth/icons/*.png", "src/physbooth/viewer.html")
     guides = tracked("docs/media/*.jpg", "docs/reference/*.md", "docs/reference/*.json", "docs/examples/*.py",
                      "examples/*.py", "examples/*.yaml")

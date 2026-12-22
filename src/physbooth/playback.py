@@ -187,14 +187,28 @@ def replay(
         raise FileExistsError(dest)
     manifest, ops, skipped = read_recording(source)
     cfg = _check_config(manifest)
+    source_info = manifest.get("asset_source") or {}
+    revision = source_info.get("revision") if isinstance(source_info, dict) else None
+    hint = ""
+    if revision:
+        import re
+        if (isinstance(revision, str) and re.fullmatch("[0-9a-f]{40}", revision)
+                and re.fullmatch("[a-z0-9_]+", cfg["scene"])):
+            hint = (f" Restore with python -m physbooth setup scenes {cfg['scene']} "
+                    f"--revision {revision} --assets ./historical-assets and replay with that root.")
     with PhysBooth(
         **cfg, assets=assets, blender=blender, work_root=work_root, timeout=timeout
     ) as env:
         require(env.scene_info.version == manifest.get("scene_version"),
-                "Scene version mismatch. Install the recorded scene revision.")
+                "Scene version mismatch. Install the recorded scene revision." + hint)
         env._expected_hashes = manifest["hashes"]
         rec = env.attach(Recorder(dest, images="all", profiling=True))
-        env.reset()
+        try:
+            env.reset()
+        except ValueError as exc:
+            if hint and "checksum mismatch" in str(exc):
+                raise ValueError(str(exc) + hint) from exc
+            raise
         if rec.error:
             raise rec.error
         require(

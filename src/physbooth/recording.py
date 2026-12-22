@@ -329,6 +329,8 @@ class Recorder:
         if name == "session.prepared":
             self.manifest["hashes"] = e["hashes"]
             self.manifest["scene_version"] = e["scene_version"]
+            if e.get("asset_source"):
+                self.manifest["asset_source"] = e["asset_source"]
             write_json(path / "manifest.json", self.manifest)
         if name == "initialize.completed":
             self.manifest.update(blender=e["blender"], device=e["device"])

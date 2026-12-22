@@ -19,7 +19,7 @@ python -m physbooth setup
 
 Setup downloads the starter assets for the website's Subway Platform example, checks Blender and Cycles, then guides you through installing XBot and YBot. You can also use an existing Hub login or `HF_TOKEN`. No Hub account is needed for the built-in studio below. For that example, run `python -m physbooth setup blender` after installation.
 
-On Linux x86_64, setup reuses a compatible Blender 4.5 LTS or downloads the [official 4.5.8 build](https://download.blender.org/release/Blender4.5/) (378 MB, allow 2.5 GB of free space). It checks the pinned SHA-256, extracts into a temporary directory and verifies Cycles in background mode before publishing the installation. Use a patched Python with `tarfile.data_filter` for automatic installation. No administrator access or shell changes are needed.
+On Linux x86_64, setup reuses a compatible Blender 4.5 LTS or downloads the [official 4.5.18 build](https://download.blender.org/release/Blender4.5/) (378 MB, allow 2.5 GB of free space). It checks the pinned SHA-256, extracts into a temporary directory and verifies Cycles in background mode before publishing the installation. Use a patched Python with `tarfile.data_filter` for automatic installation. No administrator access or shell changes are needed.
 
 ```sh
 python -m physbooth setup blender          # Blender only
@@ -28,7 +28,7 @@ python -m physbooth setup --check          # Offline check of the default instal
 python -m physbooth setup blender --check  # Offline check of Blender only
 ```
 
-Only full setup and Blender setup can download Blender. The SDK and setup look for an explicit Blender path, `PHYSBOOTH_BLENDER`, the managed runtime, then `blender` on PATH. An invalid explicit path stops setup. For a custom installation outside PATH, pass the same executable to setup (`--blender`) and the SDK (`blender=`), or set `PHYSBOOTH_BLENDER`. The managed runtime lives under `~/.local/share/physbooth/runtimes/blender-4.5.8/`. An absolute `XDG_DATA_HOME` replaces `~/.local/share` for both runtimes and the user asset library. Use `PHYSBOOTH_WORK_ROOT` to select a separate scratch volume for private working copies.
+Only full setup and Blender setup can download Blender. The SDK and setup look for an explicit Blender path, `PHYSBOOTH_BLENDER`, the managed runtime, then `blender` on PATH. An invalid explicit path stops setup. For a custom installation outside PATH, pass the same executable to setup (`--blender`) and the SDK (`blender=`), or set `PHYSBOOTH_BLENDER`. The managed runtime lives under `~/.local/share/physbooth/runtimes/blender-4.5.18/`. If you upgrade the SDK offline, a previously managed 4.5.8 remains usable. Run `python -m physbooth setup blender` for the new runtime. Replay requires the original Blender version, which you can select with `--blender`. An absolute `XDG_DATA_HOME` replaces `~/.local/share` for both runtimes and the user asset library. Use `PHYSBOOTH_WORK_ROOT` to select a separate scratch volume for private working copies.
 
 ## Subway Platform
 
@@ -74,10 +74,21 @@ python -m physbooth setup scenes                       # Starter assets only
 python -m physbooth setup scenes hong_kong record_shop # Selected scenes
 python -m physbooth setup scenes --all                 # Complete library
 python -m physbooth setup presets                      # All poses, props and anchors
-python -m physbooth setup scenes --check               # Verify starter assets offline
+python -m physbooth setup scenes --check               # Verify managed assets offline
 ```
 
-Scene downloads include matching manifests, collision rules and any preset dependencies. The SDK pins a dataset revision and checks SHA-256 before installation. Rerun the command to resume interrupted downloads. Existing files with different contents are preserved and reported. For a separate installation, pass `--assets /path/to/library` and use the same root in the SDK. Only setup downloads data. Normal SDK calls and `--check` work offline.
+The first install resolves the public Hugging Face dataset to one commit. Additional scenes use that same commit, including their manifests, collision rules, poses and props. The library stores its revision and SHA-256 hashes in `.physbooth/asset-lock.json`. Ordinary SDK calls and `--check` work offline.
+
+```sh
+python -m physbooth setup scenes --list
+python -m physbooth setup scenes --update --dry-run
+python -m physbooth setup scenes --update
+python -m physbooth setup scenes hong_kong --revision <full-commit-sha> --assets ./experiment
+```
+
+An update moves the entire managed library to one revision. Add `--all` to include newly available scenes. To reproduce a previous session, install its recorded revision in a separate directory and pass that directory as `assets` to the SDK. To switch an existing library to a specific commit, combine `--revision` and `--update`.
+
+Run setup online once to adopt a 0.3.0 installation. Matching files are reused. An edited file blocks replacement, so preserve your edits and use a separate library if needed. Rerun the command after an interrupted transfer. Character files and unrelated local assets are outside the managed dataset.
 
 After setup, try the website's starting pose.
 

@@ -13,7 +13,7 @@ python -m pip install physbooth
 python -m physbooth setup blender
 ```
 
-Setup looks for a compatible Blender 4.5 LTS installation. If needed, it downloads and verifies Blender 4.5.8. Allow about 2.5 GB of free space for installation.
+Setup looks for a compatible Blender 4.5 LTS installation. If needed, it downloads and verifies Blender 4.5.18. Allow about 2.5 GB of free space for installation.
 
 ```python
 from physbooth import PhysBooth

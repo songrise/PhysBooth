@@ -140,7 +140,8 @@ class BotSetupTests(unittest.TestCase):
         ):
             main()
         assets.assert_called_once_with(
-            None, scenes=[], all_scenes=False, presets=False, check=False
+            None, scenes=[], all_scenes=False, presets=False, check=False,
+            revision=None, update=False, dry_run=False, list_scenes=False,
         )
         self.assertEqual(call.call_args.kwargs["character"], "all")
 

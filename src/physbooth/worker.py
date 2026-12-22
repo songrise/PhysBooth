@@ -10,7 +10,8 @@ import traceback
 import uuid
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# Prefer Blender's bundled native modules over the host wheel's Python ABI.
+sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 import bpy
 from physbooth.catalog import SceneError

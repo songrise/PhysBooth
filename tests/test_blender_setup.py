@@ -33,6 +33,16 @@ class BlenderSetupTests(unittest.TestCase):
         path.chmod(0o700)
         return str(path)
 
+    def test_offline_upgrade_keeps_previous_runtime_available(self):
+        previous = self.executable(self.dest.parent.parent / "blender-4.5.8/blender")
+        self.assertEqual(runtime.blender_executable(), previous)
+        with self.assertRaises(FileNotFoundError):
+            runtime.blender_executable(allow_previous=False)
+        self.assertEqual(self.dest.parent.name, "blender-4.5.18")
+        current = self.executable(self.dest)
+        self.assertEqual(runtime.blender_executable(), current)
+        self.assertEqual(runtime.blender_executable(previous), previous)
+
     def test_resolution_order(self):
         path = self.executable(self.base / "blender")
         self.assertEqual(runtime.blender_executable(), path)

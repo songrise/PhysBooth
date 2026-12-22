@@ -10,7 +10,7 @@ from .protocol import action_schemas
 from .simulation import SimulationConfig
 from .tasks import ObservationPolicy, Task
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 __all__ = [
     "PhysBooth",
     "SceneCatalog",

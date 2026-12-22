@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import shutil
 
-BLENDER_VERSION = "4.5.8"
+BLENDER_VERSION = "4.5.18"
 
 
 def data_home():
@@ -27,7 +27,7 @@ def managed_blender():
     return data_home() / "runtimes" / f"blender-{BLENDER_VERSION}" / "blender"
 
 
-def blender_executable(override=None):
+def blender_executable(override=None, *, allow_previous=True):
     """Resolve without installing, probing subprocesses or modifying PATH."""
     explicit = override or os.getenv("PHYSBOOTH_BLENDER")
     if explicit:
@@ -45,6 +45,10 @@ def blender_executable(override=None):
                 "Move it aside and run python -m physbooth setup blender."
             )
         return str(managed)
+    # An SDK-only upgrade must not strand an offline 0.3.0 installation.
+    previous = managed.parent.parent / "blender-4.5.8" / "blender"
+    if allow_previous and shutil.which(str(previous)):
+        return str(previous)
     binary = shutil.which("blender")
     if not binary:
         raise FileNotFoundError(

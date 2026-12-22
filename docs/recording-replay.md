@@ -66,6 +66,8 @@ For an optional two-light portrait with local assets, use `python examples/branc
 
 ### What replay checks
 
+Since 0.3.1 a recording can include `asset_source` with the dataset repository, commit and scene version. Replay still verifies the original inputs by hash, even if the scene version is unchanged. Recordings made with 0.3.0 also work. To recover a managed scene, use `python -m physbooth setup scenes SCENE --revision SHA --assets ./reproduction` and supply matching character assets if needed.
+
 Use trusted recordings, including the asset library. SHA-256 checks detect accidental edits. They do not authenticate a session. Replay and the offline viewer require the current SDK, recording schema, protocol and contact algorithm. Each recording must contain digests for the manifest, event stream and any retained images. Record a new session after a format change. The reader verifies event pairs, revision links and live checkpoint references. An incomplete or ambiguous transaction stops replay. Pre-execution rejections and confirmed rollbacks are listed as skipped requests.
 
 Replay opens a fresh worker with the original SDK configuration, seed and render settings. It checks input hashes and resolved scene metadata before launching Blender, verifies the Blender version and Cycles device, maps saved checkpoints to new handles and executes the committed actions in order. Metering and capture run again on the physical simulator. Recorded pose actions need no external staging provider. The archive includes no scene, character asset, checkpoint file or external textures. Executable and library paths come from the replay host.

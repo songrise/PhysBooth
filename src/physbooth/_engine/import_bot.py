@@ -10,7 +10,8 @@ import bpy
 from mathutils import Matrix
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# Prefer Blender's bundled native modules over the host wheel's Python ABI.
+sys.path.append(str(Path(__file__).resolve().parents[2]))
 from physbooth._engine.actor import _blue_ybot  # noqa: E402
 from physbooth._engine.manager import Manager  # noqa: E402
 from physbooth._engine.rig_profiles import MIXAMO_BONES, rig_kind  # noqa: E402

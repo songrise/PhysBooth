@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "physbooth"
-version = "0.3.0"
+version = "0.3.1"
 description = "Local Blender portrait photography simulator and Python SDK"
 readme = "PYPI.md"
 license = "Apache-2.0 AND GPL-3.0-or-later"
@@ -21,7 +21,7 @@ dependencies = [
 include-package-data = false
 
 [tool.setuptools.package-data]
-physbooth = ["_asset_lock.json","profiles/*.json","icons/*.png","viewer.html"]
+physbooth = ["profiles/*.json","icons/*.png","viewer.html"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

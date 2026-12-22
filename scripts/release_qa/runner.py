@@ -53,6 +53,7 @@ import os,sys
 args=sys.argv[1:]
 i=args.index('--python')+1
 if args[i]!={worker!r}:raise RuntimeError("Unexpected Blender worker")
+os.environ["PHYSBOOTH_QA_SDK"]={str(Path(worker).parents[1])!r}
 args[i]={probe!r}
 os.execv({binary!r},[{binary!r}]+args)
 """)

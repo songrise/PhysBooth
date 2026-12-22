@@ -96,6 +96,10 @@ def main():
         action="store_true",
         help="Print the Mixamo link without opening it",
     )
+    b.add_argument("--update", action="store_true", help="Update the managed library as one snapshot")
+    b.add_argument("--revision", help="Full dataset commit SHA (one revision per asset root)")
+    b.add_argument("--dry-run", action="store_true", help="Plan asset changes without installing")
+    b.add_argument("--list", dest="list_scenes", action="store_true", help="List remote scenes and local status")
     args = vars(p.parse_args())
     command = args.pop("command")
     if command == "setup":
@@ -105,6 +109,13 @@ def main():
         target = args["character"]
         ids = args.pop("scene_ids")
         all_scenes = args.pop("all_scenes")
+        opts = {name: args.pop(name) for name in ("revision", "update", "dry_run", "list_scenes")}
+        if any(opts.values()) and target != "scenes":
+            b.error("Use setup scenes for asset management flags")
+        if args["check"] and any(opts.values()):
+            b.error("--check is offline and cannot be combined with management flags")
+        if opts["list_scenes"] and (ids or all_scenes or opts["update"] or opts["dry_run"]):
+            b.error("Use --list alone or with --revision")
         if (ids or all_scenes) and target != "scenes":
             b.error("Use setup scenes ID ... or setup scenes --all")
         if ids and all_scenes:
@@ -122,6 +133,7 @@ def main():
                         all_scenes=all_scenes,
                         presets=target == "presets",
                         check=args["check"],
+                        **opts,
                     )
                 if target not in ("scenes", "presets"):
                     setup(**args)

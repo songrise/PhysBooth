@@ -72,7 +72,10 @@ class TestDistribution(unittest.TestCase):
             self.assertNotIn("hf", extras)
             self.assertIn("staging", extras)
             self.assertIn("physbooth/viewer.html", wheel.namelist())
-            self.assertIn("physbooth/_asset_lock.json", wheel.namelist())
+            self.assertNotIn("physbooth/_asset_lock.json", wheel.namelist())
+            for name in ("manifest", "state", "update"):
+                self.assertIn(f"physbooth/_asset_{name}.py", wheel.namelist())
+            self.assertIn("physbooth/_asset_manifest.py", wheel.namelist())
             self.assertIn("physbooth/_setup_assets.py", wheel.namelist())
             self.assertIn("physbooth/_engine/camera_tools.py", wheel.namelist())
             self.assertTrue(all(p.startswith("physbooth/") or ".dist-info/" in p

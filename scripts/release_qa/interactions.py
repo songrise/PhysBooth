@@ -11,6 +11,7 @@ import time
 import traceback
 from pathlib import Path
 
+import physbooth
 from physbooth import Equipment, PhysBooth, Recorder, Rokoko, SMPLXPose, SceneCatalog
 from .consistency_resources import Monitor
 from .release50 import G9, PILOT, combinations
@@ -75,7 +76,7 @@ def stamp(job, binary, device):
             "release50.py",
             "runner.py",
         )
-    ] + sorted((here.parents[1] / "src/physbooth").rglob("*.py")):
+    ] + sorted(Path(physbooth.__file__).parent.rglob("*.py")):
         h.update(f.read_bytes())
     return dict(
         job=job,
