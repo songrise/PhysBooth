@@ -27,6 +27,7 @@ class RenderBuffers:
         self.flash = None
         self.flash_rig = ExitStack()
         self.nodes = []
+        self.owns_compositor = False
         self.layer = self.output = self.denoise = None
 
     def load(self, slot, path):
@@ -79,12 +80,14 @@ class RenderBuffers:
     @contextmanager
     def capture_nodes(self, directory):
         scene = self.scene
-        enabled = scene.use_nodes
         existing = set(scene.node_tree.nodes) if scene.node_tree else set()
         muted = []
         try:
-            if not enabled:
+            # Toggling use_nodes tags the dependency graph for a rebuild.
+            # Keep the compositor enabled across successful sensor captures.
+            if not scene.use_nodes:
                 scene.use_nodes = True
+                self.owns_compositor = True
             tree = scene.node_tree
             # Enabling a new compositor can create a default pair of nodes.
             self.nodes.extend(node for node in tree.nodes if node not in existing)
@@ -114,14 +117,13 @@ class RenderBuffers:
                 self.output.base_path = ""
             for node in muted:
                 node.mute = False
-            if not enabled:
-                scene.use_nodes = False
 
     def rollback_cleanup(self):
         """The internal undo file may contain inert scratch IDs. Keep their exact
         names only in memory, so saving it does not tear down the active graph.
         Blender frees all current IDs when opening the undo file.
         """
+        owns_compositor = self.owns_compositor
         nodes = [node.name for node in self.nodes]
         images = {image.name for image in self.images.values()}
 
@@ -136,6 +138,8 @@ class RenderBuffers:
                     node = tree.nodes.get(name)
                     if node is not None:
                         tree.nodes.remove(node)
+            if owns_compositor:
+                scene.use_nodes = False
             if flash is not None:
                 name, data_name, group_name = flash
                 obj = scene.objects[name]
@@ -160,6 +164,9 @@ class RenderBuffers:
         for node in reversed(self.nodes):
             self.scene.node_tree.nodes.remove(node)
         self.nodes.clear()
+        if self.owns_compositor:
+            self.scene.use_nodes = False
+            self.owns_compositor = False
         self.layer = self.output = self.denoise = None
         for image in self.images.values():
             bpy.data.images.remove(image)

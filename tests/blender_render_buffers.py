@@ -90,6 +90,58 @@ class BufferTest(unittest.TestCase):
         self.cache.clear()
         self.assertIn(foreign.name, bpy.data.images)
 
+    def test_disabled_compositor_reused_until_clear_or_failure(self):
+        self.scene.use_nodes = False
+        with self.cache.capture_nodes(str(self.path)) as first:
+            self.assertTrue(self.scene.use_nodes)
+        self.assertTrue(self.scene.use_nodes)
+        self.assertTrue(first[1].mute)
+        self.assertEqual(first[1].base_path, "")
+        self.assertFalse(self.authored.mute)
+        with self.cache.capture_nodes(str(self.path / "next")) as second:
+            self.assertEqual(first, second)
+            self.assertEqual(second[1].base_path, str(self.path / "next"))
+        self.cache.clear()
+        self.assertFalse(self.scene.use_nodes)
+        self.assertEqual(set(self.tree.nodes), self.original)
+        with self.assertRaisesRegex(RuntimeError, "injected"):
+            with self.cache.capture_nodes(str(self.path)):
+                raise RuntimeError("injected")
+        self.assertFalse(self.scene.use_nodes)
+        self.assertFalse(self.authored.mute)
+        self.assertEqual(set(self.tree.nodes), self.original)
+
+    def test_raw_render_preserves_authored_compositing(self):
+        manager = SceneManager(self.scene)
+        self.addCleanup(manager.buffers.clear)
+        self.scene.render.use_compositing = True
+        for enabled in (False, True):
+            self.scene.use_nodes = enabled
+            with manager.buffers.capture_nodes(str(self.path)):
+                pass
+            observed = []
+            with patch.object(manager, "_render_with_context",
+                              lambda: observed.append(self.scene.render.use_compositing)):
+                manager.render_image(str(self.path / "raw.exr"), file_format="OPEN_EXR")
+            self.assertEqual(observed, [enabled])
+            self.assertTrue(self.scene.render.use_compositing)
+            manager.buffers.clear()
+            self.assertEqual(self.scene.use_nodes, enabled)
+
+    def test_rollback_restores_disabled_compositor(self):
+        self.scene.use_nodes = False
+        original = {node.name for node in self.original}
+        with self.cache.capture_nodes(str(self.path)):
+            pass
+        cleanup = self.cache.rollback_cleanup()
+        path = str(self.path / "undo.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+        self.cache.clear()
+        bpy.ops.wm.open_mainfile(filepath=path, use_scripts=False)
+        cleanup(bpy.context.scene)
+        self.assertFalse(bpy.context.scene.use_nodes)
+        self.assertEqual({n.name for n in bpy.context.scene.node_tree.nodes}, original)
+
     def test_nodes_and_flash_failure(self):
         scene = self.scene
         profile = flash_settings({})

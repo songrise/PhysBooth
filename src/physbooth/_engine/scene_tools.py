@@ -624,6 +624,12 @@ class SceneManager:
                 # observation. No additional scene render or checkpoint.
                 import json
                 Path(final_output_path + ".capture.json").write_text(json.dumps(diagnostics, indent=2))
+            elif self.buffers.owns_compositor:
+                # Raw and simulation-disabled renders must not run an authored
+                # graph that was disabled before the first sensor capture.
+                with RenderStateGuard(self.scene, PIPELINE):
+                    self.scene.render.use_compositing = False
+                    self._render_with_context()
             else:
                 self._render_with_context()
             if needs_upscale:
