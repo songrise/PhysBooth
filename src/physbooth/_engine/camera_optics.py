@@ -11,6 +11,7 @@ from physbooth import _lens_psf, _lens_tca
 from physbooth._lens_shading import CALIBRATIONS, MODEL
 from physbooth.optics import LENSES, check_filters
 from physbooth.profiling import span
+from . import _native_optics
 
 
 def parameters(settings, state, width):
@@ -94,6 +95,9 @@ def _blur(image, sigma):
         # Match the desired variance even below a single rendered pixel.
         passes = 1 if sigma <= .65 else 2
         weight = sigma ** 2 / (2 * passes)
+        blurred = _native_optics.fractional(image, passes, weight)
+        if blurred is not None:
+            return blurred
         for _ in range(passes):
             for axis in (0, 1):
                 a = image.swapaxes(axis, 0)
@@ -107,6 +111,9 @@ def _blur(image, sigma):
     # Match the sum of three box variances r(r+1)/3, in O(pixels).
     radius = int(math.sqrt(sigma*sigma + .25) - .5)
     larger = round(3 * (sigma*sigma - radius*(radius+1)) / (2*radius+2))
+    blurred = _native_optics.boxes(image, radius, larger)
+    if blurred is not None:
+        return blurred
     # A strip contains complete scanlines along the filtering axis. Copy
     # them before writing back so all six passes can share one output image.
     length = max(image.shape[:2])
@@ -192,6 +199,10 @@ def _lateral_color(image, optics, origin, frame_height, bottom_up):
     aspect = optics["pixel_aspect_yx"]
     radius = optics["tca_radius_px"]
     dx, dy = _offsets(image.shape, optics, origin, frame_height, bottom_up)
+    warped = _native_optics.lateral_color(image, dx, dy, aspect, radius, _lens_tca.CORNER,
+                                          optics["tca_coefficients"])
+    if warped is not None:
+        return warped
     out = image.copy()
     for top in range(0, h, 64):
         rows = slice(top, top + 64)

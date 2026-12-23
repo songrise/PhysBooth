@@ -16,6 +16,15 @@ Run from the checkout with Python 3.10+, setuptools 77.0.3+, wheel and the SDK h
 python scripts/build_release.py --output-dir dist/candidate
 ```
 
+The default build produces the universal NumPy wheel. Add `--native` with a C compiler
+available to build a platform wheel in a separate directory. The worker loads
+the bundled library through ctypes. Both wheels include the kernel source.
+To rebuild the platform wheel from the SDK kit, set `PHYSBOOTH_BUILD_NATIVE=1`
+for the wheel build only. The release workflow runs auditwheel on Linux and
+tests the installed wheels before publication. For local checks, install a
+candidate in an isolated environment with NumPy and run
+`python -I tests/test_native_optics.py` from the checkout.
+
 Choose a fresh directory. The build reads the working tree, including pending edits to selected files. It does not fetch dependencies, run Blender, invoke a provider or upload files. Review the source revision and distribution rights before publication.
 
 | Artifact | Contents |

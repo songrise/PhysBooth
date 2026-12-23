@@ -21,7 +21,7 @@ dependencies = [
 include-package-data = false
 
 [tool.setuptools.package-data]
-physbooth = ["profiles/*.json","icons/*.png","viewer.html"]
+physbooth = ["_engine/optics.c","profiles/*.json","icons/*.png","viewer.html"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

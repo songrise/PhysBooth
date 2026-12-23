@@ -17,7 +17,14 @@ permissions: {}
 jobs:
   build:
     if: github.repository == 'songrise/PhysBooth' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - {target: universal, os: ubuntu-24.04}
+          - {target: linux-x64, os: ubuntu-24.04}
+          - {target: windows-x64, os: windows-2022}
+          - {target: macos-arm64, os: macos-15}
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     steps:
@@ -28,29 +35,43 @@ jobs:
         with:
           python-version: '3.12'
       - name: Build and verify the public wheel
+        shell: bash
         env:
           VERSION: ${{ inputs.version }}
+          TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          python -m pip install "setuptools>=77.0.3" wheel "twine>=6" Pillow PyYAML
-          python scripts/build_release.py --output-dir build/release
-          mkdir wheelhouse
+          python -m pip install "setuptools>=77.0.3" wheel "twine>=6" Pillow PyYAML numpy
           python - <<'PY'
-          import os, pathlib, shutil, tomllib
+          import os, pathlib, tomllib
           project = tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]
-          wheel, = pathlib.Path("build/release").glob("*.whl")
-          version = project["version"]
-          if version != os.environ["VERSION"] or wheel.name != f"physbooth-{version}-py3-none-any.whl":
-              raise SystemExit("Requested version, project metadata and wheel must agree")
-          shutil.copy2(wheel, "wheelhouse")
+          if project["version"] != os.environ["VERSION"]:
+              raise SystemExit("Requested version and project metadata must agree")
           PY
+          args=()
+          if [[ "$TARGET" != universal ]]; then args+=(--native); fi
+          python scripts/build_release.py --output-dir build/release "${args[@]}"
+          mkdir wheelhouse
+          if [[ "$TARGET" == linux-x64 ]]; then
+            python -m pip install "auditwheel>=6" patchelf
+            auditwheel repair --plat manylinux_2_28_x86_64 -w wheelhouse build/release/*.whl
+          else
+            cp build/release/*.whl wheelhouse/
+          fi
           python -m twine check --strict wheelhouse/*.whl
           python -m pip install wheelhouse/*.whl
-          python -I -c 'import os, physbooth; from physbooth import PhysBooth; assert physbooth.__version__ == os.environ["VERSION"]'
-          sha256sum wheelhouse/*.whl
+          python -I - <<'PY'
+          import os, physbooth
+          from physbooth import PhysBooth
+          from physbooth._engine import _native_optics
+          assert physbooth.__version__ == os.environ["VERSION"]
+          assert (_native_optics._lib is not None) == (os.environ["TARGET"] != "universal")
+          PY
+          python -I tests/test_native_optics.py
+          python -m pip hash wheelhouse/*.whl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: physbooth-wheel
+          name: physbooth-wheel-${{ matrix.target }}
           path: wheelhouse/*.whl
           if-no-files-found: error
           retention-days: 7
@@ -65,6 +86,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: physbooth-wheel
+          pattern: physbooth-wheel-*
+          merge-multiple: true
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

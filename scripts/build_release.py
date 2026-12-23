@@ -4,6 +4,7 @@ import argparse
 import csv
 from email.parser import BytesParser
 import hashlib
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -19,7 +20,7 @@ from physbooth.catalog import _collision_rules, _manifest
 LICENSE_EXPRESSION = "Apache-2.0 AND GPL-3.0-or-later"
 LICENSE_FILES = ("LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt", "LICENSES/GPL-3.0-or-later.txt")
 KIT = """
-README.md PYPI.md pyproject.toml MANIFEST.in tools/link_assets.py
+README.md PYPI.md pyproject.toml setup.py MANIFEST.in tools/link_assets.py
 docs/action-feedback.md docs/scene-catalog.md docs/scene-inventory.csv
 docs/staging.md docs/tasks.zh.md services/lifting/README.md
 docs/installation.md docs/characters.md docs/camera-simulation.md
@@ -83,9 +84,9 @@ def archive(target, paths, *, prefix="", strip=None):
             out.write(path, Path(prefix) / name)
 
 
-def build(out):
+def build(out, *, native=False):
     metadata = scene_files(ROOT)
-    runtime = tracked("src/physbooth/*.py", "src/physbooth/profiles/*.json",
+    runtime = tracked("src/physbooth/*.py", "src/physbooth/_engine/optics.c", "src/physbooth/profiles/*.json",
                       "src/physbooth/icons/*.png", "src/physbooth/viewer.html")
     guides = tracked("docs/media/*.jpg", "docs/reference/*.md", "docs/reference/*.json", "docs/examples/*.py",
                      "examples/*.py", "examples/*.yaml")
@@ -110,12 +111,18 @@ def build(out):
             [sys.executable, "-c",
              "from setuptools.build_meta import build_wheel; build_wheel('../products')"],
             check=True, cwd=work / base, stdout=subprocess.DEVNULL,
+            env=dict(os.environ, PHYSBOOTH_BUILD_NATIVE="1" if native else "0"),
         )
         wheel, = products.glob("*.whl")
         with ZipFile(wheel) as z:
             prefix = f"{base}.dist-info/"
             actual = {n for n in z.namelist() if not n.startswith(prefix)}
             expected = {p.relative_to("src").as_posix() for p in runtime}
+            if native:
+                suffix = ".dll" if sys.platform == "win32" else ".so"
+                expected.add("physbooth/_engine/_optics" + suffix)
+            if not wheel.name.startswith(f"{base}-py3-none-") or wheel.name.endswith("-any.whl") == native:
+                raise ValueError(f"Unexpected wheel tag: {wheel.name}")
             if actual != expected or prefix + "METADATA" not in z.namelist():
                 raise ValueError(f"Unexpected wheel layout: {actual ^ expected}")
             headers = BytesParser().parsebytes(z.read(prefix + "METADATA"), headersonly=True)
@@ -136,4 +143,6 @@ def build(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
-    build(parser.parse_args().output_dir)
+    parser.add_argument("--native", action="store_true", help="Build a platform wheel with C optics")
+    args = parser.parse_args()
+    build(args.output_dir, native=args.native)

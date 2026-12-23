@@ -47,6 +47,8 @@ class TestDistribution(unittest.TestCase):
         with ZipFile(next(out.glob("*-sdk.zip"))) as kit:
             files = {p.split("/", 1)[1] for p in kit.namelist()}
             self.assertTrue(set(LICENSE_FILES) <= files)
+            self.assertIn("setup.py", files)
+            self.assertIn("src/physbooth/_engine/optics.c", files)
             self.assertIn("examples/language_staging.py", files)
             self.assertIn("docs/scene-inventory.csv", files)
             self.assertFalse(any(p.startswith(("scripts/", "tests/", "third_party/",
@@ -71,6 +73,9 @@ class TestDistribution(unittest.TestCase):
             extras = headers.get_all("Provides-Extra", [])
             self.assertNotIn("hf", extras)
             self.assertIn("staging", extras)
+            self.assertTrue(wheel.filename.endswith("-py3-none-any.whl"))
+            self.assertIn("physbooth/_engine/_native_optics.py", wheel.namelist())
+            self.assertIn("physbooth/_engine/optics.c", wheel.namelist())
             self.assertIn("physbooth/viewer.html", wheel.namelist())
             self.assertNotIn("physbooth/_asset_lock.json", wheel.namelist())
             for name in ("manifest", "state", "update"):
