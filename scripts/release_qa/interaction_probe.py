@@ -22,6 +22,7 @@ from mathutils import Vector
 from physbooth import worker
 from physbooth._engine.camera_meter_target import _ray
 from physbooth._engine.lighting_devices import DEVICE_ID, ENABLED
+from physbooth._engine.scene_geometry import role
 
 
 folder = Path.cwd().parent
@@ -77,8 +78,12 @@ def crossing(scene, graph, geo, p, q):
         ok, point, _, _, obj, matrix = scene.ray_cast(graph, p, ray, distance=length)
         if not ok:
             return None
-        if not geo._owned(obj) and geo.camera_obstacle(obj, matrix, graph):
-            return obj.name
+        if not geo._owned(obj):
+            kind = role(obj, geo.rules)
+            if kind == "collision_only" or (
+                kind == "solid" and geo._visible_hit(obj, matrix, graph)
+            ):
+                return obj.name
         p = point + ray * 0.0005
     return "inconclusive"
 
