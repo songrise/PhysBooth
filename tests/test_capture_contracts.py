@@ -107,6 +107,25 @@ class ImagingTests(unittest.TestCase):
         np.testing.assert_array_equal(raw[:2, :2], [[1, 2], [2, 3]])
         np.testing.assert_array_equal(raw[3:], bayer_sample(rgb[3:], row_offset=3))
 
+    def test_tone_curve_preserves_rgb_gain_and_peak_limit(self):
+        from physbooth._engine.camera_sensor import PROFILES, _smooth_shadow_response
+
+        profile = PROFILES["sony_a7"]
+        gray = 2**-profile.highlight_headroom_ev
+        samples = [[0, 0, 0], [gray]*3, [.001, .0002, .0001], [.25, 1, .5], [1, .5, .25]]
+        for dtype in (np.float32, np.float64):
+            rgb = np.array(samples, dtype=dtype)
+            rgb.setflags(write=False)
+            mapped = _smooth_shadow_response(rgb, profile)
+            np.testing.assert_array_equal(mapped[0], 0.)
+            np.testing.assert_allclose(mapped[1], .18)
+            # In deep shadows the luminance sets gain. At full well the
+            # peak caps gain at unity for the entire colour triplet.
+            y = np.sum(rgb[2] * (.2126, .7152, .0722))
+            neutral = _smooth_shadow_response(np.full((1, 3), y), profile)
+            np.testing.assert_allclose(mapped[2], rgb[2].astype(np.float64) * (neutral[0, 0] / y), rtol=1e-12)
+            np.testing.assert_allclose(mapped[3:], rgb[3:], rtol=1e-12)
+
     def test_sensor_noise_and_integrated_flash(self):
         from physbooth._engine.camera_sensor import sensor_capture
 

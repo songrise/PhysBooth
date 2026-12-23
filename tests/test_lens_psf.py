@@ -97,6 +97,24 @@ class FieldTests(unittest.TestCase):
                                        np.sqrt(psf.field_variances(z, 16, 2.8)))
         self.assertGreater(crop["image_radius_px"], full["image_radius_px"])
 
+    def test_scatter_reflects_at_frame_edges_only(self):
+        # Sigma 2 uses three box radii (2, 2, 1). Compare against direct
+        # window averages across strip boundaries and on a narrow crop.
+        rng = np.random.default_rng(72)
+        for shape in ((67, 131, 3), (2, 5, 3)):
+            image = rng.random(shape, dtype=np.float32)[::-1]
+            image[0, -1] = (32., 4., 1.)
+            image.setflags(write=False)
+            expected = image
+            for radius in (2, 2, 1):
+                for axis in (0, 1):
+                    pad = [(0, 0)] * 3
+                    pad[axis] = (radius, radius)
+                    padded = np.pad(expected, pad, mode="symmetric")
+                    windows = np.lib.stride_tricks.sliding_window_view(padded, 2*radius+1, axis)
+                    expected = windows.mean(axis=-1, dtype=np.float64).astype(image.dtype)
+            np.testing.assert_array_equal(optics._blur(image, 2.), expected)
+
     def test_lens_color_profiles(self):
         from physbooth import _lens_tca as tca
         from physbooth._engine.camera_sensor import PROFILES

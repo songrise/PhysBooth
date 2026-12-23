@@ -107,21 +107,41 @@ def _blur(image, sigma):
     # Match the sum of three box variances r(r+1)/3, in O(pixels).
     radius = int(math.sqrt(sigma*sigma + .25) - .5)
     larger = round(3 * (sigma*sigma - radius*(radius+1)) / (2*radius+2))
+    # A strip contains complete scanlines along the filtering axis. Copy
+    # them before writing back so all six passes can share one output image.
+    length = max(image.shape[:2])
+    strip = min(64, length)
+    result = np.empty_like(image, order="C")
+    # The largest box has radius + 1 on either side, plus one prefix sample.
+    sums = np.empty((length + 2*radius + 3, strip, image.shape[2]), dtype=np.float64)
+    means = np.empty((length, strip, image.shape[2]), dtype=np.float64)
     for i in range(3):
         r = radius + int(i < larger)
         if not r:
             continue
+        size = 2*r + 1
         for axis in (0, 1):
-            a = image.swapaxes(axis, 0)
-            out = np.empty_like(a)
-            # Bounded scratch space, even for large final images.
-            for x in range(0, a.shape[1], 128):
-                block = np.pad(a[:, x:x+128], ((r+1, r), (0, 0), (0, 0)), mode="symmetric")
-                sums = np.cumsum(block, axis=0, dtype=np.float64)
-                size = 2*r + 1
-                out[:, x:x+128] = (sums[size:] - sums[:-size]) / size
-            image = out.swapaxes(0, axis)
-    return image
+            src = image.swapaxes(axis, 0)
+            dst = result.swapaxes(axis, 0)
+            n = len(src)
+            for x in range(0, src.shape[1], strip):
+                block = src[:, x:x+strip]
+                width = block.shape[1]
+                prefix = sums[:n+size, :width]
+                if n > r:
+                    prefix[:r+1] = block[r::-1]
+                    prefix[r+1:r+1+n] = block
+                    prefix[-r:] = block[-r:][::-1]
+                else:
+                    # Tiny metering crops may need multiple reflections.
+                    prefix[:] = np.pad(block, ((r+1, r), (0, 0), (0, 0)), mode="symmetric")
+                np.cumsum(prefix, axis=0, out=prefix)
+                mean = means[:n, :width]
+                np.subtract(prefix[size:], prefix[:-size], out=mean)
+                mean /= size
+                dst[:, x:x+strip] = mean
+            image = result
+    return result
 
 
 def _scatter(image, scale, near, far):

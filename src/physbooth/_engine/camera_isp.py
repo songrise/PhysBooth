@@ -119,6 +119,10 @@ def _mean(image, radius):
 def _tone_variance(rgb, variance, tone):
     """Local numerical Jacobian of the unchanged tone curve + sRGB encoding."""
     result = np.zeros_like(rgb)
+    # Zero variance stays zero. At Oracle HDR levels, float32 can round
+    # both finite-difference probes to the same value.
+    if not np.any(variance):
+        return result
     for channel in range(3):
         plus, minus = rgb.copy(), rgb.copy()
         plus[...,channel] += 1e-4

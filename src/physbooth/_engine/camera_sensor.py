@@ -261,19 +261,23 @@ def _smooth_shadow_response(fraction, profile):
     manufacturer's JPEGs.
     """
     toe_scale = profile.minimum_usable_signal_e / profile.full_well_e
-    peak = np.max(fraction, axis=-1, keepdims=True)
-    luminance = np.sum(fraction * (.2126, .7152, .0722), axis=-1, keepdims=True)
-    # Evaluate both brightnesses in one bounded strip. The peak is only a gain
-    # ceiling; selecting a noisy maximum must not brighten neutral shadows.
-    levels = np.concatenate((luminance, peak), axis=-1)
-    toe = levels**2 * (1 + toe_scale) / (levels + toe_scale)
     gray = 2**-profile.highlight_headroom_ev
     middle = gray**2 * (1 + toe_scale) / (gray + toe_scale)
     shoulder = middle * (1 - .18) / (.18 - middle)
-    brightness = toe * (1 + shoulder) / (toe + shoulder)
-    gains = np.divide(brightness, levels, out=np.zeros_like(levels), where=levels > 0)
-    gain = np.min(gains, axis=-1, keepdims=True)
-    return fraction * gain
+
+    def gain(level):
+        toe = level**2 * (1 + toe_scale) / (level + toe_scale)
+        brightness = toe * (1 + shoulder) / (toe + shoulder)
+        return np.divide(brightness, level, out=np.zeros_like(level), where=level > 0)
+
+    # Avoid short-axis reductions and stacked temporaries on each ISP perturbation.
+    # Keep the original float64 Rec.709 products and RGB summation order.
+    red, green, blue = np.moveaxis(fraction, -1, 0)
+    luminance = np.multiply(red, .2126, dtype=np.float64)
+    luminance += np.multiply(green, .7152, dtype=np.float64)
+    luminance += np.multiply(blue, .0722, dtype=np.float64)
+    peak = np.maximum(np.maximum(red, green), blue).astype(np.float64, copy=False)
+    return fraction * np.minimum(gain(luminance), gain(peak))[..., None]
 
 
 @_timed("sensor.readout")

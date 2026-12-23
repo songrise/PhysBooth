@@ -89,6 +89,18 @@ class ImageTests(unittest.TestCase):
         self.assertGreater(params["core_sigma_px"], 0.)
         self.assertAlmostEqual(params["image_radius_px"], 5 * np.hypot(43.8, 32.9))
 
+    def test_isp_extreme_highlights_stay_finite(self):
+        from physbooth._engine.camera_sensor import sensor_capture
+
+        # At this signal level both float32 finite-difference probes round
+        # to the same value. The ideal detector still has zero variance.
+        image = np.full((17, 25, 3), 1e6, dtype=np.float32)
+        cfg = dict(profile="oracle", handheld_blur=False, isp=dict(enabled=True))
+        with np.errstate(divide="raise", invalid="raise"):
+            out, _ = sensor_capture(image, settings=cfg, capture_state=self.state)
+        self.assertTrue(np.isfinite(out).all())
+        self.assertTrue((out > .99).all())
+
     def test_isp_variance_and_display_boundary(self):
         from physbooth._engine import camera_isp
         from physbooth._engine.camera_sensor import sensor_capture
