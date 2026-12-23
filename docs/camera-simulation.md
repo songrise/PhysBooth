@@ -227,8 +227,23 @@ central part of the full-frame image circle.
 
 MTF50 constrains sharpness but cannot recover a full 2D kernel, coma or
 color fringing. The generic zoom, 100 mm macro and phone retain the
-spatially invariant estimate. All lenses except Oracle use illustrative scattering
-wings. Mist adds a normalized scatter kernel at 1/8, 1/4, 1/2 or 1 strength.
+spatially invariant core estimate.
+
+Lateral chromatic aberration shifts red and blue radially relative to green
+before shading and sensor sampling. The Sony FE 24–70 mm F2.8 GM II uses
+[Lensfun poly3 data](https://github.com/lensfun/lensfun/blob/master/data/db/mil-sony.xml)
+(`optics.tca_source = "calibrated"`). Other non-ideal lenses borrow this
+profile (`"estimated"`). The simulation interpolates coefficients by
+full-frame equivalent focal length for the lens design format, holding
+the 24 and 70 mm endpoints outside that range. A crop body samples a
+smaller part of the same image circle. The Oracle lens bypasses both
+lateral color and lens scatter (`"ideal"`).
+
+Each non-ideal lens distributes its existing illustrative scatter fraction
+across three blur scales. The weights are 55%, 30% and 15% at standard
+deviations of 0.15%, 0.75% and 2.5% of frame width, respectively. These
+weights are shared estimates. Mist adds a separate normalized scatter
+kernel at 1/8, 1/4, 1/2 or 1 strength.
 White mist spreads more light into distant shadows than black mist.
 
 Cycles handles geometric defocus. The PSF acts on scene-linear light before

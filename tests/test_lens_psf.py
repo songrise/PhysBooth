@@ -97,13 +97,79 @@ class FieldTests(unittest.TestCase):
                                        np.sqrt(psf.field_variances(z, 16, 2.8)))
         self.assertGreater(crop["image_radius_px"], full["image_radius_px"])
 
+    def test_lens_color_profiles(self):
+        from physbooth import _lens_tca as tca
+        from physbooth._engine.camera_sensor import PROFILES
+        bodies = {"E": "sony_a7", None: "sony_a7", "G": "fuji_gfx100s_ii",
+                  "RF": "canon_r5", "integrated": "apple_iphone_11",
+                  "RX100": "sony_rx100_vii", "universal": "oracle"}
+        for name, spec in LENSES.items():
+            body = bodies[spec.mount]
+            cfg = Equipment(lens=name).resolve(body)["settings"]
+            for focal in spec.focal_mm:
+                opt = optics.parameters(cfg, dict(focal_length_mm=focal), 96)
+                self.assertEqual(opt["scatter_fraction"], spec.scatter)
+                if name == "oracle":
+                    self.assertEqual(opt["tca_source"], "ideal")
+                    self.assertIsNone(opt["tca_model"])
+                    continue
+                source = "calibrated" if name == "standard_24_70_f28" else "estimated"
+                self.assertEqual(opt["tca_source"], source)
+                self.assertEqual(opt["tca_reference"], "standard_24_70_f28")
+                sensor = PROFILES[body]
+                diagonal = math.hypot(sensor.sensor_width_mm, sensor.sensor_height_mm)
+                scale = 1 if spec.mount in ("E", "RF", None) else math.hypot(36, 24)/diagonal
+                self.assertAlmostEqual(opt["tca_reference_mm"], min(70., max(24., focal * scale)))
+                self.assertAlmostEqual(opt["tca_radius_px"], 12 * 96 / sensor.sensor_width_mm / scale)
+        # A crop body changes field coverage but doesn't change a mounted lens.
+        for lens, body in [("standard_24_70_f28", "sony_a6000"), ("rf_24_70_f28", "canon_r7")]:
+            cfg = Equipment(lens=lens).resolve(body)["settings"]
+            opt = optics.parameters(cfg, dict(focal_length_mm=28), 1920)
+            self.assertEqual(opt["tca_reference_mm"], 28)
+            self.assertGreater(opt["tca_radius_px"], 950)
+        # Check the displacement bound used by spot-meter padding.
+        for mm, _ in tca.ANCHORS:
+            model = tca.parameters(tca.REFERENCE, mm, tca.FULL_DIAGONAL, 1.)
+            u = np.linspace(0, tca.CORNER * 1.001, 101)
+            for a, b, c in model["tca_coefficients"]:
+                self.assertLess(np.max(np.abs(1 / (1 + a + u*(b+c*u)) - 1)), .001)
+
+    def test_lateral_color_registration(self):
+        cfg = Equipment(lens="standard_24_70_f28").resolve("sony_a7")["settings"]
+        opt = optics.parameters(cfg, dict(focal_length_mm=24), 1921)
+        # Absolute position encoded as radiance on a small crop near the corner.
+        ramp = np.broadcast_to(np.arange(1810., 1880.)[None, :, None], (72, 70, 3))
+        result = optics._lateral_color(ramp, opt, (1810, 30), 1281, False)
+        np.testing.assert_array_equal(result[..., 1], ramp[..., 1])
+        # Forward-project the sampled point with the independent 24 mm reference.
+        r = math.hypot(885, 574) / opt["tca_radius_px"]
+        for ch, (a, b, c) in [(0, (1.0006429, -.0005966, .0002524)),
+                              (2, (.99979815, .0004978, -.0001692))]:
+            u = r * (result[36, 35, ch] - 960) / 885
+            self.assertAlmostEqual(u * (a + u*(b+c*u)), r, places=10)
+        self.assertFalse(ramp.flags.writeable)
+
+    def test_multiscale_wings(self):
+        src = np.zeros((9, 1024, 3))
+        src[4, 512] = 1.
+        scattered = optics._lens_scatter(src, 1024, .01)
+        expected = src * .99
+        for radius, weight in ((.0015, .0055), (.0075, .003), (.025, .0015)):
+            expected += weight * optics._blur(src, 1024*radius)
+        np.testing.assert_allclose(scattered, expected, atol=1e-14)
+        np.testing.assert_allclose(scattered.sum((0, 1)), 1., atol=1e-12)
+        self.assertGreater(scattered[4, 513, 0], scattered[4, 536, 0])
+        self.assertGreater(scattered[4, 536, 0], 0.)
+
     def test_flux_and_tiles(self):
         cfg = Equipment(lens="prime_35_f18").resolve("sony_a7")["settings"]
         state = dict(f_stop=1.8, focal_length_mm=35, focal_length_pixels=11000,
                      optical_center_uv=[.41, .61], pixel_aspect_yx=1.2)
         opt = optics.parameters(cfg, state, 385)
         # Exercise multi-pass diffusion and strong field changes on a small grid.
-        opt.update(image_radius_px=189., scatter_fraction=0., corner_loss_ev=0.)
+        # Test reciprocity of the diffusion core in isolation. A radial
+        # coordinate warp is directional and has a non-unit Jacobian.
+        opt.update(image_radius_px=189., scatter_fraction=0., corner_loss_ev=0., tca_model=None)
         rng = np.random.default_rng(11)
         x, y = rng.random((2, 297, 385, 3))
         def blur(a):

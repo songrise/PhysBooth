@@ -72,9 +72,13 @@ from functools import lru_cache
 from math import log, log2, pi, sin
 from typing import NamedTuple
 
+from . import _lens_tca
+
 
 IDEAL_MODEL = "ideal_projection_v1"
 MODEL = "field_mtf50_v1"
+# Sigma as a fraction of frame width, then share of each lens's scatter budget.
+SCATTER_WINGS = ((.0015, .55), (.0075, .30), (.025, .15))
 HEIGHT_MM = 24.
 PITCH_MM = HEIGHT_MM / 5304
 DIFFRACTION_UM = 1.028 * .55 / 2.355  # Airy central FWHM to Gaussian sigma per f-stop
@@ -354,12 +358,12 @@ CALIBRATIONS = {
 def calibration_signature(profile):
     if profile == "oracle":
         return (IDEAL_MODEL,)
+    effects = (SCATTER_WINGS, _lens_tca.MODEL, _lens_tca.REFERENCE, _lens_tca.ANCHORS)
     if profile not in CALIBRATIONS:
-        return "gaussian_mixture_v1", DIFFRACTION_UM
+        return "gaussian_mixture_v1", DIFFRACTION_UM, effects
     table = CALIBRATIONS[profile]
-    # Keep prior signatures for 24 mm chart heights.
     data = (table.unit, table.radii, table.apertures, table.samples, table.directional_samples)
-    return MODEL, table.test_height_mm, table.pitch_mm, DIFFRACTION_UM, data
+    return MODEL, table.test_height_mm, table.pitch_mm, DIFFRACTION_UM, data, effects
 
 
 def fit_sample(unit, aperture, value, *, pitch_mm=PITCH_MM, height_mm=HEIGHT_MM):

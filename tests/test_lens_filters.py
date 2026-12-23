@@ -270,8 +270,8 @@ class OpticsTests(unittest.TestCase):
         self.assertLess(psf(5.6)["field_sigma_px"][-1], psf(2.8)["field_sigma_px"][-1])
         frames = []
         for kind in (None, "black_mist", "white_mist"):
-            # Check PSF energy in isolation from the radial transmission.
-            optics = dict(psf(4, kind), corner_loss_ev=0.)
+            # Isolate kernel energy from radial transmission and magnification.
+            optics = dict(psf(4, kind), corner_loss_ev=0., tca_model=None)
             frame = apply(src, optics)
             frames.append(frame)
             np.testing.assert_allclose(frame.sum((0, 1)), 100)

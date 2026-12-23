@@ -214,8 +214,8 @@ class SceneManager:
             border_max_y = min(1.0, (center_y + spot_radius_pixels) / res_y)
 
             if physical:
-                # Include the neighboring highlights needed by both scattering
-                # kernels, without tracing the full frame for a tiny spot.
+                # Pad for channel shifts, PSF and filters without tracing
+                # the full frame for a tiny spot.
                 from .camera_optics import scene_parameters, support_radius, apply
                 scale = self.scene.render.resolution_percentage / 100.
                 w, h = round(res_x * scale), round(res_y * scale)

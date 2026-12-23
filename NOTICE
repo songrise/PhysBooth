@@ -12,3 +12,11 @@ SMPL-X, Rokoko and third-party characters require their own installations
 and applicable permissions. Their code and weights are not bundled in the
 PhysBooth wheel. Scene manifests describe assets and do not grant rights
 to redistribute those assets.
+
+The ANCHORS data table in physbooth/_lens_tca.py is adapted from the
+Sony FE 24-70mm f/2.8 GM II entry by Lensfun database contributors.
+https://github.com/lensfun/lensfun/blob/master/data/db/mil-sony.xml
+Duplicate 24 and 70 mm entries were averaged. The table expresses
+radial scale offsets in parts per million. The table is distributed
+under Creative Commons Attribution-ShareAlike 3.0.
+https://creativecommons.org/licenses/by-sa/3.0/

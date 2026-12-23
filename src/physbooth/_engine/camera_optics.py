@@ -7,7 +7,7 @@ FWHM, with a separate wide-open aberration term and broad scattering wings.
 import math
 import numpy as np
 
-from physbooth import _lens_psf
+from physbooth import _lens_psf, _lens_tca
 from physbooth._lens_shading import CALIBRATIONS, MODEL
 from physbooth.optics import LENSES, check_filters
 from physbooth.profiling import span
@@ -51,6 +51,8 @@ def parameters(settings, state, width):
         aberration_um = psf["wide_open_sigma_um"] * (native / aperture) ** 2
         core_um = math.hypot(aberration_um, _lens_psf.DIFFRACTION_UM * aperture)
         radii, sigmas, source = (0.,), [core_um * px_mm / 1000], "estimated"
+    diagonal = _lens_tca.FULL_DIAGONAL if mount in ("RF", "E", None) else 2 * radius_mm
+    tca = _lens_tca.parameters(name, focal, diagonal, px_mm)
     shading = CALIBRATIONS[name]
     corner_ev = shading.loss_ev(focal, aperture)
     return dict(lens_profile=lens["profile"], model=psf["model"], **active,
@@ -61,7 +63,7 @@ def parameters(settings, state, width):
                 pixel_aspect_yx=state.get("pixel_aspect_yx", 1.),
                 frame_width=width, transmission=2. ** -active["nd_stops"], pixel_pitch_um=1000 / px_mm,
                 psf_source=source, field_radii=list(radii), field_sigma_px=sigmas,
-                core_sigma_px=sigmas[0], scatter_fraction=psf["scatter"])
+                core_sigma_px=sigmas[0], scatter_fraction=psf["scatter"], **tca)
 
 
 NEAR = .003
@@ -75,7 +77,13 @@ def support_radius(optics):
     count = 2 if optics["diffusion_filter"] else 1
     core = (_diffusion_steps(optics) if optics["model"] == _lens_psf.MODEL
             else 3 * math.ceil(optics["core_sigma_px"]))
-    return core + 3 * count * math.ceil(FAR * optics["frame_width"]) + 2
+    # Bound radial displacement plus the two outer cubic taps. The same
+    # sensor-space distance can span more rows with non-square pixels.
+    color = 0
+    if optics["tca_model"]:
+        radius = optics["tca_radius_px"] * _lens_tca.CORNER
+        color = 2 + math.ceil(.001 * radius / min(1., optics["pixel_aspect_yx"]))
+    return core + color + 3 * count * math.ceil(FAR * optics["frame_width"]) + 2
 
 
 def _blur(image, sigma):
@@ -126,18 +134,79 @@ def _scatter(image, scale, near, far):
     return out
 
 
-def _field_axes(shape, optics, origin, frame_height, bottom_up):
-    """Squared distances along each sensor axis in design-radius units."""
+def _offsets(shape, optics, origin, frame_height, bottom_up):
     h, w = shape[:2]
     frame_height = frame_height or h
     x, y = origin
     u, v = optics["optical_center_uv"]
     cx = u * optics["frame_width"]
     cy = (v if bottom_up else 1. - v) * frame_height
+    return np.arange(w) + x + .5 - cx, np.arange(h) + y + .5 - cy
+
+
+def _field_axes(shape, optics, origin, frame_height, bottom_up):
+    """Squared distances along each sensor axis in design-radius units."""
+    dx, dy = _offsets(shape, optics, origin, frame_height, bottom_up)
     radius = optics["image_radius_px"]
-    dx2 = ((np.arange(w) + x + .5 - cx) / radius) ** 2
-    dy2 = ((np.arange(h) + y + .5 - cy) * optics["pixel_aspect_yx"] / radius) ** 2
-    return dx2, dy2
+    return (dx / radius)**2, (dy * optics["pixel_aspect_yx"] / radius)**2
+
+
+def _cubic_taps(position, size):
+    """Catmull-Rom at subpixel positions with replicated border samples."""
+    p = np.clip(position, 0., size - 1)
+    i = np.floor(p).astype(np.intp)
+    q = p - i
+    return ((np.maximum(i-1, 0), -.5*q*(1-q)**2),
+            (i, 1 + q*q*(1.5*q - 2.5)),
+            (np.minimum(i+1, size-1), q*(.5 + q*(2-1.5*q))),
+            (np.minimum(i+2, size-1), -.5*q*q*(1-q)))
+
+
+def _lateral_color(image, optics, origin, frame_height, bottom_up):
+    """Sample red and blue through the inverse of the radial magnification.
+
+    Work in strips and absolute sensor coordinates. Beyond the design circle
+    (e.g. a shifted lens), hold displacement at the last supported radius.
+    """
+    h, w = image.shape[:2]
+    aspect = optics["pixel_aspect_yx"]
+    radius = optics["tca_radius_px"]
+    dx, dy = _offsets(image.shape, optics, origin, frame_height, bottom_up)
+    out = image.copy()
+    for top in range(0, h, 64):
+        rows = slice(top, top + 64)
+        y = dy[rows, None]
+        r = np.sqrt(dx**2 + (y * aspect)**2) / radius
+        bounded = np.minimum(r, _lens_tca.CORNER)
+        attenuation = _lens_tca.CORNER / np.maximum(r, _lens_tca.CORNER)
+        for ch, (a, b, c) in zip((0, 2), optics["tca_coefficients"]):
+            # Invert r_out = r_in * (1 + a + b*r_in + c*r_in²).
+            # Fractional shifts are < 0.001, so fixed-point iteration is fast.
+            u = bounded
+            for _ in range(3):
+                scale = 1 / (1 + a + u*(b + c*u))
+                u = bounded * scale
+            delta = (scale - 1) * attenuation
+            xs = _cubic_taps(np.arange(w) + dx*delta, w)
+            ys = _cubic_taps(np.arange(top, top+len(y))[:, None] + y*delta, h)
+            channel = out[rows, :, ch]
+            channel.fill(0.)
+            for iy, wy in ys:
+                for ix, wx in xs:
+                    channel += image[iy, ix, ch] * (wy*wx)
+            # Avoid cubic undershoot at saturated edges.
+            np.maximum(channel, 0., out=channel)
+    return out
+
+
+def _lens_scatter(image, width, fraction):
+    """Redistribute the existing lens budget over three normalized wings."""
+    if not fraction:
+        return image
+    out = image * (1. - fraction)
+    for radius, weight in _lens_psf.SCATTER_WINGS:
+        out += (fraction * weight) * _blur(image, width * radius)
+    return out
 
 
 def _diffusion_steps(optics):
@@ -209,6 +278,10 @@ def apply(rgb, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
     rgb = np.asarray(rgb)
     if rgb.dtype not in (np.float32, np.float64):
         rgb = rgb.astype(np.float32)
+    # Register incoming light first. Falloff is measured at the receiving
+    # photosite and must stay aligned with the ISP's shading correction.
+    if optics["tca_model"]:
+        rgb = _lateral_color(rgb, optics, origin, frame_height, bottom_up)
     if optics["corner_loss_ev"]:
         shaded = np.empty_like(rgb)
         for rows, ev in shading_strips(rgb.shape, optics, origin=origin,
@@ -223,7 +296,7 @@ def apply(rgb, optics, *, origin=(0, 0), frame_height=None, bottom_up=False):
             out = _field_core(rgb, optics, origin, frame_height, bottom_up)
         else:
             out = _blur(rgb, optics["core_sigma_px"])
-        out = _scatter(out, optics["frame_width"], 0., optics["scatter_fraction"])
+        out = _lens_scatter(out, optics["frame_width"], optics["scatter_fraction"])
     mist = optics["diffusion_filter"]
     if mist:
         # Artistic strengths, not measured transfer curves of commercial filters.
