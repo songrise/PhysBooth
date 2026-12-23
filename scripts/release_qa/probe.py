@@ -21,6 +21,7 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 from physbooth import worker
+from physbooth._engine.lighting_devices import DEVICE_ID
 from physbooth._engine.camera_meter_target import _ray
 
 dest = Path.cwd().parent
@@ -67,7 +68,7 @@ def check(session):
             if (
                 obj.type != "MESH"
                 or obj.hide_render
-                or obj.get("a3pose_lighting_device_id")
+                or obj.get(DEVICE_ID)
             ):
                 continue
             v = obj.evaluated_get(g)

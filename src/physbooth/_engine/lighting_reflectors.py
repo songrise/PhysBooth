@@ -9,18 +9,18 @@ import math
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
-ACTIVE_KEY = "a3pose_scene_state_collection"
-from .step_visibility import INACTIVE_KEY, hide_inactive_object, restore_object_visibility
-from physbooth._engine.lighting_devices import identifier, find_device, register_device, set_enabled
 
-REFLECTOR_ID_PROPERTY = "a3pose_light_reflector_id"
-_FRAME = "a3pose_reflector_frame"
-_ENABLED = "a3pose_reflector_enabled"
-_TINT = "a3pose_reflector_tint"
-_ROUGHNESS = "a3pose_reflector_roughness"
-_YAW = "a3pose_reflector_yaw"
-_PITCH = "a3pose_reflector_pitch"
-_ROLL = "a3pose_reflector_roll"
+from .step_visibility import INACTIVE_KEY, hide_inactive_object, restore_object_visibility
+from physbooth._engine.lighting_devices import ACTIVE_KEY, identifier, find_device, register_device, set_enabled
+
+REFLECTOR_ID_PROPERTY = "pb_light_reflector_id"
+_FRAME = "pb_reflector_frame"
+_ENABLED = "pb_reflector_enabled"
+_TINT = "pb_reflector_tint"
+_ROUGHNESS = "pb_reflector_roughness"
+_YAW = "pb_reflector_yaw"
+_PITCH = "pb_reflector_pitch"
+_ROLL = "pb_reflector_roll"
 # Linear RGB reflectance / metallic response; no emission or gain multiplier.
 _FINISHES = {"white": ((.8, .8, .8, 1), 0.0, .8),
              "silver": ((.95, .95, .95, 1), 1.0, .3),
@@ -101,7 +101,7 @@ def _material(obj, tint, roughness):
         obj.data = obj.data.copy()
     material = obj.data.materials[0] if obj.data.materials else None
     if material is None:
-        material = bpy.data.materials.new("A3PoseReflector")
+        material = bpy.data.materials.new("PhysBoothReflector")
     elif material.users > 1:
         material = material.copy()
     material.use_nodes = True
@@ -179,11 +179,11 @@ def set_light_reflector(collection_name, reflector_id, *, frame_resolver, width=
     # Changing only finish retains the existing explicitly adjustable roughness.
     selected_roughness = values.get("roughness", float(obj[_ROUGHNESS]) if obj is not None else _FINISHES[selected_tint][2])
     if obj is None:
-        mesh = bpy.data.meshes.new(f"a3pose_reflector_{identifier}_mesh")
+        mesh = bpy.data.meshes.new(f"PhysBooth_reflector_{identifier}_mesh")
         mesh.from_pydata([(x,y,z) for z in (-.5,.5) for y in (-.5,.5) for x in (-.5,.5)], [],
                          [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)])
         mesh.update()
-        obj = bpy.data.objects.new(f"a3pose_reflector_{identifier}_{collection_name}", mesh)
+        obj = bpy.data.objects.new(f"PhysBooth_reflector_{identifier}_{collection_name}", mesh)
         collection.objects.link(obj)
         register_device(collection, obj, identifier, "reflector")
         obj[REFLECTOR_ID_PROPERTY] = identifier

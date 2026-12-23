@@ -7,6 +7,8 @@ import re
 from physbooth.optics import (PHONE_LENS, RX_LENS, RX_STOPS, aperture_at, linked_limits,
                               normalize_rx_limits, phone_equivalent_mm, rx_equivalent_mm)
 
+AUTO_FOCUS_KEY = "pb_auto_focus_enabled"
+
 # Nominal one-third-stop selections for the manual camera action.
 MANUAL_ISO_VALUES = (100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800)
 DEFAULT_SHUTTER_SPEEDS = ('1/8000','1/4000','1/2000','1/1000','1/500','1/250',

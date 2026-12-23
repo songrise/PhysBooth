@@ -6,6 +6,7 @@ from pathlib import Path
 import json
 import re
 
+from ._legacy import ORIGINAL_EQUIPMENT
 from .tasks import config
 from . import white_balance
 from .protocol import number
@@ -132,7 +133,7 @@ class Equipment:
 
     @classmethod
     def parse(cls, value):
-        if value is None or (isinstance(value, str) and value == "a3pose_original"):
+        if value is None or (isinstance(value, str) and value == ORIGINAL_EQUIPMENT):
             kit = cls()
             kit.unrestricted = True
             return kit

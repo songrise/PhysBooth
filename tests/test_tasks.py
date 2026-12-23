@@ -30,6 +30,11 @@ def context(task, kit="portrait", obs="photographic", deployed=None):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_original_equipment_alias(self):
+        legacy = Equipment.parse("a3pose_original")
+        self.assertTrue(legacy.unrestricted)
+        self.assertEqual(legacy.resolve("sony_a7"), Equipment.parse(None).resolve("sony_a7"))
+
     def test_every_action_has_a_policy(self):
         self.assertEqual(set(REQUIRES), ACTIONS)
         for name in PRESETS:

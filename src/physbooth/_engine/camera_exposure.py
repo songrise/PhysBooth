@@ -12,9 +12,8 @@ import json
 import math
 from pathlib import Path
 
-STATE_KEY = "a3pose_physical_exposure_v2"
-LOCK_KEY = "a3pose_ae_lock_enabled"
-SETTINGS_KEY = "a3pose_camera_capture_v1"
+STATE_KEY = "pb_physical_exposure_v2"
+LOCK_KEY = "pb_ae_lock_enabled"
 REFERENCE_F_STOP = 4.0
 REFERENCE_SECONDS = .001
 METER_CALIBRATION = 3.0

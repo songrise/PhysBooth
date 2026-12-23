@@ -7,7 +7,7 @@ from . import (
     camera_flash as flash,
     camera_exposure_motion as motion,
 )
-from .camera_controls import shutter_seconds, validate_focal
+from .camera_controls import AUTO_FOCUS_KEY, shutter_seconds, validate_focal
 from .lighting_devices import DEVICE_ID, DEVICE_KIND, ENABLED, enumerate_devices
 from ..errors import RequestError
 from ..permissions import schemas, prepare_action, preset_ids, joint_field
@@ -198,7 +198,7 @@ class TaskRuntime:
             "camera.position": tuple(cam.location),
             "camera.orientation": tuple(cam.matrix_basis.to_quaternion()),
             "camera.focus": (
-                bool(c.get("a3pose_auto_focus_enabled", True)),
+                bool(c.get(AUTO_FOCUS_KEY, True)),
                 float(c.dof.focus_distance),
             ),
             "camera.focal_length": float(c.lens),
@@ -245,7 +245,7 @@ class TaskRuntime:
             if kind == "emitter":
                 lamp = obj.data
                 power = float(lamp.energy)
-                temp = obj.get("a3pose_light_temperature")
+                temp = obj.get("pb_light_temperature")
                 size = (
                     (lamp.size, lamp.size_y if lamp.shape == "RECTANGLE" else lamp.size)
                     if lamp.type == "AREA"
@@ -274,8 +274,8 @@ class TaskRuntime:
                         f"Resulting emitter {key} exceeds equipment limits"
                     )
             else:
-                tint = obj.get("a3pose_reflector_tint")
-                store("modifiers", (scale, tint, obj.get("a3pose_reflector_roughness")))
+                tint = obj.get("pb_reflector_tint")
+                store("modifiers", (scale, tint, obj.get("pb_reflector_roughness")))
                 if d and (
                     kind != d["type"]
                     or not _same((scale[0], scale[2]), tuple(d["size_m"]))

@@ -3,6 +3,7 @@
 from ..action_registry import ACTION_REGISTRY
 from . import camera_exposure as exposure, camera_exposure_motion as motion, camera_flash as flash
 from .camera_meter_target import TARGET_ID
+from .camera_controls import AUTO_FOCUS_KEY
 
 SETTING_ACTIONS = frozenset(
     a.name for a in ACTION_REGISTRY if a.transaction == "camera_settings"
@@ -41,7 +42,7 @@ class CameraState:
         self.scene_props = {key: scene.get(key) for key in (exposure.STATE_KEY, exposure.LOCK_KEY)}
         self.data_props = {key: data.get(key) for key in (
             exposure.STATE_KEY, flash.STATE_KEY, motion.STATE_KEY,
-            "a3pose_auto_focus_enabled", "pb_focus_limited",
+            AUTO_FOCUS_KEY, "pb_focus_limited",
         )}
         self.exposure = scene.view_settings.exposure
         self.pose = dict(location=tuple(camera.location), rotation_euler=tuple(camera.rotation_euler))

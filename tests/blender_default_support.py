@@ -81,6 +81,9 @@ class DefaultSupportTests(unittest.TestCase):
         self.assertFalse(camera.last_movement["movement_limited"])
         camera.location = start
         proxy["a3pose_collision_only"] = True
+        proxy["pb_collision_only"] = False
+        self.assertEqual(role(proxy, []), "nonphysical")
+        proxy["pb_collision_only"] = True
         camera.truck(1, physical=True)
         self.assertAlmostEqual(camera.last_movement["actual_distance_m"], 0.7, places=5)
         camera.location = start

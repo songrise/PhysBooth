@@ -2,12 +2,12 @@
 import math
 import re
 import bpy
-ACTIVE_KEY = "a3pose_scene_state_collection"
 from .step_visibility import INACTIVE_KEY, restore_object_visibility, hide_inactive_object
 
-DEVICE_ID = 'a3pose_lighting_device_id'
-DEVICE_KIND = 'a3pose_lighting_device_kind'
-ENABLED = 'a3pose_lighting_device_enabled'
+ACTIVE_KEY = "pb_owner"
+DEVICE_ID = 'pb_lighting_device_id'
+DEVICE_KIND = 'pb_lighting_device_kind'
+ENABLED = 'pb_lighting_device_enabled'
 KINDS = {'emitter', 'reflector', 'black_flag'}
 CONTRACT = 'independent_devices_v1'
 

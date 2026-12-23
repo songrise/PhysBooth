@@ -1,5 +1,7 @@
 """Capture-time camera readout; pure Python, with no rendering or scene writes."""
 from copy import deepcopy
+from .._legacy import read_property
+from .camera_controls import AUTO_FOCUS_KEY
 from physbooth.optics import PHONE_LENS, RX_LENS, phone_equivalent_mm, rx_equivalent_mm
 import math
 
@@ -140,7 +142,7 @@ def capture_camera_readout(scene, metadata):
     result['dof_enabled'] = enabled if type(enabled) is bool else None
     # Match the live API's enabled-by-default focus controller. DOF simulation
     # is independent of whether the photographer tracks the human or focuses manually.
-    autofocus = data.get('a3pose_auto_focus_enabled', True) if hasattr(data, 'get') else True
+    autofocus = read_property(data, AUTO_FOCUS_KEY, True) if hasattr(data, 'get') else True
     result['schema_version'] = 3
     result['focus_mode'] = 'AF-C' if autofocus else 'MF'
     if hasattr(data, 'get') and data.get('pb_focus_limited', False):

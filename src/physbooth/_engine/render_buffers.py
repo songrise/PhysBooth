@@ -53,7 +53,7 @@ class RenderBuffers:
     def display(self, width, height):
         image = self.images.get("display")
         if image is None:
-            image = bpy.data.images.new("A3PoseSensorCapture", width=width, height=height,
+            image = bpy.data.images.new("PhysBoothSensorCapture", width=width, height=height,
                                         alpha=True, float_buffer=True)
             self.images["display"] = image
             image.alpha_mode = "PREMUL"

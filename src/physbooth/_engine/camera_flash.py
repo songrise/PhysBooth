@@ -14,7 +14,7 @@ import uuid
 from .camera_controls import _positive, flash_settings, level_fraction
 from .render_state import TIMELINE, RenderStateGuard
 
-STATE_KEY = 'a3pose_camera_flash_v1'
+STATE_KEY = 'pb_camera_flash_v1'
 REFERENCE_POWER_W = 200.0
 
 
@@ -102,7 +102,7 @@ def _rig(scene, profile, buffers):
     from physbooth._engine.lighting_tools import _kelvin_to_rgb
 
     view_layer = scene.view_layers[0]
-    group = view_layer.lightgroups.add(name='_A3PoseFlash_'+uuid.uuid4().hex[:12])
+    group = view_layer.lightgroups.add(name='_PhysBoothFlash_'+uuid.uuid4().hex[:12])
     data = obj = None
     try:
         data = bpy.data.lights.new(group.name, 'AREA')

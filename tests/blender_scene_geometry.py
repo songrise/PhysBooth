@@ -151,6 +151,10 @@ class GeometryTests(unittest.TestCase):
         self.assertFalse(self.placements())
         self.assertAlmostEqual(self.travel(), 3, places=5)
 
+        # A new asset declaration must take precedence over the old marker.
+        self.cube["pb_physical_role"] = "solid"
+        self.assertEqual(len(self.placements()), 1)
+
     def test_collection_paths_and_roles(self):
         hidden = bpy.data.collections.new("Hidden parent")
         self.scene.collection.children.link(hidden)

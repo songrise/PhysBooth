@@ -12,7 +12,7 @@ import math
 import time
 import uuid
 
-STATE_KEY = 'a3pose_exposure_motion_v1'
+STATE_KEY = 'pb_exposure_motion_v1'
 DELTA_KEYS = ('zoom_delta_mm', 'pan_delta_deg', 'tilt_delta_deg', 'roll_delta_deg')
 _BACKEND = 'cycles_native'
 _BACKEND_EXPLICIT = False
@@ -264,7 +264,7 @@ def temporary_camera(scene, request):
     try:
         data = source.data.copy()
         data.animation_data_clear()
-        proxy = bpy.data.objects.new('_A3PoseExposure_'+uuid.uuid4().hex[:12], data)
+        proxy = bpy.data.objects.new('_PhysBoothExposure_'+uuid.uuid4().hex[:12], data)
         session.camera = proxy
         scene.collection.objects.link(proxy)
         proxy.rotation_mode = 'QUATERNION'

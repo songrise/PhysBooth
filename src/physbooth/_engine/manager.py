@@ -9,8 +9,11 @@ import bpy
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
-from . import camera_exposure, studio
+from .._legacy import import_properties, read_property
+from . import camera_exposure, camera_exposure_motion, camera_flash, studio
+from .lighting_devices import ACTIVE_KEY
 from .actor import Actor
+from .camera_controls import AUTO_FOCUS_KEY
 from .scene_geometry import SceneGeometry
 from .utils.collision_solver import _RoomBoundary
 from .camera_capture import configure_current_scene
@@ -66,9 +69,18 @@ def load_scene(config):
     # A room envelope can be exactly coplanar with the real floor. Keep it
     # out of viewport rays. Body and camera collision use its world bounds.
     for obj in scene.objects:
-        if obj.hide_render and obj.get("a3pose_collision_only") and "a3pose_room_boundary_v1" in obj:
+        if (
+            obj.hide_render and read_property(obj, "pb_collision_only")
+            and read_property(obj, "pb_room_boundary_v1") is not None
+        ):
             obj.hide_viewport = True
     scene.camera = cam
+    if config.get("scene_file"):
+        import_properties(scene, (camera_exposure.STATE_KEY, camera_exposure.LOCK_KEY))
+        import_properties(cam.data, (
+            camera_exposure.STATE_KEY, camera_exposure_motion.STATE_KEY,
+            camera_flash.STATE_KEY, AUTO_FOCUS_KEY,
+        ))
     if "default_support_xyz" in config:
         # Apply only to this session's private copy. Actor validates live geometry.
         cam["pb_default_support_xyz"] = config["default_support_xyz"]
@@ -93,15 +105,14 @@ def load_scene(config):
                 node.mute = True
     owner = bpy.data.collections.new("PhysBooth Controls")
     scene.collection.children.link(owner)
-    scene["pb_owner"] = owner.name
-    scene["a3pose_scene_state_collection"] = owner.name
+    scene[ACTIVE_KEY] = owner.name
     return scene
 
 
 class Manager:
     def __init__(self, config, *, fresh):
         scene = load_scene(config) if fresh else bpy.context.scene
-        self._current_collection_name = scene["pb_owner"]
+        self._current_collection_name = scene[ACTIVE_KEY]
         self.scene_manager = SceneManager(scene)
         self.camera_wrapper = self.scene_manager.camera
         self._lens = scene_capture_settings(scene)["lens"]
@@ -322,7 +333,7 @@ class Manager:
             apply=True,
         )
 
-        self._light_manager._get_collection()["a3pose_lighting_anchor"] = str(body_part)
+        self._light_manager._get_collection()["pb_lighting_anchor"] = str(body_part)
         preset_name = preset if isinstance(preset, str) else "custom"
 
         return {

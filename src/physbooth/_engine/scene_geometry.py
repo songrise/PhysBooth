@@ -7,6 +7,7 @@ from weakref import WeakSet
 import bpy
 from mathutils import Vector
 
+from .._legacy import read_property
 from .collision_index import CollisionIndex, MeshCache
 from .mesh_sweep import _triangles
 from .scene_visibility import camera_surface_kind
@@ -24,8 +25,8 @@ def role(obj, rules):
     """Resolve a source role before testing its particular collection path."""
     if obj.type != "MESH" or _excluded(obj, rules):
         return "nonphysical"
-    value = obj.get("pb_physical_role", obj.get("a3pose_physical_role", "solid"))
-    if obj.get("a3pose_collision_only"):
+    value = read_property(obj, "pb_physical_role", "solid")
+    if read_property(obj, "pb_collision_only"):
         value = "collision_only"
     includes = []
     for rule in rules:
@@ -260,7 +261,7 @@ class SceneGeometry:
     def room_proxies(self):
         return (
             obj for obj in self.scene.objects
-            if "a3pose_room_boundary_v1" in obj and role(obj, self.rules) == "collision_only"
+            if read_property(obj, "pb_room_boundary_v1") is not None and role(obj, self.rules) == "collision_only"
         )
 
     def _placements(self, graph, bounds, *, support, blockers=False, camera=False):
@@ -309,7 +310,7 @@ class SceneGeometry:
                 else:
                     kinds[source] = role(source, self.rules)
             kind = kinds[source]
-            if kind == "nonphysical" or "a3pose_room_boundary_v1" in source:
+            if kind == "nonphysical" or read_property(source, "pb_room_boundary_v1") is not None:
                 continue
             if kind == "collision_only":
                 if support:

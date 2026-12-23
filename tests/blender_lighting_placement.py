@@ -144,7 +144,7 @@ class PlacementTests(unittest.TestCase):
         self.m.scene_manager.scene.collection.objects.link(copy)
         self.assertAlmostEqual(self.light()["actual_distance_m"], 1.3599, places=4)
         copy.hide_render = True
-        obj["a3pose_room_boundary_v1"] = json.dumps(
+        obj["pb_room_boundary_v1"] = json.dumps(
             dict(
                 room_lower=[-3, -1.2, 0],
                 room_upper=[3, 4, 3],

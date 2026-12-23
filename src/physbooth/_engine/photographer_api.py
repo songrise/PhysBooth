@@ -12,6 +12,7 @@ import bpy
 from mathutils import Quaternion, Vector
 from physbooth._engine.lighting_limits import DEFAULT_LIGHT_ENERGY_W, clamp_light_energy
 from physbooth._engine.execution_contract import validate_spot_metering
+from .camera_controls import AUTO_FOCUS_KEY
 
 _BODY_PART_MAP: dict[str, str] = {
     "full_body": "mesh_centroid",  # geometric centroid of the whole mesh
@@ -67,7 +68,7 @@ class PhotographerAPI:
         """
         camera_data = self.composed_manager.camera_wrapper.camera_data
         self._use_auto_focus = bool(camera_data.get(
-            "a3pose_auto_focus_enabled", self._use_auto_focus
+            AUTO_FOCUS_KEY, self._use_auto_focus
         ))
         if self._use_auto_focus:
             self.composed_manager.camera_focus_on_human(apply=True)
@@ -865,7 +866,7 @@ class PhotographerAPI:
         """
         self._use_auto_focus = bool(enabled)
         self.composed_manager.camera_wrapper.camera_data[
-            "a3pose_auto_focus_enabled"
+            AUTO_FOCUS_KEY
         ] = self._use_auto_focus
         return {
             "auto_focus": self._use_auto_focus,

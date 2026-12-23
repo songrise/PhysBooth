@@ -3,7 +3,6 @@
 
 from ..pose import MIXAMO_BONES
 
-AUTHORED_HIDE_RENDER = "a3pose_actor_authored_hide_render_v1"
 GENESIS9_BONES = frozenset(
     {
         "hip",

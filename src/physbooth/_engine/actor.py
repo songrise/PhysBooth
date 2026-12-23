@@ -14,6 +14,7 @@ from ..catalog import SceneError
 from ..protocol import number
 from ..pose import BODY
 from .rig_profiles import MIXAMO_BONES, rig_components, rig_kind
+from .lighting_devices import DEVICE_ID
 from .scene_geometry import SceneGeometry
 from .studio import mannequin
 
@@ -245,7 +246,7 @@ class Actor:
                 obj.type != "MESH"
                 or (obj.hide_render and rig is None)
                 or obj.get("pb_prop")
-                or obj.get("a3pose_lighting_device_id")
+                or obj.get(DEVICE_ID)
             ):
                 continue
             ev = obj.evaluated_get(graph)

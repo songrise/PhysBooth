@@ -137,7 +137,7 @@ class Capture(unittest.TestCase):
 
         self.assertFalse(check())
         self.assertFalse(
-            check(authored_lights=[["_A3PoseFlash_0123456789ab", 0, False]])
+            check(authored_lights=[["_PhysBoothFlash_0123456789ab", 0, False]])
         )
         for changes in (
             dict(lens=36),
@@ -147,7 +147,7 @@ class Capture(unittest.TestCase):
             dict(focus=4),
             dict(yaw=0.5),
             dict(authored_lights=[["lamp", 0, False]]),
-            dict(authored_lights=[["_A3PoseFlash_0123456789ab", 1, False]]),
+            dict(authored_lights=[["_PhysBoothFlash_0123456789ab", 1, False]]),
         ):
             self.assertTrue(check(**changes), changes)
         self.assertEqual(check(feet=[[], []])[0][0], "P2")

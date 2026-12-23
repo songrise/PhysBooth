@@ -9,14 +9,14 @@ import math
 
 import bpy
 from mathutils import Vector
-ACTIVE_KEY = "a3pose_scene_state_collection"
+
 from .step_visibility import INACTIVE_KEY, hide_inactive_object, restore_object_visibility
 
-from physbooth._engine.lighting_devices import identifier, find_device, register_device, set_enabled
+from physbooth._engine.lighting_devices import ACTIVE_KEY, identifier, find_device, register_device, set_enabled
 
-OCCLUDER_ID_PROPERTY = "a3pose_light_occluder_id"
-_MATERIAL_PROPERTY = "a3pose_light_occluder_material"
-_ENABLED_PROPERTY = "a3pose_light_occluder_enabled"
+OCCLUDER_ID_PROPERTY = "pb_light_occluder_id"
+_MATERIAL_PROPERTY = "pb_light_occluder_material"
+_ENABLED_PROPERTY = "pb_light_occluder_enabled"
 
 
 def _vector3(value, field):
@@ -56,7 +56,7 @@ def _black_material():
     for material in bpy.data.materials:
         if material.get(_MATERIAL_PROPERTY):
             return material
-    material = bpy.data.materials.new("A3PoseNegativeFillBlack")
+    material = bpy.data.materials.new("PhysBoothNegativeFillBlack")
     material[_MATERIAL_PROPERTY] = True
     material.use_nodes = True
     material.diffuse_color = (0, 0, 0, 1)
@@ -114,14 +114,14 @@ def set_light_occluder(collection_name, occluder_id, position=None, width=None,
     height = _positive(height, "height") if height is not None else None
     if obj is None:
         # Unit box: X=width, Y=thickness, Z=height. No context-sensitive operators.
-        mesh = bpy.data.meshes.new(f"a3pose_occluder_{identifier}_mesh")
+        mesh = bpy.data.meshes.new(f"PhysBooth_occluder_{identifier}_mesh")
         mesh.from_pydata([(x, y, z) for z in (-.5, .5) for y in (-.5, .5)
                           for x in (-.5, .5)], [],
                          [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4),
                           (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)])
         mesh.update()
         mesh.materials.append(_black_material())
-        obj = bpy.data.objects.new(f"a3pose_occluder_{identifier}_{collection_name}", mesh)
+        obj = bpy.data.objects.new(f"PhysBooth_occluder_{identifier}_{collection_name}", mesh)
         collection.objects.link(obj)
         register_device(collection, obj, identifier, "black_flag")
         obj[OCCLUDER_ID_PROPERTY] = identifier

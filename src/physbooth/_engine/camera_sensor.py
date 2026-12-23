@@ -34,6 +34,7 @@ https://downloads.canon.com/nw/camera/products/eos/product-1/pdfs/EOSR5_specific
 https://cam.start.canon/en/C005/manual/html/UG-10_Reference_0100.html
 """
 from physbooth.profiling import span as _timed
+from .._legacy import read_property
 from dataclasses import asdict, dataclass
 import math
 import json
@@ -209,13 +210,16 @@ def capture_settings(value=None):
     return result
 
 
+SETTINGS_KEY = "pb_camera_capture_v1"
+
+
 def scene_capture_settings(scene):
     """One configuration decision shared by capture and physical controls.
 
     Missing fields use current defaults, including physical exposure and ISP.
     Legacy exposure and the RGB approximation require explicit saved choices.
     """
-    raw = scene.get("a3pose_camera_capture_v1")
+    raw = read_property(scene, SETTINGS_KEY)
     if raw is None:
         return capture_settings()
     saved = json.loads(raw)

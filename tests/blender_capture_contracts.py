@@ -35,15 +35,19 @@ class ActionBindingTests(unittest.TestCase):
     def test_worker_handlers(self):
         from physbooth._engine.actor import Actor
         from physbooth._engine.photographer_api import PhotographerAPI
+        from physbooth._engine.pose_presets import apply_preset
         from physbooth.protocol import action_schemas
 
-        # Mirror the two worker dispatch routes without invoking a render.
+        # Mirror Session.action without invoking a render.
         for name, schema in action_schemas().items():
             with self.subTest(action=name):
-                owner = Actor if name == "set_pose" else PhotographerAPI
-                signature = inspect.signature(getattr(owner, name))
+                if name in ("apply_pose_preset", "set_props"):
+                    handler, args = apply_preset, (None, None)
+                else:
+                    owner = Actor if name == "set_pose" else PhotographerAPI
+                    handler, args = getattr(owner, name), (None,)
                 for fields in (schema["required"], schema["properties"]):
-                    signature.bind(None, **dict.fromkeys(fields))
+                    inspect.signature(handler).bind(*args, **dict.fromkeys(fields))
 
 
 class SceneChecks(unittest.TestCase):

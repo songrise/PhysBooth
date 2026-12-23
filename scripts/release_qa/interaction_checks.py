@@ -86,7 +86,7 @@ def check_frames(job, rec, actual, issue):
             [
                 a
                 for a in row["authored_lights"]
-                if not (a[1] == 0 and re.fullmatch(r"_A3PoseFlash_[0-9a-f]{12}", a[0]))
+                if not (a[1] == 0 and re.fullmatch(r"_PhysBoothFlash_[0-9a-f]{12}", a[0]))
             ]
             == ref["authored_lights"],
             "Authored light changed",

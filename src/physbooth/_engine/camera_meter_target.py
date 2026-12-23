@@ -7,7 +7,9 @@ from copy import deepcopy
 import math
 import uuid
 
-TARGET_ID = 'a3pose_meter_target_id_v1'
+from .._legacy import read_property
+
+TARGET_ID = 'pb_meter_target_id_v1'
 
 
 def validate_reference(value):
@@ -39,13 +41,13 @@ def _view(scene):
 
 
 def _identity(obj, *, create=False):
-    component = obj.get('a3pose_actor_component_v1')
+    component = read_property(obj, 'pb_actor_component_v1')
     if component:
-        return dict(component=str(component), realization=str(obj.get('a3pose_actor_realization_v1', '')))
+        return dict(component=str(component), realization=str(read_property(obj, 'pb_actor_realization_v1', '')))
     if obj.get('static', False):
         return dict(static_name=obj.name_full, data_name=getattr(obj.data, 'name_full', None),
                     library=obj.library.filepath if obj.library else None)
-    tag = obj.get(TARGET_ID)
+    tag = read_property(obj, TARGET_ID)
     if not tag and create and obj.library is None:
         tag = uuid.uuid4().hex
         obj[TARGET_ID] = tag

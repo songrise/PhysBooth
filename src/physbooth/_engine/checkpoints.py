@@ -53,7 +53,7 @@ def _device(obj):
     fields = ("location", "scale", "rotation_quaternion" if obj.rotation_mode == "QUATERNION"
               else "rotation_euler")
     transform = {key: tuple(getattr(obj, key)) for key in fields}
-    props = _props(obj, (key for key in obj.keys() if key.startswith("a3pose_")))
+    props = _props(obj, (key for key in obj.keys() if key.startswith("pb_")))
     lamp = {}
     if obj[DEVICE_KIND] == "emitter":
         data = obj.data

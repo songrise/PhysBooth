@@ -4,12 +4,13 @@ import os
 from pathlib import Path
 import sys
 import unittest
+import tempfile
 
 import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from physbooth._engine.manager import Manager
+from physbooth._engine.manager import Manager, load_scene
 from physbooth._engine.photographer_api import PhotographerAPI
 
 
@@ -27,6 +28,24 @@ class AutofocusTests(unittest.TestCase):
         self.target = bpy.context.scene.objects["Slate"]
         self.dof.focus_object = self.target
         bpy.context.view_layer.update()
+
+    def test_legacy_camera_settings_on_private_load(self):
+        data = self.cam.data
+        data.pop("pb_auto_focus_enabled", None)
+        data["a3pose_auto_focus_enabled"] = False
+        data["a3pose_camera_flash_v1"] = "old"
+        data["pb_camera_flash_v1"] = "current"
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "old.blend")
+            bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+            scene = load_scene(dict(
+                scene_file=path, scene_origin=folder, scene_id="test",
+                camera_name="MainCamera", equipment={"settings": {}}, seed=0, width=160,
+            ))
+            self.assertFalse(scene.camera.data["pb_auto_focus_enabled"])
+            self.assertEqual(scene.camera.data["pb_camera_flash_v1"], "current")
+            self.assertNotIn("a3pose_scene_state_collection", scene)
+            self.assertIn("pb_owner", scene)
 
     def test_subject_acquisition_and_manual_lock(self):
         head = self.manager.actor.anchors()["head"]["position"]
@@ -78,7 +97,7 @@ class AutofocusTests(unittest.TestCase):
         self.assertTrue(self.api.focus_uv(uv)["applied"])
         self.assertIsNone(self.dof.focus_object)
         self.assertAlmostEqual(self.dof.focus_distance, 1.5, places=5)
-        self.assertFalse(self.cam.data["a3pose_auto_focus_enabled"])
+        self.assertFalse(self.cam.data["pb_auto_focus_enabled"])
         self.assertEqual(read_state(scene), before)
 
     def test_miss_preserves_mode_distance_and_focus_object(self):
@@ -88,7 +107,7 @@ class AutofocusTests(unittest.TestCase):
             self.api.set_auto_focus(enabled)
             self.assertEqual(self.api.focus_uv((.5, .5)),
                              {"applied": False, "reason": "target_unavailable"})
-            self.assertEqual(self.cam.data["a3pose_auto_focus_enabled"], enabled)
+            self.assertEqual(self.cam.data["pb_auto_focus_enabled"], enabled)
             self.assertEqual(self.dof.focus_object, self.target)
             self.assertEqual(self.dof.focus_distance, distance)
         self.api.set_focus_distance(2.5)
@@ -114,7 +133,7 @@ class AutofocusTests(unittest.TestCase):
         bpy.context.view_layer.update()
         self.manager.camera_wrapper.sync()
         self.api._apply_auto_focus()
-        self.assertTrue(self.cam.data["a3pose_auto_focus_enabled"])
+        self.assertTrue(self.cam.data["pb_auto_focus_enabled"])
         self.assertTrue(self.cam.data["pb_focus_limited"])
         self.assertAlmostEqual(self.dof.focus_distance, .30)
 

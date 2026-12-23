@@ -1,7 +1,7 @@
 """Separate temporary inactive-step hiding from intended object visibility."""
 import json
 
-INACTIVE_KEY = "a3pose_inactive_visibility_v1"
+INACTIVE_KEY = "pb_inactive_visibility_v1"
 
 
 def capture_visibility(obj):

@@ -21,6 +21,7 @@ from typing import Optional, Tuple, List, Dict, Set
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 from dataclasses import dataclass, field
+from ..._legacy import read_property
 from ..scene_geometry import Placement
 from .configs import _DEFAULT_LIMB_CONFIGS, _BONE_NAME_ALTERNATIVES, LimbConfig
 
@@ -183,7 +184,7 @@ class _RoomBoundary:
 
     @classmethod
     def read(cls, obj):
-        data = json.loads(obj["a3pose_room_boundary_v1"])
+        data = json.loads(read_property(obj, "pb_room_boundary_v1"))
         keys = ("outer_lower", "room_lower", "room_upper", "outer_upper")
         bounds = [Vector(data[k]) for k in keys]
         if any(len(v) != 3 or not all(map(math.isfinite, v)) for v in bounds) or any(
@@ -248,7 +249,7 @@ class _CollisionDetector:
             source = mesh_obj.source if isinstance(mesh_obj, Placement) else mesh_obj
             if source in self.exclude_meshes or source.type != "MESH":
                 continue
-            if "a3pose_room_boundary_v1" in source:
+            if read_property(source, "pb_room_boundary_v1") is not None:
                 self.rooms[mesh_obj.name] = _RoomBoundary.read(source)
                 continue
             mesh = source.evaluated_get(depsgraph).data

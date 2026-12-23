@@ -152,7 +152,7 @@ class BufferTest(unittest.TestCase):
         self.assertEqual(set(bpy.data.lights.keys()), lights)
         self.assertEqual(set(bpy.context.scene.view_layers[0].lightgroups.keys()), groups)
         self.assertEqual({n.name for n in bpy.context.scene.node_tree.nodes}, original)
-        self.assertNotIn("A3PoseSensorCapture", bpy.data.images)
+        self.assertNotIn("PhysBoothSensorCapture", bpy.data.images)
 
 
 if __name__ == "__main__":

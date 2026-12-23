@@ -14,30 +14,30 @@ from physbooth._engine.lighting_limits import group_brightness, preset_base_powe
 
 # Supported light types
 SUPPORTED_LIGHT_TYPES = {'POINT', 'AREA', 'SPOT'}
-_LIGHT_ROLE_PROP = "a3pose_light_role"
-_LIGHT_GROUP_PREFIX_PROP = "a3pose_light_group_prefix"
-_LIGHT_GROUP_PRESET_PROP = "a3pose_light_group_preset"
-_LIGHT_GROUP_PIVOT_PROP = "a3pose_light_group_pivot_point"
-_LIGHT_GROUP_SCALE_PROP = "a3pose_light_group_scale"
-_LIGHT_GROUP_ROTATION_PROP = "a3pose_light_group_rotation"
-_LIGHT_GROUP_ROTATION_AXIS_PROP = "a3pose_light_group_rotation_axis"
-_LIGHT_GROUP_FORWARD_DIRECTION_PROP = "a3pose_light_group_forward_direction"
-_LIGHT_GROUP_UP_DIRECTION_PROP = "a3pose_light_group_up_direction"
-_LIGHT_GROUP_FACING_DIRECTION_PROP = "a3pose_light_group_facing_direction"
-_LIGHT_GROUP_CUSTOM_PRESET_JSON_PROP = "a3pose_light_group_custom_preset_json"
-_LIGHT_GROUP_INITIAL_PIVOT_PROP = "a3pose_light_group_initial_pivot_point"
-_LIGHT_GROUP_INITIAL_FORWARD_PROP = "a3pose_light_group_initial_forward_direction"
-_LIGHT_GROUP_INITIAL_UP_PROP = "a3pose_light_group_initial_up_direction"
-_LIGHT_GROUP_DISTANCE_DELTA_PROP = "a3pose_light_group_distance_delta"
-_LIGHT_GROUP_HORIZONTAL_ANGLE_DELTA_PROP = "a3pose_light_group_horizontal_angle_delta"
-_LIGHT_GROUP_VERTICAL_ANGLE_DELTA_PROP = "a3pose_light_group_vertical_angle_delta"
-_LIGHT_GROUP_SCALE_MULTIPLIER_PROP = "a3pose_light_group_scale_multiplier"
-_LIGHT_GROUP_PIVOT_OFFSET_LOCAL_PROP = "a3pose_light_group_pivot_offset_local"
-_LIGHT_AUTO_AIM_PIVOT_PROP = "a3pose_light_auto_aim_pivot"
+_LIGHT_ROLE_PROP = "pb_light_role"
+_LIGHT_GROUP_PREFIX_PROP = "pb_light_group_prefix"
+_LIGHT_GROUP_PRESET_PROP = "pb_light_group_preset"
+_LIGHT_GROUP_PIVOT_PROP = "pb_light_group_pivot_point"
+_LIGHT_GROUP_SCALE_PROP = "pb_light_group_scale"
+_LIGHT_GROUP_ROTATION_PROP = "pb_light_group_rotation"
+_LIGHT_GROUP_ROTATION_AXIS_PROP = "pb_light_group_rotation_axis"
+_LIGHT_GROUP_FORWARD_DIRECTION_PROP = "pb_light_group_forward_direction"
+_LIGHT_GROUP_UP_DIRECTION_PROP = "pb_light_group_up_direction"
+_LIGHT_GROUP_FACING_DIRECTION_PROP = "pb_light_group_facing_direction"
+_LIGHT_GROUP_CUSTOM_PRESET_JSON_PROP = "pb_light_group_custom_preset_json"
+_LIGHT_GROUP_INITIAL_PIVOT_PROP = "pb_light_group_initial_pivot_point"
+_LIGHT_GROUP_INITIAL_FORWARD_PROP = "pb_light_group_initial_forward_direction"
+_LIGHT_GROUP_INITIAL_UP_PROP = "pb_light_group_initial_up_direction"
+_LIGHT_GROUP_DISTANCE_DELTA_PROP = "pb_light_group_distance_delta"
+_LIGHT_GROUP_HORIZONTAL_ANGLE_DELTA_PROP = "pb_light_group_horizontal_angle_delta"
+_LIGHT_GROUP_VERTICAL_ANGLE_DELTA_PROP = "pb_light_group_vertical_angle_delta"
+_LIGHT_GROUP_SCALE_MULTIPLIER_PROP = "pb_light_group_scale_multiplier"
+_LIGHT_GROUP_PIVOT_OFFSET_LOCAL_PROP = "pb_light_group_pivot_offset_local"
+_LIGHT_AUTO_AIM_PIVOT_PROP = "pb_light_auto_aim_pivot"
 # Collection-scoped wire fields, in the historical checkpoint-copy order.
 # Light-object properties (role and auto-aim pivot) are intentionally separate.
 LIGHT_GROUP_METADATA_PROPERTIES = (
-    "a3pose_lighting_anchor",
+    "pb_lighting_anchor",
     _LIGHT_GROUP_PREFIX_PROP,
     _LIGHT_GROUP_PRESET_PROP,
     _LIGHT_GROUP_PIVOT_PROP,
@@ -652,7 +652,7 @@ class LightWrapper:
         self._radius = self.light_data.shadow_soft_size
 
         # Color temperature (stored locally; None means using direct color)
-        self._color_temperature = self.light_obj.get("a3pose_light_temperature")
+        self._color_temperature = self.light_obj.get("pb_light_temperature")
 
         # Spot-specific
         if self._light_type == 'SPOT':
@@ -679,9 +679,9 @@ class LightWrapper:
         # Light properties
         self.light_data.energy = self._energy
         if self._color_temperature is not None:
-            self.light_obj["a3pose_light_temperature"] = self._color_temperature
+            self.light_obj["pb_light_temperature"] = self._color_temperature
         else:
-            self.light_obj.pop("a3pose_light_temperature", None)
+            self.light_obj.pop("pb_light_temperature", None)
         self.light_data.shadow_soft_size = self._radius
 
         # Color: use temperature conversion or direct color
@@ -785,7 +785,7 @@ class LightWrapper:
                 raise ValueError(f"color channels must be finite in [0, 1], got {value!r}")
         self._color = (r, g, b)
         self._color_temperature = None
-        self.light_obj.pop("a3pose_light_temperature", None)
+        self.light_obj.pop("pb_light_temperature", None)
 
     @property
     def color_temperature(self):
@@ -1949,7 +1949,7 @@ def serialize_light_group_spec(manager, collection_name):
     devices.update({key: {**state, 'kind': 'black_flag'} for key,state in read_light_occluders(collection_name).items()})
     return {
         "lighting_contract": CONTRACT,
-        "semantic_pivot_point": manager._get_collection().get("a3pose_lighting_anchor", "head"),
+        "semantic_pivot_point": manager._get_collection().get("pb_lighting_anchor", "head"),
         "devices": devices,
         "collection_name": collection_name,
         "preset": str(metadata.get("preset", "") or ""),

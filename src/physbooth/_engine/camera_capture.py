@@ -17,9 +17,7 @@ from .render_state import DISPLAY, OUTPUT, PIPELINE, RenderStateGuard, probe_qua
 from .render_buffers import read_pixels
 import numpy as np
 
-from physbooth._engine.camera_sensor import capture_settings, sensor_capture, scene_capture_settings
-
-SETTINGS_KEY = "a3pose_camera_capture_v1"
+from physbooth._engine.camera_sensor import SETTINGS_KEY, capture_settings, sensor_capture, scene_capture_settings
 
 
 def configure_current_scene(settings=None):
@@ -132,7 +130,7 @@ Compositor nodes are kept intact for disabled-camera captures and diagnostics.
     try:
         apply_scene_aperture(scene)
         with (RenderStateGuard(scene, DISPLAY, OUTPUT, PIPELINE),
-              tempfile.TemporaryDirectory(prefix="a3pose_sensor_") as temporary,
+              tempfile.TemporaryDirectory(prefix="physbooth_sensor_") as temporary,
               motion_settings(scene), manager.buffers.capture_nodes(temporary) as (layer, output),
               shared_flash(manager.buffers, shared_profile)):
             scene.render.use_compositing = True

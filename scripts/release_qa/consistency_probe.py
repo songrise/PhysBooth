@@ -18,6 +18,7 @@ import bpy
 from physbooth import worker
 from physbooth._engine import camera_exposure, camera_flash
 from physbooth._engine.lighting_devices import DEVICE_ID
+from physbooth._engine.camera_controls import AUTO_FOCUS_KEY
 
 
 def matrix(value):
@@ -71,7 +72,7 @@ def snapshot(session):
         focal_length_mm=data.lens,
         focus_distance=data.dof.focus_distance,
         focus_override=data.dof.focus_object is not None,
-        focus_mode="AF-C" if data.get("a3pose_auto_focus_enabled", True) else "MF",
+        focus_mode="AF-C" if data.get(AUTO_FOCUS_KEY, True) else "MF",
         dof=data.dof.use_dof,
         f_stop=data.dof.aperture_fstop,
         iso=ae["iso"],

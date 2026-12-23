@@ -23,6 +23,7 @@ if Path(physbooth.__file__).resolve().parent != sdk_root / "physbooth":
     raise RuntimeError("Blender loaded a different SDK from the QA host")
 print("QA_SDK", physbooth.__file__, flush=True)
 from physbooth import SceneCatalog, SceneError
+from physbooth._legacy import read_property
 from physbooth.catalog import _check_scene_identity
 from physbooth._engine.environment_lighting import bind_lighting
 from physbooth._engine.manager import usable_camera
@@ -206,14 +207,14 @@ def geometry_inventory(scene, geometry, add):
         kind = role(obj, geometry.rules)
         counts[kind] += 1
         check_object(obj.name, kind, geometry._blocks_support(obj), add)
-        declared = obj.get("pb_physical_role", obj.get("a3pose_physical_role"))
+        declared = read_property(obj, "pb_physical_role")
         if declared not in (None, "solid", "nonphysical", "collision_only"):
             add(
                 "collision.invalid_role",
                 f"{obj.name}: {declared!r} resolves to {kind}",
                 "error",
             )
-        boundary = "a3pose_room_boundary_v1" in obj
+        boundary = read_property(obj, "pb_room_boundary_v1") is not None
         if boundary:
             try:
                 _RoomBoundary.read(obj)
@@ -227,7 +228,7 @@ def geometry_inventory(scene, geometry, add):
             if not boundary and obj not in evaluated:
                 add("collision.inactive_proxy", obj.name, "error")
         elif (
-            boundary or declared == "collision_only" or obj.get("a3pose_collision_only")
+            boundary or declared == "collision_only" or read_property(obj, "pb_collision_only")
         ):
             add("collision.disabled_proxy", obj.name)
         if obj.hide_render or obj not in visibility.direct:
@@ -296,8 +297,8 @@ def lighting(scene, info, add):
             for obj in variants[condition]:
                 if (
                     obj.type == "CAMERA"
-                    or obj.get("pb_physical_role") == "collision_only"
-                    or obj.get("a3pose_collision_only")
+                    or read_property(obj, "pb_physical_role") == "collision_only"
+                    or read_property(obj, "pb_collision_only")
                 ):
                     add("lighting.variant_geometry", obj.name)
     if len(variants) == 2:
