@@ -2,10 +2,13 @@
 
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
+from weakref import WeakSet
 
 import bpy
 from mathutils import Vector
 
+from .collision_index import CollisionIndex, MeshCache
+from .mesh_sweep import _triangles
 from .scene_visibility import camera_surface_kind
 
 
@@ -68,6 +71,14 @@ class Placement:
     name: str
     corners: tuple
     collision_only: bool
+    cache: MeshCache | None = None
+    generator: object = None
+
+    def triangles(self, graph, lo, hi):
+        mesh = self.source.evaluated_get(graph).data
+        if self.cache is not None:
+            return self.cache.triangles(self, mesh, lo, hi)
+        return _triangles(mesh, self.matrix_world, lo, hi)
 
 
 class _Visibility:
@@ -105,13 +116,73 @@ class _Visibility:
         return source in self.groups[root]
 
 
+_sessions = WeakSet()
+
+
+def _invalidate(scene, graph):
+    # Only private, SDK-managed scenes opt in. Blender removes this handler on
+    # file load. Rebinding after a file rollback creates a fresh SceneGeometry.
+    for geo in tuple(_sessions):
+        if geo.index is None or geo.scene != scene:
+            continue
+        try:
+            dirty = geo._dirty(graph)
+        except (ReferenceError, RuntimeError):
+            # An ID may have been removed during a dependency graph rebuild.
+            dirty = True
+        if dirty:
+            geo.index = None
+
+
 class SceneGeometry:
     """Filter scene geometry independently of the selected actor and camera."""
 
-    def __init__(self, scene, owner, rules):
+    def __init__(self, scene, owner, rules, *, cache=False):
         self.scene = scene
         self.owner = owner
         self.rules = rules
+        self.cache = cache and owner is not None
+        self.index = None
+        if self.cache:
+            _sessions.add(self)
+            handlers = bpy.app.handlers.depsgraph_update_post
+            if _invalidate not in handlers:
+                handlers.append(_invalidate)
+
+    def _dirty(self, graph):
+        # Linking a portable light tags every collection and thousands of
+        # objects for shading. Check that the authored layout is unchanged
+        # before ignoring that fan-out. Moved or deformed obstacles still win.
+        light = graph.id_type_updated("LIGHT") and any(
+            isinstance(c.id, bpy.types.Object) and c.id.type == "LIGHT"
+            and self._owned(c.id.original) for c in graph.updates
+        )
+        for change in graph.updates:
+            obj = change.id.original
+            if isinstance(obj, bpy.types.Object):
+                if obj.type in {"CAMERA", "LIGHT"} or self._owned(obj):
+                    continue
+                if not light or change.is_updated_transform:
+                    return True
+                if change.is_updated_geometry and obj in self._physical:
+                    return True
+            elif isinstance(obj, bpy.types.Collection):
+                if obj != self.owner and not light:
+                    return True
+            elif isinstance(obj, (bpy.types.Mesh, bpy.types.Material, bpy.types.ShaderNodeTree)):
+                return True
+        return light and self._layout != self._layout_key()
+
+    def _layout_key(self):
+        # Include collection paths: linking the same source under a visible
+        # parent can change its role without changing the scene object count.
+        return tuple(
+            (c.as_pointer(), c.hide_viewport, tuple(
+                (o.as_pointer(), o.name, o.hide_render, o.hide_viewport, o.visible_camera)
+                for o in c.objects
+            ))
+            for c in _collections(self.scene.collection) if c != self.owner
+        )
 
     def _owned(self, obj):
         return self.owner is not None and self.owner.objects.get(obj.name) == obj
@@ -193,20 +264,39 @@ class SceneGeometry:
         )
 
     def _placements(self, graph, bounds, *, support, blockers=False, camera=False):
+        # Keep support rays live, including explicitly excluded support blockers.
+        if not self.cache or support or any(obj.is_instancer for obj in self.owner.objects):
+            yield from self._scan(graph, bounds, support, blockers, camera)
+            return
+        stamp = (graph.as_pointer(), self.scene.frame_current_final, repr(self.rules))
+        if self.index is None or self._stamp != stamp:
+            self.index = None
+            index = CollisionIndex(self._scan(graph, None, support=False))
+            self._physical = {p.source for p in index.items}
+            self._physical.update(p.generator for p in index.items if p.generator)
+            self._layout = self._layout_key()
+            self._stamp = stamp
+            self.index = index
+        yield from self.index.query(bounds)
+        if camera and not self.owner.hide_render:
+            # Session-owned subjects, attached props and reflectors may move
+            # between every query. Never keep their geometry in the static table.
+            for obj in self.owner.objects:
+                kind = role(obj, ())
+                if kind == "nonphysical":
+                    continue
+                ev = graph.objects.get(obj.name)
+                if ev is not None and not ev.hide_viewport and not obj.hide_get():
+                    yield from self._place(
+                        ev, ev.matrix_world.copy(), obj.name_full, bounds, kind == "collision_only"
+                    )
+
+    def _scan(self, graph, bounds, support, blockers=False, camera=False):
         visibility = _Visibility(self.scene, self.rules)
         kinds = {}
         for index, item in enumerate(graph.object_instances):
             obj = item.object
             if not item.show_self or obj.type != "MESH":
-                continue
-            world = item.matrix_world.copy()
-            if world.to_3x3().determinant() == 0:
-                continue
-            corners = tuple(world @ Vector(c) for c in obj.bound_box)
-            if bounds and any(
-                max(values) < lo or min(values) > hi
-                for values, (lo, hi) in zip(zip(*corners), bounds)
-            ):
                 continue
             source = obj.original
             if source not in kinds:
@@ -229,7 +319,22 @@ class SceneGeometry:
             name = source.name_full
             if item.is_instance:
                 name = f"{name}#{index}"
-            yield Placement(source, world, name, corners, kind == "collision_only")
+            generator = item.parent.original if item.is_instance and item.parent else None
+            yield from self._place(
+                obj, item.matrix_world.copy(), name, bounds, kind == "collision_only", generator
+            )
+
+    @staticmethod
+    def _place(obj, world, name, bounds, collision_only, generator=None):
+        if world.to_3x3().determinant() == 0:
+            return
+        corners = tuple(world @ Vector(c) for c in obj.bound_box)
+        if bounds and any(
+            max(values) < lo or min(values) > hi
+            for values, (lo, hi) in zip(zip(*corners), bounds)
+        ):
+            return
+        yield Placement(obj.original, world, name, corners, collision_only, generator=generator)
 
     def support_surfaces(self, graph, bounds):
         return self._placements(graph, bounds, support=True)

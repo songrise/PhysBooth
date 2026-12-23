@@ -89,8 +89,7 @@ class Obstacles:
         self.rooms = manager.camera_wrapper.room_boundaries
         graph = bpy.context.evaluated_depsgraph_get()
         for item in manager.geometry.lighting_obstacles(graph, list(zip(lo, hi))):
-            mesh = item.source.evaluated_get(graph).data
-            for tri in _triangles(mesh, item.matrix_world, lo, hi):
+            for tri in item.triangles(graph, lo, hi):
                 self.scene.append((item.source.name, tri))
         if manager.actor:
             for obj in manager.actor.mount.children_recursive:

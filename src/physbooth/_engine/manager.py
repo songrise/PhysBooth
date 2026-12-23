@@ -117,7 +117,9 @@ class Manager:
                 )
         bpy.context.view_layer.update()
         owner = self._get_current_collection()
-        self.geometry = SceneGeometry(scene, owner, config.get("collision_rules", ()))
+        self.geometry = SceneGeometry(
+            scene, owner, config.get("collision_rules", ()), cache=bool(config.get("scene_file"))
+        )
         self.camera_wrapper.collision_geometry = self.geometry
         self.camera_wrapper.room_boundaries = tuple(
             _RoomBoundary.read(obj) for obj in self.geometry.room_proxies()

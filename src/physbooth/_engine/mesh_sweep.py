@@ -66,14 +66,19 @@ def _near(tri, lo, hi):
     return tri[((tri.max(1) >= lo) & (tri.min(1) <= hi)).all(1)]
 
 
-def _triangles(mesh, matrix, lo, hi):
-    """Discard distant triangles before storing any world geometry."""
+def _world_mesh(mesh, matrix):
     vertices = np.empty((len(mesh.vertices), 3), np.float32)
     mesh.vertices.foreach_get("co", vertices.ravel())
     transform = np.asarray(matrix)
     coords = np.einsum("ij,kj->ik", vertices, transform[:3, :3]) + transform[:3, 3]
     faces = np.empty((len(mesh.loop_triangles), 3), np.int32)
     mesh.loop_triangles.foreach_get("vertices", faces.ravel())
+    return coords, faces
+
+
+def _triangles(mesh, matrix, lo, hi):
+    """Discard distant triangles before storing any world geometry."""
+    coords, faces = _world_mesh(mesh, matrix)
     for i in range(0, len(faces), _CHUNK):
         tri = _near(coords[faces[i : i + _CHUNK]], lo, hi)
         if len(tri):

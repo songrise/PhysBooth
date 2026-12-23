@@ -242,7 +242,7 @@ class _CollisionDetector:
         self.bvh_trees.clear()
         self.rooms: Dict[str, _RoomBoundary] = {}
         # Evaluated local geometry is shared, placement and parity keys are not.
-        # Keep BVHs within one solver pass: the next pose can be at another time.
+        # Only managed placements can share immutable local trees across solves.
         local_trees = {}
         for mesh_obj in self.scene_meshes:
             source = mesh_obj.source if isinstance(mesh_obj, Placement) else mesh_obj
@@ -251,10 +251,18 @@ class _CollisionDetector:
             if "a3pose_room_boundary_v1" in source:
                 self.rooms[mesh_obj.name] = _RoomBoundary.read(source)
                 continue
-            key = source.evaluated_get(depsgraph).data.as_pointer()
+            mesh = source.evaluated_get(depsgraph).data
+            key = mesh.as_pointer()
             if key not in local_trees:
                 try:
-                    local_trees[key] = BVHTree.FromObject(source, depsgraph)
+                    cache = mesh_obj.cache if isinstance(mesh_obj, Placement) else None
+                    if cache is None:
+                        local_trees[key] = BVHTree.FromObject(source, depsgraph)
+                    else:
+                        local_trees[key] = cache.trees.get(
+                            key, max(1, len(mesh.loop_triangles)),
+                            lambda: BVHTree.FromObject(source, depsgraph),
+                        )
                 except Exception as exc:
                     logger.warning("Cannot build collision BVH for %r: %s", source.name, exc)
                     local_trees[key] = None

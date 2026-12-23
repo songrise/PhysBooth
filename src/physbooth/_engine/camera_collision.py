@@ -5,7 +5,7 @@ import math
 from mathutils import Matrix, Vector
 import numpy as np
 
-from .mesh_sweep import _near, _sphere, _triangles
+from .mesh_sweep import _near, _sphere
 from .scene_geometry import SceneGeometry
 from .utils.blender_context import get_depsgraph, get_scene
 
@@ -34,8 +34,7 @@ class _Sweep:
             box = np.asarray(item.corners)
             if not ((upper >= box.min(0)) & (lower <= box.max(0))).all(1).any():
                 continue
-            mesh = item.source.evaluated_get(graph).data
-            self.chunks.extend(_triangles(mesh, item.matrix_world, lo, hi))
+            self.chunks.extend(item.triangles(graph, lo, hi))
 
     def first(self, start, end, radius):
         """First entering hit, as distance along the chord and world normal."""
