@@ -67,7 +67,7 @@
     "night": 4.55
   },
   "metro_concourse": {
-    "authored": 4.53
+    "authored": 3.85
   },
   "minimalist_lounge": {
     "authored": 2.45
@@ -98,6 +98,12 @@
   },
   "victorian_parlor": {
     "authored": 1.7
+  },
+  "vintage_theatre": {
+    "authored": {
+      "default": 2.45,
+      "balcony": 2.75
+    }
   },
   "violet_car": {
     "authored": {
