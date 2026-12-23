@@ -22,7 +22,7 @@ A rolled camera tilts the axes of the move. An off-centre pivot stays off-centre
 
 {{returns}}
 
-The action changes both camera position and orientation. An obstacle can shorten or redirect the move. Check the next viewfinder image to see the framing the camera reached.
+The action changes both camera position and orientation. PhysBooth checks a 10 cm radius sphere along short segments of the arc. If the path is blocked, the camera stops on the arc and turns through the angle it reached. For example, if a wall stops a 30° orbit after 12°, the camera turns 12°.
 
 ## Availability
 

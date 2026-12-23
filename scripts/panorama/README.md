@@ -72,6 +72,7 @@ conditions of a scene use the same duration.
 | Moving exterior | Cable Car | 1/4 s |
 | Ferris wheel | Amusement Park | 1/2 s |
 | Rain and hanging lamps | Rainy Alley | 1/16 s |
+| Rain | Neon Convenience Store | 1/40 s |
 
 The fixed panoramic camera uses the SDK's centered Cycles shutter at the saved
 frame. Cycles integrates motion before tiling, keeping one time interval across

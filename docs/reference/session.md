@@ -45,6 +45,8 @@ The time limit covers rendering. Scene loading and image processing take additio
 
 ## Runtime and paths
 
+To repeat a shot, use the dataset commit recorded in `.physbooth/asset-lock.json`. Set `REVISION` to the full commit SHA, then run `python -m physbooth setup scenes subway_platform --revision "$REVISION" --assets ./experiment` in a terminal. Pass `assets="./experiment"` to PhysBooth and install any required characters in that library too. See [scene updates](#docs/scene-updates) to move an existing library to a newer revision.
+
 @params
 assets | str or Path | Library root. Resolution order is explicit path, `PHYSBOOTH_ASSETS`, existing `assets-local/` in the working directory, then `$XDG_DATA_HOME/physbooth/assets` (normally `~/.local/share/physbooth/assets`).
 blender | str or Path | Blender executable. Falls back to `PHYSBOOTH_BLENDER`, the user installation from `python -m physbooth setup blender`, then `blender` on PATH. SDK sessions never install Blender.

@@ -8,7 +8,7 @@ The wheel contains the SDK, Blender worker, device profiles and viewer. Use the 
 
 ## Quick start
 
-Use Linux and Python 3.10 or later. The SDK includes the Hugging Face client. From a checkout, use `python -m pip install .`. For a local wheel, use `python -m pip install ./physbooth-0.3.0-py3-none-any.whl`. Rendering defaults to CPU.
+Use Linux and Python 3.10 or later. The SDK includes the Hugging Face client. From a checkout, use `python -m pip install .`. For a local build, run `python -m pip install --no-index --find-links ./wheelhouse physbooth==0.3.1` with the wheels and dependencies in that directory. Pip prefers a compatible platform wheel. Blender uses NumPy if the native lens kernels are unavailable. Rendering defaults to CPU.
 
 ```sh
 python -m pip install physbooth
